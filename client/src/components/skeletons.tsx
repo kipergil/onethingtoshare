@@ -1,23 +1,37 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
-/** Shaped like PickCard: cover, label rule, title, maker, two lines of note, footer. */
+/** Shaped like PickCard: square cover, label, title, maker, two lines of note, footer. */
 export function PickCardSkeleton() {
   return (
-    <div className="flex gap-4 rounded-xl bg-card p-4 sm:gap-6 sm:p-6" aria-hidden>
-      <Skeleton className="aspect-[3/4] w-24 shrink-0 rounded-sm sm:w-32" />
+    <div className="flex gap-3 rounded-xl bg-card p-3 sm:gap-4 sm:p-4" aria-hidden>
+      <Skeleton className="aspect-square w-24 shrink-0 self-start rounded-md sm:w-28" />
       <div className="flex flex-1 flex-col">
-        <div className="flex items-center gap-3">
-          <Skeleton className="h-3 w-16" />
-          <Skeleton className="h-px flex-1" />
+        <Skeleton className="h-3 w-16" />
+        <Skeleton className="mt-2 h-6 w-3/4" />
+        <Skeleton className="mt-1.5 h-3.5 w-1/3" />
+        <Skeleton className="mt-2.5 h-3 w-full" />
+        <div className="mt-auto flex items-center gap-2 pt-2">
+          <Skeleton className="h-6 w-6 rounded-full" />
+          <Skeleton className="h-3 w-24" />
         </div>
-        <Skeleton className="mt-3 h-8 w-3/4" />
-        <Skeleton className="mt-2 h-4 w-1/3" />
-        <Skeleton className="mt-4 h-3 w-full" />
-        <Skeleton className="mt-2 h-3 w-5/6" />
-        <div className="mt-auto flex items-center gap-2 pt-4">
-          <Skeleton className="h-7 w-7 rounded-full" />
-          <Skeleton className="h-3 w-28" />
-        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Shaped like the pick page: a wide photo, the label, a big title, the maker, a few lines, a button. */
+export function PickDetailSkeleton() {
+  return (
+    <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" role="status" aria-label="Loading">
+      <Skeleton className="aspect-[4/5] w-full rounded-xl sm:aspect-[4/3] md:aspect-[4/5]" />
+      <div>
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="mt-4 h-12 w-4/5" />
+        <Skeleton className="mt-3 h-5 w-1/3" />
+        <Skeleton className="mt-6 h-4 w-full" />
+        <Skeleton className="mt-2 h-4 w-11/12" />
+        <Skeleton className="mt-2 h-4 w-2/3" />
+        <Skeleton className="mt-8 h-11 w-44 rounded-full" />
       </div>
     </div>
   );

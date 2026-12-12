@@ -27,24 +27,37 @@ export function PickCover({
   creator,
   imageUrl,
   className,
+  alt,
 }: {
   kind: PickKind;
   title: string;
   creator?: string | null;
   imageUrl?: string | null;
   className?: string;
+  /** Text for the image when it carries meaning (the details page); covers on cards are decorative. */
+  alt?: string;
 }) {
   const [failed, setFailed] = useState(false);
   if (imageUrl && !failed) {
+    // The whole picture always shows, whatever its shape: it sits on a blurred, cropped
+    // copy of itself instead of being cut to fit the frame.
     return (
       <div className={cn("relative overflow-hidden bg-muted", className)}>
         <img
           src={imageUrl}
           alt=""
+          aria-hidden
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl"
+        />
+        <img
+          src={imageUrl}
+          alt={alt ?? ""}
           loading="lazy"
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
-          className="h-full w-full object-cover"
+          className="relative h-full w-full object-contain"
         />
       </div>
     );

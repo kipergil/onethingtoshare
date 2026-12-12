@@ -13,6 +13,7 @@ import MyPicksPage from "@/pages/my-picks";
 import ShareHelpPage from "@/pages/share-help";
 import NewPickPage from "@/pages/new-pick";
 import NotFound from "@/pages/not-found";
+import PickPage from "@/pages/pick";
 import ProfilePage from "@/pages/profile";
 import SettingsPage from "@/pages/settings";
 
@@ -52,6 +53,7 @@ function Routes() {
       <Route path="/" component={FeedPage} />
       <Route path="/kind/:kind" component={FeedPage} />
       <Route path="/u/:username" component={ProfilePage} />
+      <Route path="/p/:id" component={PickPage} />
       <Route path="/sign-in" component={SignInPage} />
       <Route path="/sign-up" component={SignUpPage} />
       <Route path="/me">

@@ -1,0 +1,202 @@
+import { useAuth } from "@clerk/react";
+import { ArrowLeft, Check, ExternalLink, Link2, Pencil } from "lucide-react";
+import { useState } from "react";
+import { Link, useParams } from "wouter";
+import { PICK_KIND_CREATOR, PICK_KIND_LABELS } from "@shared/enums";
+import { imageSrc } from "@shared/images";
+import type { Pick } from "@shared/types";
+import { KindIcon } from "@/components/kind-icon";
+import { MemberAvatar } from "@/components/member-avatar";
+import { PickCover } from "@/components/pick-cover";
+import { PickDetailSkeleton } from "@/components/skeletons";
+import { Button } from "@/components/ui/button";
+import { ApiError } from "@/lib/api";
+import { nameOf, shortDate } from "@/lib/format";
+import { useMe, usePick } from "@/lib/queries";
+import { cn } from "@/lib/utils";
+import NotFound from "./not-found";
+
+/** Every picture a pick has, as [display, thumbnail] pairs: uploads first, else the link's image. */
+export function galleryOf(pick: Pick): Array<{ key: string; full: string; thumb: string }> {
+  const uploads = (pick.images ?? []).map((id) => ({ key: id, full: imageSrc(id, 1600), thumb: imageSrc(id, 160) }));
+  if (uploads.length) return uploads;
+  return pick.image_url ? [{ key: "link", full: pick.image_url, thumb: pick.image_url }] : [];
+}
+
+export const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
+
+function CopyLinkButton() {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      className="rounded-full"
+      onClick={() => {
+        const url = window.location.href;
+        if (navigator.share) {
+          void navigator.share({ url }).catch(() => undefined);
+          return;
+        }
+        void navigator.clipboard?.writeText(url).then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        });
+      }}
+    >
+      {copied ? <Check aria-hidden /> : <Link2 aria-hidden />}
+      {copied ? "Link copied" : "Share"}
+    </Button>
+  );
+}
+
+/** /p/:id — one pick with everything it carries, and the way out to the original. */
+export default function PickPage() {
+  const { id } = useParams<{ id: string }>();
+  const pick = usePick(id);
+  const { isSignedIn } = useAuth();
+  // Only ask who's looking when someone is signed in: the page is public.
+  const me = useMe(!!isSignedIn);
+  const [shown, setShown] = useState(0);
+
+  if (pick.error instanceof ApiError && pick.error.status === 404) return <NotFound />;
+
+  const p = pick.data;
+  const gallery = p ? galleryOf(p) : [];
+  const current = gallery[Math.min(shown, Math.max(gallery.length - 1, 0))];
+  const own = !!(p && me.data && (p.member.id === me.data.member.id || me.data.member.is_admin));
+
+  return (
+    <div className="container max-w-5xl py-6 sm:py-10">
+      <Button asChild variant="ghost" size="sm" className="-ml-3 mb-4 rounded-full text-muted-foreground">
+        <Link href="/">
+          <ArrowLeft aria-hidden /> Feed
+        </Link>
+      </Button>
+
+      {!p ? (
+        pick.isError ? (
+          <p className="text-muted-foreground">This didn't load. Try again in a moment.</p>
+        ) : (
+          <PickDetailSkeleton />
+        )
+      ) : (
+        <article className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10">
+          <div className="min-w-0">
+            <PickCover
+              kind={p.kind}
+              title={p.title}
+              creator={p.creator}
+              imageUrl={current?.full}
+              alt={gallery.length ? `${p.title}${gallery.length > 1 ? ` — photo ${shown + 1} of ${gallery.length}` : ""}` : undefined}
+              className="aspect-[4/5] w-full rounded-xl sm:aspect-[4/3] md:aspect-[4/5]"
+            />
+            {gallery.length > 1 ? (
+              <ul className="mt-3 flex gap-2" aria-label="Photos">
+                {gallery.map((g, i) => (
+                  <li key={g.key}>
+                    <button
+                      type="button"
+                      onClick={() => setShown(i)}
+                      aria-label={`Show photo ${i + 1}`}
+                      aria-pressed={i === shown}
+                      className={cn(
+                        "block overflow-hidden rounded-md border-2",
+                        i === shown ? "border-primary" : "border-transparent opacity-70 hover:opacity-100",
+                      )}
+                    >
+                      <img src={g.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-16 w-16 object-cover" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <KindIcon kind={p.kind} className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
+              <Link href={`/kind/${p.kind}`} className="label-caps text-muted-foreground hover:text-foreground">
+                {PICK_KIND_LABELS[p.kind].label}
+              </Link>
+              {p.status === "draft" ? <span className="label-caps rounded-full bg-accent/10 px-2 py-0.5 text-accent">Draft · only you see this</span> : null}
+            </div>
+            <h1 className="mt-3 break-words font-display text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">{p.title}</h1>
+            {p.creator ? (
+              <p className="mt-2 text-lg text-foreground/80">
+                <span className="text-muted-foreground">{PICK_KIND_CREATOR[p.kind].label}: </span>
+                {p.creator}
+              </p>
+            ) : null}
+
+            {p.note ? (
+              <blockquote className="mt-6 whitespace-pre-line border-l-2 border-accent pl-4 font-display text-xl italic leading-snug text-foreground/90">
+                {p.note}
+              </blockquote>
+            ) : null}
+
+            <div className="mt-8 flex flex-wrap gap-2">
+              {p.link_url ? (
+                <Button asChild className="rounded-full">
+                  <a href={p.link_url} target="_blank" rel="noopener noreferrer nofollow ugc">
+                    <ExternalLink aria-hidden /> Open original
+                    <span className="max-w-[12rem] truncate font-normal opacity-75">· {hostOf(p.link_url)}</span>
+                  </a>
+                </Button>
+              ) : null}
+              <CopyLinkButton />
+              {own ? (
+                <Button asChild variant="ghost" className="rounded-full">
+                  <Link href={`/picks/${p.id}/edit`}>
+                    <Pencil aria-hidden /> Edit
+                  </Link>
+                </Button>
+              ) : null}
+            </div>
+
+            <dl className="mt-10 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-3 border-t border-border pt-6 text-sm">
+              <dt className="label-caps self-center whitespace-nowrap text-muted-foreground">Shared by</dt>
+              <dd>
+                <Link href={`/u/${p.member.username}`} className="inline-flex min-w-0 items-center gap-2 rounded-full pr-2 hover:text-accent">
+                  <MemberAvatar member={p.member} className="h-7 w-7 text-xs" />
+                  <span className="truncate font-medium">{nameOf(p.member)}</span>
+                  <span className="hidden truncate text-muted-foreground sm:inline">@{p.member.username}</span>
+                </Link>
+              </dd>
+              <dt className="label-caps self-center whitespace-nowrap text-muted-foreground">Shared on</dt>
+              <dd>
+                <time dateTime={p.date_created} className="tabular-nums">
+                  {shortDate(p.date_created)}
+                </time>
+                {p.date_updated ? (
+                  <span className="text-muted-foreground tabular-nums"> · edited {shortDate(p.date_updated)}</span>
+                ) : null}
+              </dd>
+              {p.link_url ? (
+                <>
+                  <dt className="label-caps self-center whitespace-nowrap text-muted-foreground">Source</dt>
+                  <dd className="min-w-0">
+                    <a
+                      href={p.link_url}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow ugc"
+                      className="block truncate underline-offset-4 hover:underline"
+                    >
+                      {p.link_url}
+                    </a>
+                  </dd>
+                </>
+              ) : null}
+            </dl>
+          </div>
+        </article>
+      )}
+    </div>
+  );
+}
