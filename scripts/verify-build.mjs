@@ -53,8 +53,8 @@ for (const m of css.matchAll(/--([\w-]+):\s*([^;}]+)/g)) {
 if (defs < colourVars.size) fail(`some colour tokens are used but never defined`);
 else ok(`${colourVars.size} colour tokens, ${defs} definitions (light + dark), all bare HSL channels`);
 
-const needles = ["DIRECTUS_SERVICE_TOKEN", "DIRECTUS_ADMIN_TOKEN", "CLERK_SECRET_KEY", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"];
-for (const name of ["DIRECTUS_SERVICE_TOKEN", "DIRECTUS_ADMIN_TOKEN", "CLERK_SECRET_KEY", "STRIPE_SECRET_KEY"]) {
+const needles = ["DIRECTUS_SERVICE_TOKEN", "DIRECTUS_ADMIN_TOKEN", "CLERK_SECRET_KEY", "CLERK_WEBHOOK_SIGNING_SECRET"];
+for (const name of ["DIRECTUS_SERVICE_TOKEN", "DIRECTUS_ADMIN_TOKEN", "CLERK_SECRET_KEY"]) {
   if (process.env[name] && process.env[name].length >= 8) needles.push(process.env[name]);
 }
 const patterns = [/sk_(live|test)_[A-Za-z0-9]{10,}/, /whsec_[A-Za-z0-9+/=]{10,}/];

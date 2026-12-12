@@ -1,11 +1,11 @@
 import type { PickKind } from "../../shared/enums.js";
-import { currentSeason, type PickCreateInput, type PickUpdateInput } from "../../shared/schemas.js";
+import { MAX_IMAGES_PER_PICK } from "../../shared/images.js";
+import type { PickCreateInput, PickUpdateInput } from "../../shared/schemas.js";
 import type { Pick as PickDto } from "../../shared/types.js";
 import type { MemberRow, PickRow, Storage } from "../storage.js";
-import { forbidden, notFound } from "./errors.js";
+import { badRequest, forbidden, notFound } from "./errors.js";
 import { shapePickCreate, shapePickUpdate } from "./payload.js";
 import { canEditPick, canViewPick, type Viewer } from "./permissions.js";
-import type { QuotaService } from "./quota.js";
 
 export const FEED_PAGE_SIZE = 24;
 
@@ -16,10 +16,9 @@ export function toPickDto(row: PickRow): PickDto {
     title: row.title,
     creator: row.creator ?? null,
     note: row.note ?? null,
-    season: row.season,
     link_url: row.link_url ?? null,
     ...(row.image_url !== undefined ? { image_url: row.image_url } : {}),
-    ...(row.place !== undefined ? { place: row.place } : {}),
+    ...(row.images !== undefined ? { images: Array.isArray(row.images) ? row.images : [] } : {}),
     status: row.status,
     date_created: row.date_created,
     date_updated: row.date_updated ?? null,
@@ -32,7 +31,28 @@ export function toPickDto(row: PickRow): PickDto {
   };
 }
 
-export function createPickService(storage: Storage, quota: QuotaService) {
+type ImageStorage = Pick<Storage, "getImage" | "deleteImage">;
+
+/**
+ * Images a pick may reference: at most MAX_IMAGES_PER_PICK, each one an upload in the
+ * app's folder made by `ownerId`. Ids already on the pick are accepted as they are,
+ * so an admin editing someone's pick can keep that member's images.
+ */
+export async function assertImagesAttachable(storage: ImageStorage, ids: string[], ownerId: string, alreadyOnPick: string[] = []) {
+  if (ids.length > MAX_IMAGES_PER_PICK) throw badRequest(`Up to ${MAX_IMAGES_PER_PICK} images per item`);
+  for (const id of ids) {
+    if (alreadyOnPick.includes(id)) continue;
+    const image = await storage.getImage(id);
+    if (!image || image.ownerId !== ownerId) throw badRequest("One of the images isn't available — upload it again");
+  }
+}
+
+/** Best effort: a file left behind is harmless, a failed save is not. */
+async function deleteImages(storage: ImageStorage, ids: string[]) {
+  await Promise.all(ids.map((id) => storage.deleteImage(id).catch((err) => console.warn("[images] delete failed", id, err))));
+}
+
+export function createPickService(storage: Storage) {
   async function loadEditable(viewer: Viewer, id: string): Promise<PickRow> {
     const pick = await storage.getPick(id);
     if (!pick || !canViewPick(viewer, pick)) throw notFound("Pick not found");
@@ -64,8 +84,8 @@ export function createPickService(storage: Storage, quota: QuotaService) {
     },
 
     async create(member: MemberRow, input: PickCreateInput) {
-      const data = shapePickCreate(member.id, input, { season: currentSeason() });
-      await quota.assertCanCreate(member, { kind: data.kind, season: data.season, status: data.status });
+      const data = shapePickCreate(member.id, input);
+      if (data.images?.length) await assertImagesAttachable(storage, data.images, member.id);
       return toPickDto(await storage.createPick(data));
     },
 
@@ -73,16 +93,17 @@ export function createPickService(storage: Storage, quota: QuotaService) {
       const current = await loadEditable(member, id);
       const patch = shapePickUpdate(input);
       if (Object.keys(patch).length === 0) return toPickDto(current);
-      // Admins editing someone else's pick are not bound by that member's quota.
-      if (current.member.id === member.id) {
-        await quota.assertCanUpdate(member, current, { kind: patch.kind, season: patch.season, status: patch.status });
-      }
-      return toPickDto(await storage.updatePick(id, patch));
+      const before = Array.isArray(current.images) ? current.images : [];
+      if (patch.images) await assertImagesAttachable(storage, patch.images, current.member.id, before);
+      const saved = toPickDto(await storage.updatePick(id, patch));
+      if (patch.images) await deleteImages(storage, before.filter((img) => !patch.images!.includes(img)));
+      return saved;
     },
 
     async remove(member: MemberRow, id: string) {
-      await loadEditable(member, id);
+      const pick = await loadEditable(member, id);
       await storage.deletePick(id);
+      await deleteImages(storage, Array.isArray(pick.images) ? pick.images : []);
     },
   };
 }

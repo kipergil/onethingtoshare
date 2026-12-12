@@ -3,12 +3,13 @@
  * this folder is created or changed — including directus_users: app identities live
  * in otts_members instead of custom fields on the system users table.
  */
-import { PICK_KINDS, PICK_KIND_LABELS, PICK_STATUSES, TIERS, TIER_LABELS } from "../../../shared/enums.js";
+import { PICK_KINDS, PICK_KIND_LABELS, PICK_STATUSES } from "../../../shared/enums.js";
+import { MAX_IMAGES_PER_PICK } from "../../../shared/images.js";
 import {
   booleanField,
   dateCreatedField,
   dateUpdatedField,
-  integerField,
+  jsonField,
   longTextField,
   m2o,
   selectField,
@@ -18,6 +19,17 @@ import {
 } from "./presets.js";
 
 export const FOLDER = "onethingtoshare";
+
+/**
+ * The Directus FILE folder (directus_folders) that holds members' uploads. The service
+ * policy can only read, create and delete files inside it.
+ */
+export const FILE_FOLDER = "onethingtoshare";
+
+/*
+ * Columns that are no longer declared — otts_members.tier / stripe_customer_id and
+ * otts_picks.season / place — stay in the database untouched: schema:apply never drops.
+ */
 
 const kindLabels = Object.fromEntries(PICK_KINDS.map((k) => [k, PICK_KIND_LABELS[k].label])) as Record<(typeof PICK_KINDS)[number], string>;
 const statusLabels = { published: "Published", draft: "Draft" } as const;
@@ -49,8 +61,6 @@ export const COLLECTIONS: CollectionDef[] = [
       textField("display_name", { maxLength: 80, width: "half" }),
       textField("avatar_url", { maxLength: 2000 }),
       longTextField("bio"),
-      selectField("tier", TIERS, { labels: TIER_LABELS, default: "free", width: "half", note: "Written only by the Stripe webhook" }),
-      textField("stripe_customer_id", { width: "half", readonly: true }),
       booleanField("is_admin", { default: false, width: "half" }),
       dateCreatedField(),
       dateUpdatedField(),
@@ -63,21 +73,20 @@ export const COLLECTIONS: CollectionDef[] = [
       group: FOLDER,
       sort: 2,
       icon: "auto_awesome",
-      note: "One thing a member shares, per kind per season",
-      display_template: "{{title}} · {{kind}} {{season}}",
+      note: "One thing a member shares",
+      display_template: "{{title}} · {{kind}}",
       hidden: false,
     },
     fields: [
       uuidPk(),
       pickMember.def,
       selectField("kind", PICK_KINDS, { labels: kindLabels, required: true, width: "half" }),
-      integerField("season", { width: "half", min: 1900, note: "The year it's a favourite of" }),
       textField("title", { required: true, maxLength: 200 }),
-      textField("creator", { maxLength: 200, note: "Director, author, maker or provider" }),
+      textField("creator", { maxLength: 200, note: "Director, author, artist, brand… — the label depends on the kind" }),
       longTextField("note", { note: "Why it's worth sharing" }),
       textField("link_url", { maxLength: 2000 }),
-      textField("image_url", { maxLength: 2000 }),
-      textField("place", { maxLength: 200 }),
+      textField("image_url", { maxLength: 2000, note: "Cover image found on the linked page" }),
+      jsonField("images", { note: `Uploaded image file ids (max ${MAX_IMAGES_PER_PICK}), in the onethingtoshare file folder; the first is the cover` }),
       selectField("status", PICK_STATUSES, { labels: statusLabels, default: "published", width: "half" }),
       dateCreatedField(),
       dateUpdatedField(),

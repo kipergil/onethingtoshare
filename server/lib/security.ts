@@ -32,7 +32,7 @@ export function buildCspDirectives(opts: { clerkFrontendApi: string | null; dev:
     baseUri: ["'self'"],
     objectSrc: ["'none'"],
     frameAncestors: ["'none'"],
-    formAction: ["'self'", "https://checkout.stripe.com", "https://billing.stripe.com"],
+    formAction: ["'self'"],
     scriptSrc: ["'self'", ...clerk, clerkProtect, turnstile, ...(opts.dev ? ["'unsafe-inline'"] : [])],
     styleSrc: ["'self'", "'unsafe-inline'"],
     imgSrc: ["'self'", "data:", "blob:", "https:"],

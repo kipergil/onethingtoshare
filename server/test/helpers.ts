@@ -1,6 +1,5 @@
 import type { Express } from "express";
 import type { AuthAdapter } from "../lib/clerk.js";
-import type { Billing } from "../lib/stripe.js";
 import { createApp } from "../app.js";
 import type { ServerEnv } from "../lib/env.js";
 import { createStorage, type MemberRow } from "../storage.js";
@@ -19,20 +18,7 @@ export const testEnv = (fake: FakeDirectus, extra: Partial<ServerEnv> = {}): Ser
   ...extra,
 });
 
-export const disabledBilling: Billing = {
-  enabled: false,
-  checkoutUrl: async () => {
-    throw new Error("disabled");
-  },
-  portalUrl: async () => {
-    throw new Error("disabled");
-  },
-  constructEvent: () => {
-    throw new Error("disabled");
-  },
-};
-
-export async function setup(schema: FakeSchema, opts: { billing?: Billing; env?: Partial<ServerEnv>; now?: () => Date } = {}) {
+export async function setup(schema: FakeSchema, opts: { env?: Partial<ServerEnv> } = {}) {
   const fake = await startFakeDirectus(schema);
   const env = testEnv(fake, opts.env);
   const storage = createStorage({ url: fake.url, token: fake.token });
@@ -41,9 +27,7 @@ export async function setup(schema: FakeSchema, opts: { billing?: Billing; env?:
     storage,
     auth: headerAuth,
     identity: async (id) => ({ externalId: id, firstName: "Ada", lastName: "Lovelace", imageUrl: null }),
-    billing: opts.billing ?? disabledBilling,
     rateLimits: false,
-    now: opts.now,
   });
   return { fake, app, storage };
 }
@@ -53,8 +37,6 @@ export function seedMember(fake: FakeDirectus, data: Partial<MemberRow> & { exte
     id: randomUUID(),
     display_name: data.username,
     avatar_url: null,
-    tier: "free",
-    stripe_customer_id: null,
     is_admin: false,
     date_created: new Date().toISOString(),
     date_updated: null,

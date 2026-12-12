@@ -19,7 +19,6 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
 }
 
 export function SiteHeader() {
-  const year = new Date().getFullYear();
   return (
     <header className="sticky top-0 z-sticky border-b border-border/70 bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
       <div className="container flex h-16 items-center gap-4">
@@ -27,15 +26,12 @@ export function SiteHeader() {
           One Thing to Share
         </Link>
         <span className="rule hidden md:block" />
-        <span className="label-caps hidden shrink-0 text-muted-foreground tabular-nums md:block">Favourites · {year}</span>
+        <span className="label-caps hidden shrink-0 text-muted-foreground md:block">Favourites</span>
         <nav className="ml-auto flex items-center gap-1" aria-label="Main">
           <NavLink href="/">Feed</NavLink>
           <Show when="signed-in">
             <NavLink href="/me">My picks</NavLink>
           </Show>
-          <span className="hidden sm:block">
-            <NavLink href="/pricing">Pricing</NavLink>
-          </span>
           <Show when="signed-in">
             <Button asChild size="sm" className="ml-2 rounded-full">
               <Link href="/new">
@@ -45,7 +41,7 @@ export function SiteHeader() {
             <span className="ml-2 inline-flex">
               <UserButton>
                 <UserButton.MenuItems>
-                  <UserButton.Link label="Profile & plan" labelIcon={<span aria-hidden>⚙</span>} href="/settings" />
+                  <UserButton.Link label="Profile" labelIcon={<span aria-hidden>⚙</span>} href="/settings" />
                 </UserButton.MenuItems>
               </UserButton>
             </span>
@@ -66,9 +62,6 @@ export function SiteFooter() {
     <footer className="mt-24 border-t border-border">
       <div className="container flex flex-col items-center gap-2 py-10 text-center">
         <p className="font-display text-lg italic text-muted-foreground">One film, one book, one place — the one thing you'd share.</p>
-        <p className="text-xs text-muted-foreground">
-          <Link href="/pricing" className="hover:text-foreground">Pricing</Link>
-        </p>
       </div>
     </footer>
   );

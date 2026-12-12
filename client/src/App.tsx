@@ -12,7 +12,6 @@ import FeedPage from "@/pages/feed";
 import MyPicksPage from "@/pages/my-picks";
 import NewPickPage from "@/pages/new-pick";
 import NotFound from "@/pages/not-found";
-import PricingPage from "@/pages/pricing";
 import ProfilePage from "@/pages/profile";
 import SettingsPage from "@/pages/settings";
 
@@ -38,7 +37,11 @@ function AuthBridge({ children, client }: { children: React.ReactNode; client: R
 
 function ScrollToTop() {
   const [location] = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [location]);
+  // A block body on purpose: newer browsers return a Promise from scrollTo, and an effect
+  // that returns anything but a clean-up function makes React throw on the next navigation.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location]);
   return null;
 }
 
@@ -48,7 +51,6 @@ function Routes() {
       <Route path="/" component={FeedPage} />
       <Route path="/kind/:kind" component={FeedPage} />
       <Route path="/u/:username" component={ProfilePage} />
-      <Route path="/pricing" component={PricingPage} />
       <Route path="/sign-in" component={SignInPage} />
       <Route path="/sign-up" component={SignUpPage} />
       <Route path="/me">

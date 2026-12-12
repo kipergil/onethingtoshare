@@ -1,16 +1,17 @@
-import { Loader2, Lock, Wand2 } from "lucide-react";
-import { useState } from "react";
-import { Link } from "wouter";
-import { PICK_KINDS, PICK_KIND_PROMPTS, type PickKind, type PickStatus } from "@shared/enums";
-import type { TierLimits } from "@shared/limits";
+import { ImagePlus, Link2, Loader2, Star, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { PICK_KINDS, PICK_KIND_CREATOR, PICK_KIND_PROMPTS, type PickKind, type PickStatus } from "@shared/enums";
+import { imageSrc, MAX_IMAGES_PER_PICK } from "@shared/images";
 import type { PickCreateInput, PickUpdateInput } from "@shared/schemas";
-import type { LinkPreview, Pick, SeasonUsage } from "@shared/types";
+import { normalizeLink } from "@shared/text";
+import type { LinkPreview, Pick, UploadedImage } from "@shared/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError, fieldErrors } from "@/lib/api";
 import { kindLabel } from "@/lib/format";
+import { prepareImage } from "@/lib/images";
 import { cn } from "@/lib/utils";
 import { Disclosure } from "./disclosure";
 import { KindIcon } from "./kind-icon";
@@ -20,28 +21,28 @@ export interface PickFormValues {
   title: string;
   creator: string;
   note: string;
-  season: string;
   link_url: string;
   image_url: string;
-  place: string;
+  images: string[];
   status: PickStatus;
 }
 
-const TEXT_FIELDS = ["title", "creator", "note", "link_url", "image_url", "place"] as const;
+const TEXT_FIELDS = ["title", "creator", "note", "link_url", "image_url"] as const;
 
-export function valuesFrom(pick: Partial<Pick> | undefined, defaults: { kind?: PickKind; season: number }): PickFormValues {
+export function valuesFrom(pick?: Partial<Pick>, defaults: { kind?: PickKind } = {}): PickFormValues {
   return {
     kind: pick?.kind ?? defaults.kind ?? "",
     title: pick?.title ?? "",
     creator: pick?.creator ?? "",
     note: pick?.note ?? "",
-    season: String(pick?.season ?? defaults.season),
     link_url: pick?.link_url ?? "",
     image_url: pick?.image_url ?? "",
-    place: pick?.place ?? "",
+    images: pick?.images ?? [],
     status: pick?.status ?? "published",
   };
 }
+
+const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 /**
  * Create: send what the member filled in. Edit: send ONLY what changed, so an edit
@@ -49,65 +50,114 @@ export function valuesFrom(pick: Partial<Pick> | undefined, defaults: { kind?: P
  */
 export function buildPayload(mode: "create" | "edit", initial: PickFormValues, values: PickFormValues): PickCreateInput | PickUpdateInput {
   if (mode === "create") {
-    const out: Record<string, unknown> = { kind: values.kind, title: values.title, status: values.status, season: Number(values.season) };
+    const out: Record<string, unknown> = { kind: values.kind, title: values.title, status: values.status };
     for (const f of TEXT_FIELDS) if (f !== "title" && values[f].trim()) out[f] = values[f];
+    if (values.images.length) out.images = values.images;
     return out as PickCreateInput;
   }
   const out: Record<string, unknown> = {};
   if (values.kind !== initial.kind) out.kind = values.kind;
   if (values.status !== initial.status) out.status = values.status;
-  if (values.season !== initial.season) out.season = Number(values.season);
   for (const f of TEXT_FIELDS) if (values[f] !== initial[f]) out[f] = values[f];
+  if (!sameList(values.images, initial.images)) out.images = values.images;
   return out as PickUpdateInput;
 }
+
+/** Fills only what the member hasn't typed themselves: a preview never overwrites their words. */
+export function applyPreview(values: PickFormValues, p: LinkPreview): PickFormValues {
+  return {
+    ...values,
+    kind: values.kind || p.kind || "",
+    title: values.title || p.title?.slice(0, 200) || "",
+    creator: values.creator || p.creator || "",
+    note: values.note || p.description?.slice(0, 280) || "",
+    image_url: values.image_url || p.image || "",
+  };
+}
+
+type PreviewState = { status: "idle" } | { status: "busy" } | { status: "done"; message: string } | { status: "error"; message: string };
 
 export function PickForm({
   mode,
   initial,
-  limits,
-  usage,
   submitting,
   error,
   onSubmit,
   onFetchPreview,
+  onUpload,
 }: {
   mode: "create" | "edit";
   initial: PickFormValues;
-  limits: TierLimits;
-  usage?: SeasonUsage;
   submitting?: boolean;
   error?: unknown;
   onSubmit: (payload: PickCreateInput | PickUpdateInput) => void;
   onFetchPreview?: (url: string) => Promise<LinkPreview>;
+  onUpload?: (file: Blob) => Promise<UploadedImage>;
 }) {
   const [values, setValues] = useState<PickFormValues>(initial);
-  const [previewState, setPreviewState] = useState<{ busy: boolean; message?: string }>({ busy: false });
+  const [preview, setPreview] = useState<PreviewState>({ status: "idle" });
+  const [uploading, setUploading] = useState(0);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const errors = fieldErrors(error);
   const set = <K extends keyof PickFormValues>(key: K, value: PickFormValues[K]) => setValues((v) => ({ ...v, [key]: value }));
 
-  const isFull = (kind: PickKind) =>
-    mode === "create" && !!usage && usage.season === Number(values.season) && (usage.byKind[kind] ?? 0) >= limits.picksPerKindPerSeason;
+  // The link comes first: once a valid one sits still for a moment, read the page and fill the rest.
+  const lastFetched = useRef<string | null>(normalizeLink(initial.link_url));
+  const requestId = useRef(0);
+  // Kept in a ref so a parent passing a new function each render doesn't restart the timer.
+  const fetchPreview = useRef(onFetchPreview);
+  fetchPreview.current = onFetchPreview;
+  useEffect(() => {
+    if (!fetchPreview.current) return;
+    const url = normalizeLink(values.link_url);
+    if (!url || url === lastFetched.current) return;
+    const timer = setTimeout(async () => {
+      lastFetched.current = url;
+      const id = ++requestId.current;
+      setPreview({ status: "busy" });
+      try {
+        const p = await fetchPreview.current!(url);
+        if (id !== requestId.current) return; // a newer link replaced this one
+        setValues((v) => applyPreview(v, p));
+        const host = new URL(p.url).hostname.replace(/^www\./, "");
+        setPreview(
+          p.title
+            ? { status: "done", message: `Filled in from ${host} — change anything you like.` }
+            : { status: "done", message: `${host} doesn't describe itself; fill in the details below.` },
+        );
+      } catch (err) {
+        if (id !== requestId.current) return;
+        setPreview({ status: "error", message: err instanceof Error ? err.message : "Couldn't read that page" });
+      }
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [values.link_url]);
 
-  async function fillFromLink() {
-    if (!onFetchPreview || !values.link_url.trim()) return;
-    setPreviewState({ busy: true });
-    try {
-      const p = await onFetchPreview(values.link_url);
-      setValues((v) => ({
-        ...v,
-        link_url: p.url,
-        title: v.title || p.title || "",
-        note: v.note || p.description?.slice(0, 280) || "",
-        image_url: v.image_url || p.image || "",
-      }));
-      setPreviewState({ busy: false, message: p.title ? `Filled from ${new URL(p.url).hostname}` : "Nothing to fill from that page" });
-    } catch (err) {
-      setPreviewState({ busy: false, message: err instanceof Error ? err.message : "Couldn't read that page" });
-    }
+  async function addFiles(files: FileList | null) {
+    if (!files || !onUpload) return;
+    setUploadError(null);
+    const room = MAX_IMAGES_PER_PICK - values.images.length - uploading;
+    const chosen = Array.from(files).slice(0, Math.max(0, room));
+    if (files.length > chosen.length) setUploadError(`Up to ${MAX_IMAGES_PER_PICK} photos per item.`);
+    await Promise.all(
+      chosen.map(async (file) => {
+        setUploading((n) => n + 1);
+        try {
+          const { id } = await onUpload(await prepareImage(file));
+          setValues((v) => (v.images.length < MAX_IMAGES_PER_PICK ? { ...v, images: [...v.images, id] } : v));
+        } catch (err) {
+          setUploadError(err instanceof Error ? err.message : "That upload failed");
+        } finally {
+          setUploading((n) => n - 1);
+        }
+      }),
+    );
   }
 
-  const canSubmit = values.kind !== "" && values.title.trim() !== "" && !submitting;
+  const creator = values.kind ? PICK_KIND_CREATOR[values.kind] : { label: "By", placeholder: "Who made it" };
+  const canSubmit = values.kind !== "" && values.title.trim() !== "" && !submitting && uploading === 0;
   const generalError = error instanceof ApiError && !Object.keys(errors).length ? error.message : null;
+  const roomForPhotos = values.images.length + uploading < MAX_IMAGES_PER_PICK;
 
   return (
     <form
@@ -118,11 +168,39 @@ export function PickForm({
         if (canSubmit) onSubmit(buildPayload(mode, initial, values));
       }}
     >
+      <div className="space-y-2">
+        <Label htmlFor="link_url">Link</Label>
+        <div className="relative">
+          <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            id="link_url"
+            inputMode="url"
+            autoComplete="url"
+            className="pl-9 pr-9"
+            value={values.link_url}
+            onChange={(e) => set("link_url", e.target.value)}
+            placeholder="Paste a link — we'll fill in the details"
+            aria-invalid={!!errors.link_url}
+            aria-describedby="link-status"
+          />
+          {preview.status === "busy" ? (
+            <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-label="Reading the page" />
+          ) : null}
+        </div>
+        <p id="link-status" role="status" className={cn("text-xs", preview.status === "error" || errors.link_url ? "text-destructive" : "text-muted-foreground")}>
+          {errors.link_url ??
+            (preview.status === "busy"
+              ? "Reading the page…"
+              : preview.status === "done" || preview.status === "error"
+                ? preview.message
+                : "Optional. A film's page, a product, a map pin — anything with details to borrow.")}
+        </p>
+      </div>
+
       <fieldset>
         <legend className="label-caps mb-3 text-muted-foreground">What kind of thing?</legend>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Kind">
+        <div className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-3 sm:grid-cols-5" role="radiogroup" aria-label="Kind">
           {PICK_KINDS.map((k) => {
-            const full = isFull(k);
             const selected = values.kind === k;
             return (
               <button
@@ -130,18 +208,14 @@ export function PickForm({
                 type="button"
                 role="radio"
                 aria-checked={selected}
-                disabled={full}
-                title={full ? `You've already shared your ${kindLabel(k).toLowerCase()} for ${values.season}` : undefined}
                 onClick={() => set("kind", k)}
                 className={cn(
-                  "flex flex-col items-center gap-1.5 rounded-lg border px-2 py-3 text-xs font-semibold",
+                  "flex min-h-[4.5rem] flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-3 text-center text-xs font-semibold leading-tight",
                   selected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-paper hover:border-foreground/40",
-                  full && "cursor-not-allowed opacity-45",
                 )}
               >
                 <KindIcon kind={k} className="h-5 w-5" strokeWidth={1.5} />
                 {kindLabel(k)}
-                {full ? <span className="text-[0.65rem] font-medium">shared</span> : null}
               </button>
             );
           })}
@@ -157,8 +231,8 @@ export function PickForm({
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="creator">By</Label>
-        <Input id="creator" value={values.creator} maxLength={200} onChange={(e) => set("creator", e.target.value)} placeholder="Director, author, maker…" />
+        <Label htmlFor="creator">{creator.label}</Label>
+        <Input id="creator" value={values.creator} maxLength={200} onChange={(e) => set("creator", e.target.value)} placeholder={creator.placeholder} />
       </div>
 
       <div className="space-y-2">
@@ -167,86 +241,110 @@ export function PickForm({
         <p className="text-right text-xs text-muted-foreground tabular-nums">{values.note.length}/600</p>
       </div>
 
-      <Disclosure title="Link and cover" hint="Add a link, fill details from it, or set a cover image">
-        <div className="space-y-2">
-          <Label htmlFor="link_url">Link</Label>
-          <div className="flex gap-2">
-            <Input id="link_url" inputMode="url" value={values.link_url} onChange={(e) => set("link_url", e.target.value)} placeholder="https://…" aria-invalid={!!errors.link_url} />
-            {onFetchPreview ? (
-              <Button type="button" variant="secondary" onClick={fillFromLink} disabled={!values.link_url.trim() || previewState.busy}>
-                {previewState.busy ? <Loader2 className="animate-spin" /> : <Wand2 />}
-                Fill
-              </Button>
-            ) : null}
+      <section aria-labelledby="photos-label" className="space-y-2">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="photos-label" className="text-sm font-medium">
+            Photos
+          </h2>
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {values.images.length}/{MAX_IMAGES_PER_PICK} · the first is the cover
+          </span>
+        </div>
+        <ul className="flex flex-wrap gap-3">
+          {values.images.map((id, i) => (
+            <li key={id} className="relative">
+              <img src={imageSrc(id, 160)} alt={`Photo ${i + 1}`} className="h-24 w-20 rounded-md object-cover shadow-sm" />
+              {i === 0 ? <span className="label-caps absolute bottom-1 left-1 rounded bg-background/90 px-1.5 py-0.5 text-[0.6rem]">Cover</span> : null}
+              <div className="absolute -right-2 -top-2 flex gap-1">
+                {i > 0 ? (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="secondary"
+                    className="h-7 w-7 rounded-full shadow-sm"
+                    aria-label={`Make photo ${i + 1} the cover`}
+                    onClick={() => set("images", [id, ...values.images.filter((x) => x !== id)])}
+                  >
+                    <Star />
+                  </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="secondary"
+                  className="h-7 w-7 rounded-full shadow-sm"
+                  aria-label={`Remove photo ${i + 1}`}
+                  onClick={() => set("images", values.images.filter((x) => x !== id))}
+                >
+                  <X />
+                </Button>
+              </div>
+            </li>
+          ))}
+          {Array.from({ length: uploading }, (_, i) => (
+            <li key={`uploading-${i}`} className="flex h-24 w-20 items-center justify-center rounded-md bg-muted" aria-label="Uploading">
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden />
+            </li>
+          ))}
+          {onUpload && roomForPhotos ? (
+            <li>
+              <label className="flex h-24 w-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border bg-paper text-xs font-semibold text-muted-foreground hover:border-foreground/40 hover:text-foreground focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 active:scale-[0.98]">
+                <ImagePlus className="h-5 w-5" aria-hidden />
+                Add
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  multiple
+                  className="sr-only"
+                  aria-label="Add photos"
+                  onChange={(e) => {
+                    void addFiles(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            </li>
+          ) : null}
+        </ul>
+        {values.images.length === 0 && values.image_url ? (
+          <div className="flex items-center gap-3 rounded-lg bg-muted/60 p-2 pr-3">
+            <img src={values.image_url} alt="" referrerPolicy="no-referrer" className="h-14 w-11 rounded object-cover" />
+            <p className="flex-1 text-xs text-muted-foreground">Using the picture from the link as the cover. Upload a photo to use your own.</p>
+            <Button type="button" variant="ghost" size="sm" onClick={() => set("image_url", "")}>
+              Remove
+            </Button>
           </div>
-          {errors.link_url ? <p className="text-sm text-destructive">{errors.link_url}</p> : null}
-          {previewState.message ? <p className="text-xs text-muted-foreground" role="status">{previewState.message}</p> : null}
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="image_url">Cover image link</Label>
-          <Input id="image_url" inputMode="url" value={values.image_url} onChange={(e) => set("image_url", e.target.value)} placeholder="https://…/cover.jpg" aria-invalid={!!errors.image_url} />
-          {errors.image_url ? <p className="text-sm text-destructive">{errors.image_url}</p> : <p className="text-xs text-muted-foreground">Leave empty for a typographic cover.</p>}
-        </div>
-      </Disclosure>
-
-      <Disclosure title="Where and when" hint="A location, and which year this is a favourite of">
-        <div className="space-y-2">
-          <Label htmlFor="place">Where</Label>
-          <Input id="place" value={values.place} maxLength={200} onChange={(e) => set("place", e.target.value)} placeholder="City, venue or neighbourhood" />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="season">Season</Label>
-          <Input id="season" type="number" inputMode="numeric" className="w-32 tabular-nums" value={values.season} onChange={(e) => set("season", e.target.value)} aria-invalid={!!errors.season} />
-          {errors.season ? <p className="text-sm text-destructive">{errors.season}</p> : null}
-        </div>
-      </Disclosure>
-
-      <Disclosure title="Visibility" hint={limits.drafts ? "Publish now or keep it as a draft" : "Drafts are part of Plus"}>
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Visibility">
-          {(["published", "draft"] as const).map((s) => {
-            const locked = s === "draft" && !limits.drafts && initial.status !== "draft";
-            return (
-              <button
-                key={s}
-                type="button"
-                role="radio"
-                aria-checked={values.status === s}
-                disabled={locked}
-                onClick={() => set("status", s)}
-                className={cn(
-                  "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium",
-                  values.status === s ? "border-primary bg-primary text-primary-foreground" : "border-border bg-paper hover:border-foreground/40",
-                  locked && "cursor-not-allowed opacity-50",
-                )}
-              >
-                {locked ? <Lock className="h-3.5 w-3.5" aria-label="Locked" /> : null}
-                {s === "published" ? "Published" : "Draft"}
-              </button>
-            );
-          })}
-        </div>
-        {!limits.drafts ? (
-          <p className="text-sm text-muted-foreground">
-            Keep private drafts with{" "}
-            <Link href="/pricing" className="font-semibold text-accent underline-offset-4 hover:underline">
-              Plus
-            </Link>
-            .
+        ) : null}
+        {uploadError || errors.images ? (
+          <p className="text-sm text-destructive" role="alert">
+            {uploadError ?? errors.images}
           </p>
         ) : null}
+      </section>
+
+      <Disclosure title="Visibility" hint="Publish now, or keep it as a private draft">
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Visibility">
+          {(["published", "draft"] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              role="radio"
+              aria-checked={values.status === s}
+              onClick={() => set("status", s)}
+              className={cn(
+                "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium",
+                values.status === s ? "border-primary bg-primary text-primary-foreground" : "border-border bg-paper hover:border-foreground/40",
+              )}
+            >
+              {s === "published" ? "Published" : "Draft"}
+            </button>
+          ))}
+        </div>
       </Disclosure>
 
       {generalError ? (
         <p className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive" role="alert">
           {generalError}
-          {error instanceof ApiError && (error.code === "quota_exceeded" || error.code === "feature_locked") ? (
-            <>
-              {" "}
-              <Link href="/pricing" className="font-semibold underline underline-offset-4">
-                See Plus
-              </Link>
-            </>
-          ) : null}
         </p>
       ) : null}
 
@@ -255,6 +353,7 @@ export function PickForm({
           {submitting ? <Loader2 className="animate-spin" /> : null}
           {mode === "create" ? "Share it" : "Save changes"}
         </Button>
+        {uploading > 0 ? <span className="text-sm text-muted-foreground">Waiting for photos to finish uploading…</span> : null}
       </div>
     </form>
   );

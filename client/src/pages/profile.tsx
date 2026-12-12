@@ -1,4 +1,3 @@
-import { useMemo, useState } from "react";
 import { useParams } from "wouter";
 import { kindsHeadline } from "@shared/text";
 import { EmptyState } from "@/components/empty-state";
@@ -8,23 +7,15 @@ import { PickListSkeleton, ProfileHeaderSkeleton } from "@/components/skeletons"
 import { ApiError } from "@/lib/api";
 import { nameOf } from "@/lib/format";
 import { useProfile } from "@/lib/queries";
-import { cn } from "@/lib/utils";
 import NotFound from "./not-found";
 
-/** The poster: arched portrait, the name set big, "2026 favourites", then "A film and a book". */
+/** The poster: arched portrait, the name set big, "Favourites", then "A film and a book". */
 export default function ProfilePage() {
   const { username } = useParams<{ username: string }>();
   const profile = useProfile(username);
-  const seasons = useMemo(
-    () => Array.from(new Set((profile.data?.picks ?? []).map((p) => p.season))).sort((a, b) => b - a),
-    [profile.data],
-  );
-  const [chosen, setChosen] = useState<number | null>(null);
-  const season = chosen ?? seasons[0] ?? new Date().getFullYear();
-
   if (profile.error instanceof ApiError && profile.error.status === 404) return <NotFound />;
 
-  const picks = (profile.data?.picks ?? []).filter((p) => p.season === season);
+  const picks = profile.data?.picks ?? [];
   const member = profile.data?.member;
 
   return (
@@ -37,7 +28,7 @@ export default function ProfilePage() {
           <div className="min-w-0">
             <h1 className="break-words font-sans text-5xl font-extrabold leading-[0.92] tracking-tight sm:text-7xl">{nameOf(member)}</h1>
             <p className="mt-3 text-xl text-foreground/85 sm:text-2xl">
-              <span className="tabular-nums">{season}</span> favourites
+              Favourites{picks.length ? <span className="tabular-nums"> · {picks.length}</span> : null}
             </p>
             {member.bio ? <p className="mt-3 max-w-prose text-muted-foreground">{member.bio}</p> : null}
           </div>
@@ -52,21 +43,6 @@ export default function ProfilePage() {
         <>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 className="font-display text-4xl font-semibold leading-none tracking-tight sm:text-6xl">{kindsHeadline(picks.map((p) => p.kind))}</h2>
-            {seasons.length > 1 ? (
-              <div className="flex gap-1" role="tablist" aria-label="Season">
-                {seasons.map((s) => (
-                  <button
-                    key={s}
-                    role="tab"
-                    aria-selected={s === season}
-                    onClick={() => setChosen(s)}
-                    className={cn("rounded-full px-3 py-1 text-sm font-semibold tabular-nums", s === season ? "bg-primary text-primary-foreground" : "hover:bg-muted")}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            ) : null}
           </div>
           <div className="mt-8 space-y-4">
             {picks.length === 0 ? (
@@ -76,7 +52,7 @@ export default function ProfilePage() {
             )}
           </div>
           <p className="mt-10 text-center font-display text-lg italic text-muted-foreground">
-            {member ? `${nameOf(member)}'s ${season} picks · @${member.username}` : null}
+            {member ? `${nameOf(member)}'s picks · @${member.username}` : null}
           </p>
         </>
       )}

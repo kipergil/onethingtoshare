@@ -1,5 +1,6 @@
 import http from "node:http";
 import https from "node:https";
+import type { PickKind } from "../../shared/enums.js";
 import type { LinkPreview } from "../../shared/types.js";
 import { assertPublicUrl, guardedLookup, SsrfError, type Resolver } from "./security.js";
 
@@ -70,7 +71,46 @@ function decode(s: string): string {
     .trim();
 }
 
-/** Pull title/description/image out of an HTML document. Pure; exported for tests. */
+/** og:type values that name a kind outright. */
+const OG_TYPE_KINDS: Array<[RegExp, PickKind]> = [
+  [/^video\.movie$/, "movie"],
+  [/^video\.(tv_show|episode)$/, "series"],
+  [/^(book|books\.book)$/, "book"],
+  [/^music\./, "music"],
+  [/^(restaurant\.|place$|business\.business$)/, "place"],
+];
+
+/** Sites that are clearly about one kind. Matched against the host and path. */
+const SITE_KINDS: Array<[RegExp, PickKind]> = [
+  [/(^|\.)open\.spotify\.com\/(show|episode)\//, "podcast"],
+  [/(^|\.)podcasts\.apple\.com\//, "podcast"],
+  [/(^|\.)open\.spotify\.com\/(album|track|playlist|artist)\//, "music"],
+  [/(^|\.)(music\.apple\.com|bandcamp\.com|soundcloud\.com)\//, "music"],
+  [/(^|\.)(letterboxd\.com)\/film\//, "movie"],
+  [/(^|\.)(goodreads\.com\/book|openlibrary\.org\/(works|books))\//, "book"],
+  [/(^|\.)(tripadvisor\.[a-z.]+|yelp\.[a-z.]+|google\.[a-z.]+\/maps|maps\.app\.goo\.gl)\//, "place"],
+  [
+    /(^|\.)(tesco\.com|sainsburys\.co\.uk|asda\.com|waitrose\.com|ocado\.com|groceries\.morrisons\.com|aldi\.[a-z.]+|lidl\.[a-z.]+|migros\.com\.tr|a101\.com\.tr|sokmarket\.com\.tr|carrefoursa\.com|getir\.com|walmart\.com|instacart\.com|wholefoodsmarket\.com|trader?joes\.com|kroger\.com|rewe\.de|edeka\.de|albertheijn\.nl|carrefour\.[a-z.]+)\//,
+    "supermarket_product",
+  ],
+];
+
+/** The kind a page most likely describes, or null when it isn't clear. Pure; exported for tests. */
+export function guessKind(ogType: string | null, pageUrl: string): PickKind | null {
+  const type = ogType?.trim().toLowerCase();
+  if (type) for (const [re, kind] of OG_TYPE_KINDS) if (re.test(type)) return kind;
+  let hostAndPath = "";
+  try {
+    const u = new URL(pageUrl);
+    hostAndPath = `${u.hostname.replace(/^www\./, "")}${u.pathname}`;
+  } catch {
+    return null;
+  }
+  for (const [re, kind] of SITE_KINDS) if (re.test(hostAndPath)) return kind;
+  return null;
+}
+
+/** Pull title/description/image/creator out of an HTML document. Pure; exported for tests. */
 export function parsePreview(html: string, baseUrl: string): Omit<LinkPreview, "url"> {
   const head = html.slice(0, 200_000);
   const meta = (names: string[]): string | null => {
@@ -100,6 +140,9 @@ export function parsePreview(html: string, baseUrl: string): Omit<LinkPreview, "
     description: meta(["og:description", "description", "twitter:description"]),
     image,
     siteName: meta(["og:site_name"]),
+    // Some of these tags hold profile URLs rather than names; only names are useful here.
+    creator: [meta(["book:author", "books:author", "product:brand", "og:brand", "author", "article:author"])].find((v) => v && !/^https?:\/\//i.test(v))?.slice(0, 200) ?? null,
+    kind: guessKind(meta(["og:type"]), baseUrl),
   };
 }
 

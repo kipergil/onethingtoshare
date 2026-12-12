@@ -31,10 +31,12 @@ export interface RecordedRequest {
   status: number;
 }
 
-const PICK_FIELDS_V1 = ["id", "member", "kind", "title", "creator", "note", "season", "link_url", "status", "date_created", "date_updated"];
-const MEMBER_FIELDS_V1 = ["id", "external_user_id", "username", "display_name", "avatar_url", "tier", "stripe_customer_id", "is_admin", "date_created", "date_updated"];
+// Columns that exist in the live database. season/place/tier/stripe_customer_id are no longer
+// used by the app but stay in Directus (schema:apply never drops a column).
+const PICK_FIELDS_V1 = ["id", "member", "kind", "title", "creator", "note", "season", "link_url", "image_url", "place", "status", "date_created", "date_updated"];
+const MEMBER_FIELDS_V1 = ["id", "external_user_id", "username", "display_name", "avatar_url", "bio", "tier", "stripe_customer_id", "is_admin", "date_created", "date_updated"];
 
-/** The schema as it was BEFORE the latest migration: no picks.place / picks.image_url / members.bio. */
+/** The schema as it was BEFORE the latest migration: no picks.images. */
 export function oldSchema(): FakeSchema {
   return {
     otts_members: { fields: [...MEMBER_FIELDS_V1], unique: ["external_user_id", "username"], rows: [] },
@@ -45,9 +47,20 @@ export function oldSchema(): FakeSchema {
 /** The current schema, matching directus/src/schema/definitions.ts. */
 export function currentSchema(): FakeSchema {
   const s = oldSchema();
-  s.otts_members.fields.push("bio");
-  s.otts_picks.fields.push("image_url", "place");
+  s.otts_picks.fields.push("images");
   return s;
+}
+
+/** The app's file folder, and another project's, which the service policy cannot touch. */
+export const APP_FOLDER_ID = "0f0f0f0f-0000-4000-8000-000000000001";
+export const OTHER_FOLDER_ID = "0f0f0f0f-0000-4000-8000-000000000002";
+
+export interface FakeFile {
+  id: string;
+  folder: string | null;
+  description: string | null;
+  type: string;
+  bytes: Uint8Array;
 }
 
 const forbidden = (field: string, collection: string) => ({
@@ -77,6 +90,7 @@ function matches(row: Record<string, unknown>, filter: unknown): boolean {
         case "_gte": return v != null && String(v) >= String(arg);
         case "_in": return (arg as unknown[]).includes(v);
         case "_nnull": return v != null;
+        case "_null": return arg ? v == null : v != null;
         default: throw new Error(`fake directus: unsupported operator ${op}`);
       }
     });
@@ -95,6 +109,54 @@ function filterFields(filter: unknown, out: string[] = []): string[] {
 export async function startFakeDirectus(schema: FakeSchema, opts: { token?: string } = {}) {
   const token = opts.token ?? "fake-service-token";
   const requests: RecordedRequest[] = [];
+  const folders = [
+    { id: APP_FOLDER_ID, name: "onethingtoshare", parent: null },
+    { id: OTHER_FOLDER_ID, name: "someone-elses-project", parent: null },
+  ];
+  const files = new Map<string, FakeFile>();
+  /** Widths the asset endpoint was asked for, in order. */
+  const assetWidths: Array<string | null> = [];
+  // The service policy only reaches files in the app's folder (permission filter folder = app folder).
+  const reachable = (id: string) => {
+    const f = files.get(id);
+    return f && f.folder === APP_FOLDER_ID ? f : null;
+  };
+
+  /** /folders, /files and /assets: the system routes the app uses for uploads. */
+  async function handleSystem(method: string, url: URL, raw: Buffer, contentType: string): Promise<{ status: number; body?: unknown; bytes?: Uint8Array; type?: string } | null> {
+    if (url.pathname === "/folders" && method === "GET") {
+      const filter = url.searchParams.get("filter") ? JSON.parse(url.searchParams.get("filter")!) : undefined;
+      return { status: 200, body: { data: folders.filter((f) => matches(f, filter)).map((f) => ({ id: f.id })) } };
+    }
+    if (url.pathname === "/files" && method === "POST") {
+      const form = await new Response(raw, { headers: { "content-type": contentType } }).formData();
+      const file = form.get("file");
+      const folder = String(form.get("folder") ?? "") || null;
+      // Mirrors the create validation: folder submitted AND equal to the app's folder.
+      if (folder !== APP_FOLDER_ID || !(file instanceof Blob)) return forbidden("folder", "directus_files");
+      const id = randomUUID();
+      files.set(id, { id, folder, description: String(form.get("description") ?? "") || null, type: file.type, bytes: new Uint8Array(await file.arrayBuffer()) });
+      return { status: 200, body: { data: { id } } };
+    }
+    const fm = /^\/files\/([^/]+)$/.exec(url.pathname);
+    if (fm) {
+      const f = reachable(fm[1]);
+      if (!f) return forbidden("id", "directus_files");
+      if (method === "GET") return { status: 200, body: { data: { id: f.id, folder: f.folder, description: f.description } } };
+      if (method === "DELETE") {
+        files.delete(f.id);
+        return { status: 204 };
+      }
+    }
+    const am = /^\/assets\/([^/]+)$/.exec(url.pathname);
+    if (am && method === "GET") {
+      const f = reachable(am[1]);
+      if (!f) return forbidden("id", "directus_files");
+      assetWidths.push(url.searchParams.get("width"));
+      return { status: 200, bytes: f.bytes, type: url.searchParams.get("format") === "webp" ? "image/webp" : f.type };
+    }
+    return null;
+  }
 
   function unknownField(collection: string, fields: string[]): string | null {
     const col = schema[collection];
@@ -198,11 +260,25 @@ export async function startFakeDirectus(schema: FakeSchema, opts: { token?: stri
   const server = http.createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on("data", (c) => chunks.push(c));
-    req.on("end", () => {
+    req.on("end", async () => {
       const url = new URL(req.url ?? "/", "http://fake");
       if (req.headers.authorization !== `Bearer ${token}`) {
         res.writeHead(401, { "content-type": "application/json" });
         return res.end(JSON.stringify({ errors: [{ message: "Invalid token", extensions: { code: "INVALID_CREDENTIALS" } }] }));
+      }
+      const system = await handleSystem(req.method ?? "GET", url, Buffer.concat(chunks), String(req.headers["content-type"] ?? ""));
+      if (system) {
+        requests.push({ method: req.method ?? "GET", collection: url.pathname, fields: [], status: system.status });
+        if (system.bytes) {
+          res.writeHead(system.status, { "content-type": system.type!, "content-length": String(system.bytes.length) });
+          return res.end(Buffer.from(system.bytes));
+        }
+        if (system.body === undefined) {
+          res.writeHead(system.status);
+          return res.end();
+        }
+        res.writeHead(system.status, { "content-type": "application/json" });
+        return res.end(JSON.stringify(system.body));
       }
       const raw = Buffer.concat(chunks).toString("utf8");
       let result: { status: number; body?: unknown };
@@ -234,6 +310,8 @@ export async function startFakeDirectus(schema: FakeSchema, opts: { token?: stri
     token,
     schema,
     requests,
+    files,
+    assetWidths,
     /** Simulate `schema:apply` landing while the app is running. */
     migrate(collection: string, field: string) {
       if (!schema[collection].fields.includes(field)) schema[collection].fields.push(field);

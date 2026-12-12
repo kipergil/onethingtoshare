@@ -26,7 +26,7 @@ export default function FeedPage() {
           {kind ? PICK_KIND_PROMPTS[kind] : "One film, one book, one place."}
         </h1>
         <p className="mt-4 max-w-xl text-lg text-foreground/80">
-          Everyone gets one thing per kind each year. Here's what people chose to share.
+          Films, books, places, finds from the supermarket shelf — the things people think are worth passing on.
         </p>
         <Show when="signed-out">
           <Button asChild size="lg" className="mt-6 rounded-full">

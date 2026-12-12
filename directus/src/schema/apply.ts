@@ -6,16 +6,18 @@
 import {
   createCollection,
   createField,
+  createFolder,
   createRelation,
   readCollections,
   readFieldsByCollection,
+  readFolders,
   readRelations,
   updateCollection,
   updateField,
 } from "@directus/sdk";
 import { adminClient, call, describeError, DRY_RUN, type AdminClient } from "../lib/client.js";
 import { drift, isEmpty } from "../lib/diff.js";
-import { COLLECTIONS } from "./definitions.js";
+import { COLLECTIONS, FILE_FOLDER } from "./definitions.js";
 import type { CollectionDef, FieldDef } from "./presets.js";
 
 interface Change {
@@ -72,6 +74,11 @@ export async function planAndApply(client: AdminClient, opts: { dryRun: boolean 
         }
       }
     }
+  }
+  // The file folder for uploads: found by name at the top level, created when missing.
+  const folders = await call<any[]>(client, readFolders({ filter: { name: { _eq: FILE_FOLDER }, parent: { _null: true } }, fields: ["id"], limit: 1 } as never));
+  if (!folders.length) {
+    await act({ kind: "create", what: `file folder ${FILE_FOLDER}` }, () => call(client, createFolder({ name: FILE_FOLDER } as never)));
   }
   return changes;
 }

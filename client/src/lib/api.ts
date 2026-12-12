@@ -21,14 +21,16 @@ export const TokenContext = createContext<TokenGetter>(async () => null);
 
 async function request<T>(getToken: TokenGetter, method: string, path: string, body?: unknown): Promise<T> {
   const token = await getToken();
+  // A Blob (an image upload) goes as raw bytes; everything else as JSON.
+  const raw = body instanceof Blob;
   const res = await fetch(`/api${path}`, {
     method,
     headers: {
       accept: "application/json",
-      ...(body !== undefined ? { "content-type": "application/json" } : {}),
+      ...(body !== undefined ? { "content-type": raw ? body.type || "application/octet-stream" : "application/json" } : {}),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
     credentials: "same-origin",
   });
   if (res.status === 204) return undefined as T;
@@ -48,6 +50,7 @@ export function useApi() {
       post: <T,>(path: string, body?: unknown) => request<T>(getToken, "POST", path, body ?? {}),
       patch: <T,>(path: string, body: unknown) => request<T>(getToken, "PATCH", path, body),
       del: (path: string) => request<void>(getToken, "DELETE", path),
+      upload: <T,>(path: string, file: Blob) => request<T>(getToken, "POST", path, file),
     }),
     [getToken],
   );
