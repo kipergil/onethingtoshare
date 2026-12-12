@@ -68,9 +68,10 @@ export function PickCard({
                 href={pick.link_url}
                 target="_blank"
                 rel="noopener noreferrer nofollow ugc"
-                className="inline-flex items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"
+                className="inline-flex min-w-0 max-w-full items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"
               >
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden /> {new URL(pick.link_url).hostname.replace(/^www\./, "")}
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <span className="truncate">{new URL(pick.link_url).hostname.replace(/^www\./, "")}</span>
               </a>
             ) : null}
           </div>
