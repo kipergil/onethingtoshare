@@ -1,0 +1,81 @@
+/**
+ * The app's own Directus identity: one policy, one role.
+ * Named after the app — the Directus instance may be shared with other projects,
+ * and a generic name like "Service" would overwrite theirs.
+ */
+import { PICK_KINDS, PICK_STATUSES, TIERS } from "../../../shared/enums.js";
+
+export const APP_NAME = "One Thing to Share";
+
+export const SERVICE_POLICY = {
+  name: `${APP_NAME} Service`,
+  icon: "smart_toy",
+  description: "Narrow CRUD on the onethingtoshare folder for the app's server. No admin, no panel login, no schema/role/policy/user access.",
+  admin_access: false,
+  app_access: false,
+  enforce_tfa: false,
+  ip_access: null,
+};
+
+export const SERVICE_ROLE = {
+  name: `${APP_NAME} Service`,
+  icon: "smart_toy",
+  description: "Holds the One Thing to Share Service policy. Assign only the app's service user.",
+};
+
+export interface PermissionDef {
+  collection: string;
+  action: "create" | "read" | "update" | "delete";
+  fields: string[] | null;
+  permissions: Record<string, unknown> | null;
+  validation: Record<string, unknown> | null;
+  presets: Record<string, unknown> | null;
+}
+
+const P = (collection: string, action: PermissionDef["action"], extra: Partial<PermissionDef> = {}): PermissionDef => ({
+  collection,
+  action,
+  fields: ["*"],
+  permissions: {},
+  validation: null,
+  presets: null,
+  ...extra,
+});
+
+/**
+ * Validation filters PASS when the field they name is absent from the payload.
+ * Create rules therefore assert presence with _submitted as well as the value;
+ * update rules only constrain values, so a partial update stays legal.
+ */
+export const SERVICE_PERMISSIONS: PermissionDef[] = [
+  P("otts_members", "read"),
+  P("otts_members", "create", {
+    validation: {
+      _and: [
+        { external_user_id: { _submitted: true } },
+        { external_user_id: { _nempty: true } },
+        { username: { _submitted: true } },
+        { username: { _nempty: true } },
+      ],
+    },
+  }),
+  P("otts_members", "update", { validation: { tier: { _in: [...TIERS] } } }),
+  P("otts_members", "delete"),
+  P("otts_picks", "read"),
+  P("otts_picks", "create", {
+    validation: {
+      _and: [
+        { member: { _submitted: true } },
+        { kind: { _submitted: true } },
+        { kind: { _in: [...PICK_KINDS] } },
+        { title: { _submitted: true } },
+        { title: { _nempty: true } },
+        { status: { _in: [...PICK_STATUSES] } },
+      ],
+    },
+  }),
+  P("otts_picks", "update", {
+    validation: { _and: [{ kind: { _in: [...PICK_KINDS] } }, { status: { _in: [...PICK_STATUSES] } }] },
+  }),
+  P("otts_picks", "delete"),
+];

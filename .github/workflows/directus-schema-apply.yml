@@ -1,0 +1,52 @@
+# One click instead of someone's memory: apply the committed Directus schema
+# (and optionally permissions/flows) from repository secrets.
+# Deploy order: merge -> deploy -> run this -> confirm /api/app-status reads "healthy".
+name: Directus schema apply
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: What to apply
+        type: choice
+        default: schema
+        options: [schema, schema+permissions, all]
+      dry_run:
+        description: Only print the plan
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: directus-apply
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      DIRECTUS_URL: ${{ secrets.DIRECTUS_URL }}
+      DIRECTUS_ADMIN_TOKEN: ${{ secrets.DIRECTUS_ADMIN_TOKEN }}
+      DIRECTUS_SERVICE_TOKEN: ${{ secrets.DIRECTUS_SERVICE_TOKEN }}
+      DIRECTUS_SERVICE_USER_EMAIL: ${{ secrets.DIRECTUS_SERVICE_USER_EMAIL }}
+      FLAGS: ${{ inputs.dry_run && '-- --dry-run' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix directus
+      - name: schema:apply
+        run: npm --prefix directus run schema:apply $FLAGS
+      - name: permissions:apply
+        if: inputs.target != 'schema'
+        run: npm --prefix directus run permissions:apply $FLAGS
+      - name: flows:apply
+        if: inputs.target == 'all'
+        run: npm --prefix directus run flows:apply $FLAGS
+      - name: Apply twice — the second run must be a no-op
+        if: ${{ !inputs.dry_run }}
+        run: npm --prefix directus run schema:apply | tee second-run.txt && grep -q "no changes" second-run.txt
