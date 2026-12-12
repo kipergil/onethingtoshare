@@ -13,7 +13,8 @@
     "ci": "npm run typecheck && npm run test && npm run build && npm run verify:build",
     "directus:schema:apply": "npm --prefix directus run schema:apply --",
     "directus:permissions:apply": "npm --prefix directus run permissions:apply --",
-    "directus:flows:apply": "npm --prefix directus run flows:apply --"
+    "directus:flows:apply": "npm --prefix directus run flows:apply --",
+    "directus:seed:sample-data": "npm --prefix directus run seed:sample-data --"
   },
   "dependencies": {
     "@clerk/express": "^2.1.109",

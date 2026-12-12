@@ -109,6 +109,10 @@ Then, in the dashboards:
 - **Stripe** → a recurring price for Plus (put its id in `STRIPE_PRICE_PLUS`). Add a webhook to `https://<host>/api/webhooks/stripe` with events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`. Enable the Billing Portal.
 - **Directus**: to make someone an app admin, tick `is_admin` on their `otts_members` row.
 
+### Sample data (optional)
+
+`npm run directus:seed:sample-data` adds one member, `@sample-dummy` ("Sample Member (dummy)"), and one pick for every kind. Every pick's title starts with `[Dummy]` and its note starts with "DUMMY RECORD". Running it again changes nothing. Add `-- --dry-run` to preview. To remove the member and all its picks, run `npm run directus:seed:sample-data -- --remove`. The script uses `DIRECTUS_ADMIN_TOKEN`. The service token also works, because the script only touches `otts_*`.
+
 Member sync: the Clerk webhook is the **primary** path. If someone's first request arrives before the webhook does, `getCurrentUser` upserts them just in time. Both paths call the same `upsertFromIdentity`.
 
 ---
