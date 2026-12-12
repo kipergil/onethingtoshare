@@ -19,18 +19,21 @@ export function clerkFrontendApiFromKey(publishableKey: string | undefined): str
  * Explicit Content-Security-Policy. Every third-party tag the app loads has its host here:
  * - Clerk: its Frontend API (clerk-js bundle + API), img.clerk.com (avatars), clerk telemetry
  * - Cloudflare Turnstile: Clerk's bot protection on sign-up (script + frame)
+ * - cdn.protect.clerk.com + *.client.protect.clerk.com: Clerk Core 3 bot protection (script + probes, which test several ports)
  * Images allow any https source because members link their own cover images.
  */
 export function buildCspDirectives(opts: { clerkFrontendApi: string | null; dev: boolean }) {
   const clerk = opts.clerkFrontendApi ? [`https://${opts.clerkFrontendApi}`] : [];
   const turnstile = "https://challenges.cloudflare.com";
+  const clerkProtect = "https://cdn.protect.clerk.com";
+  const clerkProtectProbes = "https://*.client.protect.clerk.com:*";
   return {
     defaultSrc: ["'self'"],
     baseUri: ["'self'"],
     objectSrc: ["'none'"],
     frameAncestors: ["'none'"],
-    formAction: ["'self'", "https://checkout.stripe.com", "https://billing.stripe.com"],
-    scriptSrc: ["'self'", ...clerk, turnstile, ...(opts.dev ? ["'unsafe-inline'"] : [])],
+    formAction: ["'self'"],
+    scriptSrc: ["'self'", ...clerk, clerkProtect, turnstile, ...(opts.dev ? ["'unsafe-inline'"] : [])],
     styleSrc: ["'self'", "'unsafe-inline'"],
     imgSrc: ["'self'", "data:", "blob:", "https:"],
     fontSrc: ["'self'", "data:"],
@@ -38,6 +41,8 @@ export function buildCspDirectives(opts: { clerkFrontendApi: string | null; dev:
       "'self'",
       ...clerk,
       "https://clerk-telemetry.com",
+      clerkProtect,
+      clerkProtectProbes,
       ...(opts.dev ? ["ws:", "wss:"] : []),
     ],
     frameSrc: ["'self'", ...clerk, turnstile],

@@ -51,6 +51,7 @@ export default {
           place: token("kind-place"),
           service: token("kind-service"),
           activity: token("kind-activity"),
+          grocery: token("kind-grocery"),
           other: token("kind-other"),
           ink: token("kind-ink"),
         },

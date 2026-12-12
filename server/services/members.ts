@@ -46,7 +46,7 @@ export async function findFreeUsername(
 export async function upsertFromIdentity(storage: MemberStorage, profile: IdentityProfile): Promise<MemberRow> {
   const existing = await storage.findMemberByExternalId(profile.externalId);
   if (existing) {
-    // Only identity-owned fields sync. display_name, username, bio and tier belong to the member/app.
+    // Only identity-owned fields sync. display_name, username, bio and is_admin belong to the member/app.
     const patch: MemberPatch = {};
     if (profile.imageUrl !== undefined && profile.imageUrl !== existing.avatar_url) patch.avatar_url = profile.imageUrl;
     if (!existing.display_name && displayNameOf(profile)) patch.display_name = displayNameOf(profile);
@@ -83,10 +83,5 @@ export function toPublicMember(m: Pick<MemberRow, "id" | "username" | "display_n
 }
 
 export function toMe(m: MemberRow): Me {
-  return {
-    ...toPublicMember(m),
-    tier: m.tier ?? "free",
-    is_admin: m.is_admin === true,
-    has_billing: !!m.stripe_customer_id,
-  };
+  return { ...toPublicMember(m), is_admin: m.is_admin === true };
 }

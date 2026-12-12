@@ -1,10 +1,9 @@
 import { useLocation, useParams } from "wouter";
-import { currentSeason } from "@shared/schemas";
 import type { PickUpdateInput } from "@shared/schemas";
 import { PickForm, valuesFrom } from "@/components/pick-form";
 import { FormSkeleton } from "@/components/skeletons";
 import { ApiError } from "@/lib/api";
-import { useLinkPreview, useMe, usePick, useUpdatePick } from "@/lib/queries";
+import { useLinkPreview, useMe, usePick, useUpdatePick, useUploadImage } from "@/lib/queries";
 import NotFound from "./not-found";
 
 export default function EditPickPage() {
@@ -14,6 +13,7 @@ export default function EditPickPage() {
   const pick = usePick(id);
   const update = useUpdatePick(id);
   const preview = useLinkPreview();
+  const upload = useUploadImage();
 
   if (pick.error instanceof ApiError && pick.error.status === 404) return <NotFound />;
   const forbidden = pick.data && me.data && pick.data.member.id !== me.data.member.id && !me.data.member.is_admin;
@@ -30,11 +30,11 @@ export default function EditPickPage() {
           <PickForm
             key={pick.data.id}
             mode="edit"
-            initial={valuesFrom(pick.data, { season: currentSeason() })}
-            limits={me.data.limits}
+            initial={valuesFrom(pick.data)}
             submitting={update.isPending}
             error={update.error}
             onFetchPreview={(url) => preview.mutateAsync(url)}
+            onUpload={(file) => upload.mutateAsync(file)}
             onSubmit={(payload) => update.mutate(payload as PickUpdateInput, { onSuccess: () => navigate("/me") })}
           />
         )}

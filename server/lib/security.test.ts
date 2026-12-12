@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePreview } from "./link-preview.js";
+import { guessKind, parsePreview } from "./link-preview.js";
 import { assertPublicUrl, buildCspDirectives, clerkFrontendApiFromKey, isPrivateAddress, type Resolver } from "./security.js";
 
 const resolvesTo = (...addresses: string[]): Resolver => async () => addresses.map((address) => ({ address, family: address.includes(":") ? 6 : 4 }));
@@ -50,7 +50,34 @@ describe("parsePreview", () => {
       description: "A mysterious death",
       image: "https://books.example/cover.jpg",
       siteName: null,
+      creator: null,
+      kind: null,
     });
     expect(parsePreview(`<meta property="og:image" content="http://x.example/a.jpg">`, "https://x.example").image).toBeNull();
+  });
+
+  it("takes a creator name but not a profile URL", () => {
+    expect(parsePreview(`<meta name="author" content="Patrick Radden Keefe">`, "https://x.example").creator).toBe("Patrick Radden Keefe");
+    expect(parsePreview(`<meta property="book:author" content="https://x.example/people/1">`, "https://x.example").creator).toBeNull();
+    expect(parsePreview(`<meta property="product:brand" content="Oatly">`, "https://x.example").creator).toBe("Oatly");
+  });
+});
+
+describe("guessKind", () => {
+  it("uses og:type first, then the site", () => {
+    expect(guessKind("video.movie", "https://www.imdb.com/title/tt1")).toBe("movie");
+    expect(guessKind("video.tv_show", "https://www.imdb.com/title/tt2")).toBe("series");
+    expect(guessKind("books.book", "https://example.com/b")).toBe("book");
+    expect(guessKind("music.album", "https://example.com/a")).toBe("music");
+    expect(guessKind(null, "https://open.spotify.com/show/abc")).toBe("podcast");
+    expect(guessKind(null, "https://open.spotify.com/album/abc")).toBe("music");
+    expect(guessKind("product", "https://www.tesco.com/groceries/en-GB/products/1")).toBe("supermarket_product");
+    expect(guessKind(null, "https://www.migros.com.tr/sut-p-1")).toBe("supermarket_product");
+  });
+
+  it("says nothing when it isn't clear", () => {
+    expect(guessKind("website", "https://example.com/")).toBeNull();
+    expect(guessKind(null, "https://notspotify.com/show/x")).toBeNull();
+    expect(guessKind(null, "not a url")).toBeNull();
   });
 });

@@ -1,7 +1,8 @@
+import type { ShareDraft, ShareDraftRequest } from "@shared/share";
 import { keepPreviousData, useMutation, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import type { PickKind } from "@shared/enums";
 import type { PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "@shared/schemas";
-import type { AppConfig, FeedResponse, LinkPreview, Me, MeResponse, Pick, ProfileResponse } from "@shared/types";
+import type { FeedResponse, LinkPreview, Me, MeResponse, Pick, ProfileResponse, UploadedImage } from "@shared/types";
 import { useApi } from "./api";
 
 export const keys = {
@@ -10,7 +11,6 @@ export const keys = {
   me: ["me"] as const,
   myPicks: ["me", "picks"] as const,
   pick: (id: string) => ["pick", id] as const,
-  config: ["config"] as const,
 };
 
 export function useFeed(kind?: PickKind) {
@@ -42,11 +42,6 @@ export function useMyPicks(enabled = true) {
 export function usePick(id: string | undefined) {
   const api = useApi();
   return useQuery({ queryKey: keys.pick(id ?? ""), queryFn: () => api.get<Pick>(`/picks/${id}`), enabled: !!id });
-}
-
-export function useConfig() {
-  const api = useApi();
-  return useQuery({ queryKey: keys.config, queryFn: () => api.get<AppConfig>("/config"), staleTime: Infinity });
 }
 
 function useInvalidatePicks() {
@@ -91,13 +86,14 @@ export function useLinkPreview() {
   return useMutation({ mutationFn: (url: string) => api.post<LinkPreview>("/link-preview", { url }) });
 }
 
-/** Stripe by redirect only: the server returns a hosted URL and we navigate to it. */
-export function useBillingRedirect(kind: "checkout" | "portal") {
+/** Reads a forwarded message (and its link) into a draft. Nothing is saved. */
+export function useShareDraft() {
   const api = useApi();
-  return useMutation({
-    mutationFn: () => api.post<{ url: string }>(`/billing/${kind}`),
-    onSuccess: ({ url }) => {
-      window.location.assign(url);
-    },
-  });
+  return useMutation({ mutationFn: (req: ShareDraftRequest) => api.post<ShareDraft>("/share/draft", req) });
+}
+
+/** Uploads one (already resized) image; the server checks its bytes and returns the file id. */
+export function useUploadImage() {
+  const api = useApi();
+  return useMutation({ mutationFn: (file: Blob) => api.upload<UploadedImage>("/uploads", file) });
 }

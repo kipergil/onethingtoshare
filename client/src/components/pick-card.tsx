@@ -1,7 +1,8 @@
-import { ExternalLink, MapPin } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { Link } from "wouter";
+import { imageSrc } from "@shared/images";
 import type { Pick } from "@shared/types";
-import { cardLabel, nameOf } from "@/lib/format";
+import { cardLabel, nameOf, shortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { MemberAvatar } from "./member-avatar";
 import { PickCover } from "./pick-cover";
@@ -21,13 +22,16 @@ export function PickCard({
   actions?: React.ReactNode;
 }) {
   const large = size === "large";
+  const photos = pick.images ?? [];
+  // Cover: the member's first photo, else the picture from the link, else a typographic cover.
+  const cover = photos[0] ? imageSrc(photos[0], 480) : pick.image_url;
   return (
     <article className="group flex min-w-0 gap-4 rounded-xl bg-card p-4 text-card-foreground sm:gap-6 sm:p-6">
       <PickCover
         kind={pick.kind}
         title={pick.title}
         creator={pick.creator}
-        imageUrl={pick.image_url}
+        imageUrl={cover}
         className={cn("shrink-0 rounded-sm shadow-sm", large ? "aspect-[3/4] w-28 sm:w-40" : "aspect-[3/4] w-24 sm:w-32")}
       />
       <div className="flex min-w-0 flex-1 flex-col">
@@ -46,21 +50,28 @@ export function PickCard({
         </h3>
         {pick.creator ? <p className={cn("mt-1 text-foreground/80", large ? "text-lg" : "text-base")}>{pick.creator}</p> : null}
         {pick.note ? <p className={cn("mt-3 max-w-prose text-foreground/90", large ? "text-base sm:text-lg" : "text-sm sm:text-base")}>{pick.note}</p> : null}
-        {pick.place || pick.link_url ? (
+        {photos.length > 1 ? (
+          <ul className="mt-3 flex gap-2" aria-label="More photos">
+            {photos.slice(1).map((id, i) => (
+              <li key={id}>
+                <a href={imageSrc(id, 1600)} target="_blank" rel="noopener" className="block rounded-sm" aria-label={`Open photo ${i + 2} of ${pick.title}`}>
+                  <img src={imageSrc(id, 160)} alt="" loading="lazy" className="h-14 w-14 rounded-sm object-cover" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {pick.link_url ? (
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-            {pick.place ? (
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5" aria-hidden /> {pick.place}
-              </span>
-            ) : null}
             {pick.link_url ? (
               <a
                 href={pick.link_url}
                 target="_blank"
                 rel="noopener noreferrer nofollow ugc"
-                className="inline-flex items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"
+                className="inline-flex min-w-0 max-w-full items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"
               >
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden /> {new URL(pick.link_url).hostname.replace(/^www\./, "")}
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <span className="truncate">{new URL(pick.link_url).hostname.replace(/^www\./, "")}</span>
               </a>
             ) : null}
           </div>
@@ -76,7 +87,9 @@ export function PickCard({
             <span />
           )}
           <div className="flex items-center gap-2">
-            <span className="label-caps text-muted-foreground tabular-nums">{pick.season}</span>
+            <time dateTime={pick.date_created} className="label-caps text-muted-foreground tabular-nums">
+              {shortDate(pick.date_created)}
+            </time>
             {actions}
           </div>
         </div>

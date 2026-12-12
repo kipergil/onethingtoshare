@@ -8,7 +8,7 @@
     "schema:apply": "tsx src/schema/apply.ts",
     "permissions:apply": "tsx src/permissions/apply.ts",
     "flows:apply": "tsx src/flows/apply.ts",
-    "backfill:pick-season": "tsx src/backfills/pick-season.ts",
+    "seed:sample-data": "tsx src/seeds/sample-data.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {

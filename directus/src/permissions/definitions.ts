@@ -3,14 +3,15 @@
  * Named after the app — the Directus instance may be shared with other projects,
  * and a generic name like "Service" would overwrite theirs.
  */
-import { PICK_KINDS, PICK_STATUSES, TIERS } from "../../../shared/enums.js";
+import { PICK_KINDS, PICK_STATUSES } from "../../../shared/enums.js";
+import { FILE_FOLDER } from "../schema/definitions.js";
 
 export const APP_NAME = "One Thing to Share";
 
 export const SERVICE_POLICY = {
   name: `${APP_NAME} Service`,
   icon: "smart_toy",
-  description: "Narrow CRUD on the onethingtoshare folder for the app's server. No admin, no panel login, no schema/role/policy/user access.",
+  description: "Narrow CRUD on the onethingtoshare collections and file folder for the app's server. No admin, no panel login, no schema/role/policy/user access.",
   admin_access: false,
   app_access: false,
   enforce_tfa: false,
@@ -47,7 +48,19 @@ const P = (collection: string, action: PermissionDef["action"], extra: Partial<P
  * Create rules therefore assert presence with _submitted as well as the value;
  * update rules only constrain values, so a partial update stays legal.
  */
-export const SERVICE_PERMISSIONS: PermissionDef[] = [
+export function servicePermissions(fileFolderId: string): PermissionDef[] {
+  const inAppFolder = { folder: { _eq: fileFolderId } };
+  return [
+  ...COLLECTION_PERMISSIONS,
+  // Uploads: only inside the app's file folder. Other projects' files stay out of reach.
+  P("directus_folders", "read", { fields: ["id", "name", "parent"], permissions: { _and: [{ name: { _eq: FILE_FOLDER } }, { parent: { _null: true } }] } }),
+  P("directus_files", "read", { permissions: inAppFolder }),
+  P("directus_files", "create", { validation: { _and: [{ folder: { _submitted: true } }, inAppFolder] } }),
+  P("directus_files", "delete", { permissions: inAppFolder }),
+  ];
+}
+
+const COLLECTION_PERMISSIONS: PermissionDef[] = [
   P("otts_members", "read"),
   P("otts_members", "create", {
     validation: {
@@ -59,7 +72,7 @@ export const SERVICE_PERMISSIONS: PermissionDef[] = [
       ],
     },
   }),
-  P("otts_members", "update", { validation: { tier: { _in: [...TIERS] } } }),
+  P("otts_members", "update"),
   P("otts_members", "delete"),
   P("otts_picks", "read"),
   P("otts_picks", "create", {

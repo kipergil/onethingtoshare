@@ -17,8 +17,7 @@
 
 /** Fields added since the last applied migration, per collection (top-level names only). */
 export const OPTIONAL_FIELDS: Record<string, readonly string[]> = {
-  otts_picks: ["place", "image_url"],
-  otts_members: ["bio"],
+  otts_picks: ["images"],
 };
 
 export const PROBE_TTL_MS = 5 * 60 * 1000;

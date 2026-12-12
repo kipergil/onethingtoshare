@@ -11,6 +11,7 @@ import {
   createPolicy,
   createRole,
   createUser,
+  readFolders,
   readPermissions,
   readPolicies,
   readRoles,
@@ -22,7 +23,8 @@ import {
 } from "@directus/sdk";
 import { adminClient, call, describeError, DRY_RUN } from "../lib/client.js";
 import { drift, isEmpty } from "../lib/diff.js";
-import { SERVICE_PERMISSIONS, SERVICE_POLICY, SERVICE_ROLE } from "./definitions.js";
+import { FILE_FOLDER } from "../schema/definitions.js";
+import { servicePermissions, SERVICE_POLICY, SERVICE_ROLE } from "./definitions.js";
 
 const log = (tag: string, msg: string) => console.log(`${DRY_RUN ? "PLAN  " : tag} ${msg}`);
 
@@ -69,7 +71,10 @@ async function main() {
     }
   }
 
-  // Permissions on the policy
+  // Permissions on the policy. File permissions are scoped to the upload folder's id.
+  const [folder] = await call<any[]>(client, readFolders({ filter: { name: { _eq: FILE_FOLDER }, parent: { _null: true } }, fields: ["id"], limit: 1 } as never));
+  if (!folder && !DRY_RUN) throw new Error(`file folder "${FILE_FOLDER}" is missing — run directus:schema:apply first`);
+  const SERVICE_PERMISSIONS = servicePermissions(folder?.id ?? "(new)");
   const live = DRY_RUN && policy.id === "(new)" ? [] : await call<any[]>(client, readPermissions({ filter: { policy: { _eq: policy.id } }, limit: -1 } as never));
   for (const def of SERVICE_PERMISSIONS) {
     const current = live.find((p) => p.collection === def.collection && p.action === def.action);

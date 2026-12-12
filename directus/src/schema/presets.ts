@@ -82,6 +82,14 @@ export const booleanField = (field: string, o: Common & { default?: boolean } = 
   schema: { is_nullable: false, default_value: o.default ?? false },
 });
 
+/** A JSON column, e.g. an ordered list of file ids. */
+export const jsonField = (field: string, o: Common = {}): FieldDef => ({
+  field,
+  type: "json",
+  meta: meta({ ...o, interface: "input-code", options: { language: "JSON" }, special: ["cast-json"] }),
+  schema: { is_nullable: !o.required },
+});
+
 /** A dropdown whose choices are generated from a shared enum. */
 export const selectField = <T extends string>(
   field: string,

@@ -14,8 +14,8 @@ describe("update payload shaping", () => {
     expect(shapePickUpdate(pickUpdateSchema.parse({ note: "", link_url: "" }))).toEqual({ note: null, link_url: null });
   });
 
-  it("never lets a profile update touch tier, admin or billing", () => {
-    const sneaky = { display_name: "Ada", tier: "plus", is_admin: true, stripe_customer_id: "cus_1" };
+  it("never lets a profile update touch admin rights or identity", () => {
+    const sneaky = { display_name: "Ada", is_admin: true, external_user_id: "user_evil" };
     expect(profileUpdateSchema.safeParse(sneaky).success).toBe(false);
     expect(shapeProfileUpdate(sneaky as never)).toEqual({ display_name: "Ada" });
   });
@@ -25,14 +25,22 @@ describe("update payload shaping", () => {
   });
 });
 
+describe("removed fields", () => {
+  it("season and place are no longer accepted", () => {
+    expect(pickCreateSchema.safeParse({ kind: "book", title: "Dune", season: 2026 }).data).not.toHaveProperty("season");
+    expect(pickUpdateSchema.safeParse({ season: 2026 }).success).toBe(false);
+    expect(pickUpdateSchema.safeParse({ place: "Paris" }).success).toBe(false);
+  });
+});
+
 describe("create payload shaping", () => {
   it("omits optional newer fields the member left empty", () => {
-    const data = shapePickCreate("m1", pickCreateSchema.parse({ kind: "book", title: "Dune", place: "", image_url: "" }), { season: 2026 });
-    expect(data).toEqual({ member: "m1", kind: "book", title: "Dune", creator: null, note: null, season: 2026, link_url: null, status: "published" });
+    const data = shapePickCreate("m1", pickCreateSchema.parse({ kind: "book", title: "Dune", image_url: "", images: [] }));
+    expect(data).toEqual({ member: "m1", kind: "book", title: "Dune", creator: null, note: null, link_url: null, status: "published" });
   });
 
   it("normalises a typed link", () => {
-    const data = shapePickCreate("m1", pickCreateSchema.parse({ kind: "place", title: "Kew", link_url: "kew.org/visit" }), { season: 2026 });
+    const data = shapePickCreate("m1", pickCreateSchema.parse({ kind: "place", title: "Kew", link_url: "kew.org/visit" }));
     expect(data.link_url).toBe("https://kew.org/visit");
   });
 });

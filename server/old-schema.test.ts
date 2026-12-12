@@ -1,6 +1,6 @@
 /**
  * The deploy outran the migration: Directus still holds the OLD schema
- * (no picks.place, picks.image_url, members.bio). The app must keep serving,
+ * (no picks.images). The app must keep serving,
  * create exactly one row per request, and say so on the health route.
  */
 import request from "supertest";
@@ -26,7 +26,7 @@ describe("serving on the old schema", () => {
     const res = await request(app).get("/api/app-status");
     expect(res.status).toBe(200);
     expect(res.body.status).toBe("degraded");
-    expect(res.body.pendingMigration).toEqual(["otts_members.bio", "otts_picks.image_url", "otts_picks.place"]);
+    expect(res.body.pendingMigration).toEqual(["otts_picks.images"]);
   });
 
   it("reports healthy on the current schema", async () => {
@@ -40,7 +40,7 @@ describe("serving on the old schema", () => {
     const ada = seedMember(fake, { external_user_id: "user_ada", username: "ada" });
     fake.schema.otts_picks.rows.push({
       id: "p1", member: ada.id, kind: "book", title: "London Falling", creator: "Patrick Radden Keefe",
-      note: null, season: 2026, link_url: null, status: "published", date_created: "2026-12-01T00:00:00Z", date_updated: null,
+      note: null, link_url: null, status: "published", date_created: "2026-12-01T00:00:00Z", date_updated: null,
     });
 
     const feed = await request(app).get("/api/feed");
@@ -57,18 +57,22 @@ describe("serving on the old schema", () => {
   it("creates a pick exactly once even when the payload carries fields the schema lacks", async () => {
     const { app, fake } = await boot();
     seedMember(fake, { external_user_id: "user_ada", username: "ada" });
+    const image = await request(app).post("/api/uploads").set("x-test-user", "user_ada").set("content-type", "image/png")
+      .send(Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32)]));
+    expect(image.status).toBe(201);
 
     const res = await request(app)
       .post("/api/picks")
       .set("x-test-user", "user_ada")
-      .send({ kind: "place", title: "Hampstead Heath", place: "London", image_url: "https://example.com/heath.jpg" });
+      .send({ kind: "place", title: "Hampstead Heath", images: [image.body.id], image_url: "https://example.com/heath.jpg" });
 
     expect(res.status).toBe(201);
     expect(res.body.title).toBe("Hampstead Heath");
+    expect(res.body.images).toBeUndefined();
     expect(fake.schema.otts_picks.rows).toHaveLength(1);
     const creates = fake.requests.filter((r) => r.method === "POST" && r.collection === "otts_picks");
     expect(creates).toHaveLength(1);
-    expect(creates[0].fields).not.toContain("place");
+    expect(creates[0].fields).not.toContain("images");
   });
 
   it("updates a pick and signs up a new member through the JIT path", async () => {
@@ -81,7 +85,7 @@ describe("serving on the old schema", () => {
     const patched = await request(app)
       .patch(`/api/picks/${created.body.id}`)
       .set("x-test-user", "user_new")
-      .send({ creator: "Christopher Nolan", place: "cinema" });
+      .send({ creator: "Christopher Nolan", images: [] });
     expect(patched.status).toBe(200);
     expect(patched.body.creator).toBe("Christopher Nolan");
   });

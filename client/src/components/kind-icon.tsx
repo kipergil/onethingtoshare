@@ -1,4 +1,4 @@
-import { BookOpen, Film, Footprints, Handshake, MapPin, Mic, Music, Sparkles, Tv, type LucideProps } from "lucide-react";
+import { BookOpen, Film, Footprints, Handshake, MapPin, Mic, Music, ShoppingBasket, Sparkles, Tv, type LucideProps } from "lucide-react";
 import type { PickKind } from "@shared/enums";
 
 const ICONS: Record<PickKind, React.ComponentType<LucideProps>> = {
@@ -10,6 +10,7 @@ const ICONS: Record<PickKind, React.ComponentType<LucideProps>> = {
   place: MapPin,
   service: Handshake,
   activity: Footprints,
+  supermarket_product: ShoppingBasket,
   other: Sparkles,
 };
 

@@ -13,6 +13,7 @@ export const KIND_BG: Record<PickKind, string> = {
   place: "bg-kind-place",
   service: "bg-kind-service",
   activity: "bg-kind-activity",
+  supermarket_product: "bg-kind-grocery",
   other: "bg-kind-other",
 };
 

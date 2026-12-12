@@ -1,61 +1,186 @@
-import { SignedIn, SignedOut, UserButton } from "@clerk/clerk-react";
-import { Plus } from "lucide-react";
+import { Show, UserButton, useClerk } from "@clerk/react";
+import { Home, LayoutGrid, LogOut, Menu, Plus, Smartphone, UserRound, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+function isActive(location: string, href: string) {
+  return href === "/" ? location === "/" || location.startsWith("/kind/") : location.startsWith(href);
+}
+
 function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
   const [location] = useLocation();
-  const active = href === "/" ? location === "/" || location.startsWith("/kind/") : location.startsWith(href);
+  const active = isActive(location, href);
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={cn("label-caps rounded-full px-3 py-2 hover:bg-muted", active ? "text-foreground" : "text-muted-foreground")}
+      className={cn(
+        "label-caps whitespace-nowrap rounded-full px-3 py-2 hover:bg-muted active:bg-muted",
+        active ? "text-foreground" : "text-muted-foreground",
+      )}
     >
       {children}
     </Link>
   );
 }
 
+function MenuLink({ href, icon: Icon, children }: { href: string; icon: typeof Home; children: React.ReactNode }) {
+  const [location] = useLocation();
+  const active = isActive(location, href);
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex min-h-12 items-center gap-3 rounded-lg px-3 text-base hover:bg-muted active:bg-muted",
+        active ? "font-semibold text-foreground" : "text-foreground/80",
+      )}
+    >
+      <Icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+      {children}
+    </Link>
+  );
+}
+
+/**
+ * Signed-in phones get the logo, a Share button and a menu; everything else lives in the menu
+ * so nothing has to squeeze into one row. The menu closes on navigation, Escape and outside taps.
+ */
+function MobileMenu() {
+  const [open, setOpen] = useState(false);
+  const [location] = useLocation();
+  const { signOut } = useClerk();
+  const panelId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => setOpen(false), [location]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="sm:hidden">
+      <Button
+        ref={buttonRef}
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="rounded-full hover:bg-muted hover:text-foreground active:bg-muted aria-expanded:bg-muted"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={open ? "Close menu" : "Open menu"}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
+      </Button>
+      <div
+        id={panelId}
+        hidden={!open}
+        className="absolute inset-x-0 top-full z-dropdown border-b border-border bg-background shadow-lg"
+      >
+        <nav aria-label="Menu" className="container flex flex-col gap-1 py-3">
+          <MenuLink href="/" icon={Home}>
+            Feed
+          </MenuLink>
+          <MenuLink href="/me" icon={LayoutGrid}>
+            My picks
+          </MenuLink>
+          <MenuLink href="/share-help" icon={Smartphone}>
+            Share from your phone
+          </MenuLink>
+          <MenuLink href="/settings" icon={UserRound}>
+            Profile
+          </MenuLink>
+          <button
+            type="button"
+            onClick={() => void signOut({ redirectUrl: "/" })}
+            className="flex min-h-12 items-center gap-3 rounded-lg px-3 text-left text-base text-foreground/80 hover:bg-muted active:bg-muted"
+          >
+            <LogOut className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+            Sign out
+          </button>
+        </nav>
+      </div>
+    </div>
+  );
+}
+
 export function SiteHeader() {
-  const year = new Date().getFullYear();
   return (
     <header className="sticky top-0 z-sticky border-b border-border/70 bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
-      <div className="container flex h-16 items-center gap-4">
-        <Link href="/" className="label-caps shrink-0 rounded-md text-[0.8rem] tracking-[0.22em] text-foreground">
-          One Thing to Share
+      <div className="container flex h-16 items-center gap-2 sm:gap-4">
+        <Link href="/" className="label-caps min-w-0 truncate rounded-md text-[0.8rem] tracking-[0.22em] text-foreground">
+          <span className="sm:hidden">One Thing</span>
+          <span className="hidden sm:inline">One Thing to Share</span>
         </Link>
         <span className="rule hidden md:block" />
-        <span className="label-caps hidden shrink-0 text-muted-foreground tabular-nums md:block">Favourites · {year}</span>
-        <nav className="ml-auto flex items-center gap-1" aria-label="Main">
+        <span className="label-caps hidden shrink-0 text-muted-foreground md:block">Favourites</span>
+
+        {/* Wider screens: everything inline. */}
+        <nav className="ml-auto hidden items-center gap-1 sm:flex" aria-label="Main">
           <NavLink href="/">Feed</NavLink>
-          <SignedIn>
+          <Show when="signed-in">
             <NavLink href="/me">My picks</NavLink>
-          </SignedIn>
-          <span className="hidden sm:block">
-            <NavLink href="/pricing">Pricing</NavLink>
-          </span>
-          <SignedIn>
             <Button asChild size="sm" className="ml-2 rounded-full">
               <Link href="/new">
-                <Plus /> Share
+                <Plus aria-hidden /> Share
               </Link>
             </Button>
             <span className="ml-2 inline-flex">
               <UserButton>
                 <UserButton.MenuItems>
-                  <UserButton.Link label="Profile & plan" labelIcon={<span aria-hidden>⚙</span>} href="/settings" />
+                  <UserButton.Link label="Profile" labelIcon={<UserRound className="h-4 w-4" aria-hidden />} href="/settings" />
+                  <UserButton.Link
+                    label="Share from your phone"
+                    labelIcon={<Smartphone className="h-4 w-4" aria-hidden />}
+                    href="/share-help"
+                  />
                 </UserButton.MenuItems>
               </UserButton>
             </span>
-          </SignedIn>
-          <SignedOut>
+          </Show>
+          <Show when="signed-out">
             <Button asChild size="sm" variant="outline" className="ml-2 rounded-full">
               <Link href="/sign-in">Sign in</Link>
             </Button>
-          </SignedOut>
+          </Show>
         </nav>
+
+        {/* Phones: Share (or Sign in) and the menu. */}
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:hidden">
+          <Show when="signed-in">
+            <Button asChild size="icon" className="rounded-full">
+              <Link href="/new" aria-label="Share something">
+                <Plus className="h-5 w-5" aria-hidden />
+              </Link>
+            </Button>
+            <MobileMenu />
+          </Show>
+          {/* Signed out, the logo is the feed and this is the only other thing to do. */}
+          <Show when="signed-out">
+            <Button asChild size="sm" variant="outline" className="rounded-full">
+              <Link href="/sign-in">Sign in</Link>
+            </Button>
+          </Show>
+        </div>
       </div>
     </header>
   );
@@ -66,9 +191,6 @@ export function SiteFooter() {
     <footer className="mt-24 border-t border-border">
       <div className="container flex flex-col items-center gap-2 py-10 text-center">
         <p className="font-display text-lg italic text-muted-foreground">One film, one book, one place — the one thing you'd share.</p>
-        <p className="text-xs text-muted-foreground">
-          <Link href="/pricing" className="hover:text-foreground">Pricing</Link>
-        </p>
       </div>
     </footer>
   );

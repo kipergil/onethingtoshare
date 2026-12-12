@@ -18,7 +18,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { kindLabel } from "@/lib/format";
 import { useDeletePick, useMe, useMyPicks } from "@/lib/queries";
@@ -52,70 +51,53 @@ function DeleteButton({ pick }: { pick: Pick }) {
 export default function MyPicksPage() {
   const me = useMe();
   const picks = useMyPicks();
-  const season = me.data?.usage.season ?? new Date().getFullYear();
-  const limit = me.data?.limits.picksPerKindPerSeason ?? 1;
-  const thisSeason = (picks.data ?? []).filter((p) => p.season === season);
+  const countOf = (k: (typeof PICK_KINDS)[number]) => (picks.data ?? []).filter((p) => p.kind === k).length;
 
   return (
     <div className="container py-10 sm:py-14">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="label-caps text-muted-foreground">Your picks</p>
-          <h1 className="mt-2 font-display text-5xl font-semibold tracking-tight sm:text-6xl">
-            <span className="tabular-nums">{season}</span>, one thing at a time
-          </h1>
+          <h1 className="mt-2 font-display text-5xl font-semibold tracking-tight sm:text-6xl">One thing at a time</h1>
         </div>
-        <div className="flex items-center gap-2">
-          {me.data ? (
-            <Badge variant={me.data.member.tier === "plus" ? "default" : "secondary"} className="rounded-full">
-              {me.data.member.tier === "plus" ? "Plus" : "Free"} · {limit} per kind
-            </Badge>
-          ) : null}
-          {me.data ? (
-            <Button asChild variant="outline" size="sm" className="rounded-full">
-              <Link href={`/u/${me.data.member.username}`}>View profile</Link>
-            </Button>
-          ) : null}
-        </div>
+        {me.data ? (
+          <Button asChild variant="outline" size="sm" className="rounded-full">
+            <Link href={`/u/${me.data.member.username}`}>View profile</Link>
+          </Button>
+        ) : null}
       </div>
 
-      <section className="mt-8" aria-label="Kinds this season">
-        {me.isLoading ? (
+      <section className="mt-8" aria-label="Share something new">
+        {picks.isLoading ? (
           <SlotGridSkeleton />
         ) : (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {PICK_KINDS.map((k) => {
-              const held = me.data?.usage.byKind[k] ?? 0;
-              const full = held >= limit;
-              const first = thisSeason.find((p) => p.kind === k);
+              const held = countOf(k);
               return (
                 <li key={k}>
                   <Link
-                    href={full && first ? `/picks/${first.id}/edit` : `/new?kind=${k}`}
+                    href={`/new?kind=${k}`}
                     className={cn(
                       "flex h-full min-h-28 flex-col justify-between rounded-lg p-4",
                       held > 0 ? cn(KIND_BG[k], "text-kind-ink") : "border border-dashed border-border bg-paper hover:border-foreground/40",
                     )}
                   >
-                    <span className="flex items-center justify-between">
+                    <span className="flex items-center justify-between gap-2">
                       <span className="label-caps">{kindLabel(k)}</span>
-                      <span className="text-xs font-semibold tabular-nums">
-                        {held}/{limit}
-                      </span>
+                      {held > 0 ? <span className="text-xs font-semibold tabular-nums">{held}</span> : null}
                     </span>
-                    {first ? (
-                      <span className="mt-3 line-clamp-2 font-display text-lg font-semibold leading-tight">{first.title}</span>
-                    ) : (
+                    {held === 0 ? (
                       <span className="mt-3 flex items-start gap-2 text-sm text-muted-foreground">
                         <KindIcon kind={k} className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
                         {PICK_KIND_PROMPTS[k]}
                       </span>
+                    ) : (
+                      <KindIcon kind={k} className="mt-3 h-5 w-5 opacity-80" strokeWidth={1.5} />
                     )}
-                    {!full ? (
-                      <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold">
-                        <Plus className="h-3 w-3" aria-hidden /> {held === 0 ? "Share" : "Add another"}
-                      </span>
-                    ) : null}
+                    <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold">
+                      <Plus className="h-3 w-3" aria-hidden /> {held === 0 ? "Share" : "Add another"}
+                    </span>
                   </Link>
                 </li>
               );

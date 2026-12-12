@@ -1,5 +1,4 @@
-import type { PickKind, PickStatus, Tier } from "./enums.js";
-import type { TierLimits } from "./limits.js";
+import type { PickKind, PickStatus } from "./enums.js";
 
 export interface PublicMember {
   id: string;
@@ -15,10 +14,11 @@ export interface Pick {
   title: string;
   creator: string | null;
   note: string | null;
-  season: number;
   link_url: string | null;
+  /** A cover image found on the linked page (https). */
   image_url?: string | null;
-  place?: string | null;
+  /** Uploaded image ids, first is the cover. Absent while the schema migration is pending. */
+  images?: string[];
   status: PickStatus;
   date_created: string;
   date_updated: string | null;
@@ -26,21 +26,11 @@ export interface Pick {
 }
 
 export interface Me extends PublicMember {
-  tier: Tier;
   is_admin: boolean;
-  has_billing: boolean;
-}
-
-export interface SeasonUsage {
-  season: number;
-  byKind: Partial<Record<PickKind, number>>;
-  createdToday: number;
 }
 
 export interface MeResponse {
   member: Me;
-  limits: TierLimits;
-  usage: SeasonUsage;
 }
 
 export interface FeedResponse {
@@ -60,6 +50,14 @@ export interface LinkPreview {
   description: string | null;
   image: string | null;
   siteName: string | null;
+  /** Author, director, artist or brand, when the page names one. */
+  creator: string | null;
+  /** The kind the page most likely describes (from og:type and the site), when it's clear. */
+  kind: PickKind | null;
+}
+
+export interface UploadedImage {
+  id: string;
 }
 
 export interface AppStatus {
@@ -67,10 +65,6 @@ export interface AppStatus {
   pendingMigration: string[];
   directus: "ok" | "unreachable";
   checkedAt: string;
-}
-
-export interface AppConfig {
-  billingEnabled: boolean;
 }
 
 export interface ApiErrorBody {
