@@ -1,0 +1,87 @@
+/**
+ * Every One Thing to Share collection, in its own Directus folder. Nothing outside
+ * this folder is created or changed — including directus_users: app identities live
+ * in otts_members instead of custom fields on the system users table.
+ */
+import { PICK_KINDS, PICK_KIND_LABELS, PICK_STATUSES, TIERS, TIER_LABELS } from "../../../shared/enums.js";
+import {
+  booleanField,
+  dateCreatedField,
+  dateUpdatedField,
+  integerField,
+  longTextField,
+  m2o,
+  selectField,
+  textField,
+  uuidPk,
+  type CollectionDef,
+} from "./presets.js";
+
+export const FOLDER = "onethingtoshare";
+
+const kindLabels = Object.fromEntries(PICK_KINDS.map((k) => [k, PICK_KIND_LABELS[k].label])) as Record<(typeof PICK_KINDS)[number], string>;
+const statusLabels = { published: "Published", draft: "Draft" } as const;
+
+const pickMember = m2o("member", "otts_members", { required: true, onDelete: "CASCADE", template: "{{username}}", note: "Who shared it" });
+
+export const COLLECTIONS: CollectionDef[] = [
+  {
+    collection: FOLDER,
+    schema: null,
+    fields: [],
+    meta: { icon: "folder_special", note: "One Thing to Share — app collections", collapse: "open", sort: 1, hidden: false },
+  },
+  {
+    collection: "otts_members",
+    schema: {},
+    meta: {
+      group: FOLDER,
+      sort: 1,
+      icon: "badge",
+      note: "App members (Clerk identities). Not Directus panel users.",
+      display_template: "{{display_name}} (@{{username}})",
+      hidden: false,
+    },
+    fields: [
+      uuidPk(),
+      textField("external_user_id", { required: true, unique: true, readonly: true, note: "Clerk user id" }),
+      textField("username", { maxLength: 30, unique: true, width: "half" }),
+      textField("display_name", { maxLength: 80, width: "half" }),
+      textField("avatar_url", { maxLength: 2000 }),
+      longTextField("bio"),
+      selectField("tier", TIERS, { labels: TIER_LABELS, default: "free", width: "half", note: "Written only by the Stripe webhook" }),
+      textField("stripe_customer_id", { width: "half", readonly: true }),
+      booleanField("is_admin", { default: false, width: "half" }),
+      dateCreatedField(),
+      dateUpdatedField(),
+    ],
+  },
+  {
+    collection: "otts_picks",
+    schema: {},
+    meta: {
+      group: FOLDER,
+      sort: 2,
+      icon: "auto_awesome",
+      note: "One thing a member shares, per kind per season",
+      display_template: "{{title}} · {{kind}} {{season}}",
+      hidden: false,
+    },
+    fields: [
+      uuidPk(),
+      pickMember.def,
+      selectField("kind", PICK_KINDS, { labels: kindLabels, required: true, width: "half" }),
+      integerField("season", { width: "half", min: 1900, note: "The year it's a favourite of" }),
+      textField("title", { required: true, maxLength: 200 }),
+      textField("creator", { maxLength: 200, note: "Director, author, maker or provider" }),
+      longTextField("note", { note: "Why it's worth sharing" }),
+      textField("link_url", { maxLength: 2000 }),
+      textField("image_url", { maxLength: 2000 }),
+      textField("place", { maxLength: 200 }),
+      selectField("status", PICK_STATUSES, { labels: statusLabels, default: "published", width: "half" }),
+      dateCreatedField(),
+      dateUpdatedField(),
+    ],
+    relations: [pickMember.relation("otts_picks")],
+  },
+];
