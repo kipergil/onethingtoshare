@@ -1,4 +1,4 @@
-import { SignedIn, SignedOut, UserButton } from "@clerk/clerk-react";
+import { Show, UserButton } from "@clerk/react";
 import { Plus } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -30,13 +30,13 @@ export function SiteHeader() {
         <span className="label-caps hidden shrink-0 text-muted-foreground tabular-nums md:block">Favourites · {year}</span>
         <nav className="ml-auto flex items-center gap-1" aria-label="Main">
           <NavLink href="/">Feed</NavLink>
-          <SignedIn>
+          <Show when="signed-in">
             <NavLink href="/me">My picks</NavLink>
-          </SignedIn>
+          </Show>
           <span className="hidden sm:block">
             <NavLink href="/pricing">Pricing</NavLink>
           </span>
-          <SignedIn>
+          <Show when="signed-in">
             <Button asChild size="sm" className="ml-2 rounded-full">
               <Link href="/new">
                 <Plus /> Share
@@ -49,12 +49,12 @@ export function SiteHeader() {
                 </UserButton.MenuItems>
               </UserButton>
             </span>
-          </SignedIn>
-          <SignedOut>
+          </Show>
+          <Show when="signed-out">
             <Button asChild size="sm" variant="outline" className="ml-2 rounded-full">
               <Link href="/sign-in">Sign in</Link>
             </Button>
-          </SignedOut>
+          </Show>
         </nav>
       </div>
     </header>

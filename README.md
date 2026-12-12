@@ -18,7 +18,7 @@ browser ──► Express (/api/*) ──► storage.ts ──► Directus (serv
 | Concern | Choice |
 |---|---|
 | Data + admin UI | Directus 11, reached only via `@directus/sdk` from `server/storage.ts` |
-| Accounts | Clerk (`@clerk/express`, `@clerk/clerk-react`) |
+| Accounts | Clerk (`@clerk/express`, `@clerk/react` (Core 3)) |
 | Payments | Stripe Checkout + Billing Portal, by redirect only (no Stripe.js) |
 | App | Vite + React 18 + TypeScript, wouter, TanStack Query, shadcn/ui on Tailwind, lucide-react, framer-motion (disclosure only) |
 | API | One Express 5 app (ESM), also serves the SPA in local dev |

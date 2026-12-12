@@ -1,4 +1,4 @@
-import { SignIn, SignUp } from "@clerk/clerk-react";
+import { SignIn, SignUp } from "@clerk/react";
 import { useSearch } from "wouter";
 
 function safeRedirect(raw: string | null) {

@@ -127,7 +127,7 @@ describe("security headers", () => {
     const { app } = await boot();
     const res = await request(app).get("/api/app-status");
     const csp = res.headers["content-security-policy"];
-    expect(csp).toContain("script-src 'self' https://example-app.clerk.accounts.dev https://challenges.cloudflare.com");
+    expect(csp).toContain("script-src 'self' https://example-app.clerk.accounts.dev https://cdn.protect.clerk.com https://challenges.cloudflare.com");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).not.toContain("unsafe-inline' https://example");
   });

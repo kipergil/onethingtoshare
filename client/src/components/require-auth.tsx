@@ -1,4 +1,4 @@
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@clerk/react";
 import { Redirect, useLocation } from "wouter";
 import { FormSkeleton } from "./skeletons";
 

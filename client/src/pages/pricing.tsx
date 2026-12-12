@@ -1,4 +1,4 @@
-import { SignedIn, SignedOut } from "@clerk/clerk-react";
+import { Show } from "@clerk/react";
 import { Check, Loader2 } from "lucide-react";
 import { Link } from "wouter";
 import { PRICING } from "@shared/pricing";
@@ -42,12 +42,12 @@ export default function PricingPage() {
               ))}
             </ul>
             <div className="mt-8 pt-2">
-              <SignedOut>
+              <Show when="signed-out">
                 <Button asChild variant={plan.tier === "plus" ? "secondary" : "default"} className="w-full">
                   <Link href="/sign-up">Start free</Link>
                 </Button>
-              </SignedOut>
-              <SignedIn>{plan.tier === "plus" ? <PlusCta /> : <Button asChild variant="outline" className="w-full"><Link href="/me">Go to my picks</Link></Button>}</SignedIn>
+              </Show>
+              <Show when="signed-in">{plan.tier === "plus" ? <PlusCta /> : <Button asChild variant="outline" className="w-full"><Link href="/me">Go to my picks</Link></Button>}</Show>
             </div>
           </section>
         ))}

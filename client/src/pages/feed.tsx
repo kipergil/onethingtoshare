@@ -1,4 +1,4 @@
-import { SignedOut } from "@clerk/clerk-react";
+import { Show } from "@clerk/react";
 import { ArrowRight } from "lucide-react";
 import { Link, useParams } from "wouter";
 import { isPickKind, PICK_KIND_PROMPTS } from "@shared/enums";
@@ -28,13 +28,13 @@ export default function FeedPage() {
         <p className="mt-4 max-w-xl text-lg text-foreground/80">
           Everyone gets one thing per kind each year. Here's what people chose to share.
         </p>
-        <SignedOut>
+        <Show when="signed-out">
           <Button asChild size="lg" className="mt-6 rounded-full">
             <Link href="/sign-up">
               Share your one thing <ArrowRight />
             </Link>
           </Button>
-        </SignedOut>
+        </Show>
       </section>
 
       <div className="mt-10">
