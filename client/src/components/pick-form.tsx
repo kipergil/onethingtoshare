@@ -198,8 +198,8 @@ export function PickForm({
       </div>
 
       <fieldset>
-        <legend className="label-caps mb-3 text-muted-foreground">What kind of thing?</legend>
-        <div className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-3 sm:grid-cols-5" role="radiogroup" aria-label="Kind">
+        <legend className="label-caps mb-2 text-muted-foreground">What kind of thing?</legend>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Kind">
           {PICK_KINDS.map((k) => {
             const selected = values.kind === k;
             return (
@@ -210,11 +210,11 @@ export function PickForm({
                 aria-checked={selected}
                 onClick={() => set("kind", k)}
                 className={cn(
-                  "flex min-h-[4.5rem] flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-3 text-center text-xs font-semibold leading-tight",
+                  "inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium",
                   selected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-paper hover:border-foreground/40",
                 )}
               >
-                <KindIcon kind={k} className="h-5 w-5" strokeWidth={1.5} />
+                <KindIcon kind={k} className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />
                 {kindLabel(k)}
               </button>
             );
