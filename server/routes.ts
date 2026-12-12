@@ -23,12 +23,16 @@ import { shapeProfileUpdate } from "./services/payload.js";
 import type { PickService } from "./services/picks.js";
 import type { LinkPreview } from "../shared/types.js";
 import type { Storage } from "./storage.js";
+import type { MessageReader } from "./lib/anthropic.js";
+import { shareDraftRequestSchema } from "../shared/share.js";
+import { draftFromShare } from "./services/share.js";
 
 export interface RouteDeps {
   storage: Storage;
   picks: PickService;
   helpers: ReturnType<typeof createAuthHelpers>;
   linkPreview: (url: string) => Promise<LinkPreview>;
+  reader?: MessageReader;
   rateLimits?: boolean;
 }
 
@@ -62,6 +66,7 @@ export function buildRoutes(deps: RouteDeps): Router {
   const fetchLimiter = limiter(60_000, 15); // server-side URL fetches
   const writeLimiter = limiter(60_000, 30); // creating and editing picks: abuse protection, not a plan limit
   const uploadLimiter = limiter(10 * 60_000, 30); // image uploads
+  const aiLimiter = limiter(10 * 60_000, 30); // reads a page AND calls a paid model
 
   async function requireMember(req: Request) {
     const member = await getCurrentUser(req);
@@ -206,6 +211,18 @@ export function buildRoutes(deps: RouteDeps): Router {
         if (err instanceof SsrfError) throw badRequest(err.message);
         throw new AppError(502, "preview_failed", "Couldn't read that page");
       }
+    }),
+  );
+
+  // A forwarded message -> a draft for the member to review. Nothing is saved here.
+  router.post(
+    "/share/draft",
+    aiLimiter,
+    isAuthenticated,
+    wrap(async (req, res) => {
+      await requireMember(req);
+      const input = parse(shareDraftRequestSchema, req.body);
+      res.json(await draftFromShare(input, { linkPreview: deps.linkPreview, reader: deps.reader }));
     }),
   );
 

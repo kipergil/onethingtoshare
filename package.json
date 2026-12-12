@@ -17,6 +17,7 @@
     "directus:seed:sample-data": "npm --prefix directus run seed:sample-data --"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@clerk/express": "^2.1.109",
     "@clerk/react": "^6.22.1",
     "@directus/sdk": "^27.2.0",

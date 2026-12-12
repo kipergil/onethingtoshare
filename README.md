@@ -4,6 +4,14 @@ A place where people share the things they would recommend: a film, a book, a pl
 
 Sharing starts with a **link**: paste one and the server reads the page's metadata (title, description, image, author/brand, and the likely kind) to fill in the form. Members can also upload **up to 3 photos** per item; the first is the cover.
 
+**Forward a message to share it.** A WhatsApp message, an Instagram post or any link can be sent straight in:
+- **Android:** install the site from Chrome ("Add to Home screen"). It then appears in the phone's share menu (a PWA share target, `manifest.webmanifest`).
+- **iPhone:** a two-step Apple Shortcut that opens `/share?text=…`.
+- **Computers:** a bookmarklet.
+- **Anywhere:** a "Paste a message instead" box on the share page.
+
+Each lands on `/share`. The server reads the link's page, and **Claude** (server-side, Anthropic SDK) reads the message to name the kind, title, maker and the sender's reason. The member checks the filled-in form before anything is posted. `/share-help` shows members how to set it up.
+
 The app is **free for everyone, with no limits**. There are no plans, tiers or payments for now.
 
 ---
@@ -77,6 +85,7 @@ Every name is listed in `.env.example`. Only `VITE_*` values reach the browser.
 | `CLERK_PUBLISHABLE_KEY` | server | Same key; the server also derives the Clerk host for the CSP from it |
 | `CLERK_SECRET_KEY` | server | Clerk backend key (session verification, JIT profile lookup) |
 | `CLERK_WEBHOOK_SIGNING_SECRET` | server | Svix signing secret of the Clerk webhook endpoint |
+| `ANTHROPIC_API_KEY` | server, optional | Lets Claude read forwarded messages. Without it, shares are still drafted from the link's page and the raw text |
 
 ---
 
@@ -139,7 +148,11 @@ The service policy is named **"One Thing to Share Service"**, never a bare "Serv
 - `helmet` with an explicit CSP: script and connect sources are `'self'`, the Clerk Frontend API host (decoded from the publishable key) and Cloudflare Turnstile. It is checked by a test on a server-routed response. CDN-served static HTML carries no CSP header.
 - **SSRF guard** for link previews: http(s) and default ports only, no credentials, every resolved address must be public, and the check runs again at connect time (DNS rebinding) and on every redirect. Size and time caps apply.
 - **Uploads:** `POST /api/uploads` takes the raw image (max 4 MB; the browser shrinks photos to 1600 px first, which also strips EXIF/GPS). The type is decided by the file's **bytes** (JPEG, PNG, WebP, GIF), never by its name or declared type, so SVG and disguised files are refused. Images are served back through `GET /api/images/:id` (Directus resizes to one of a fixed set of widths and converts to WebP), with year-long immutable caching. The browser never sees Directus.
-- **Rate limits:** `/api/me` (sign-in JIT path) 60/min, `/api/link-preview` 15/min, pick writes 30/min, uploads 30 per 10 min. These are abuse protection, not plan limits. The store is in-memory, so the limit applies per serverless instance.
+- **Rate limits:** `/api/me` (sign-in JIT path) 60/min, `/api/link-preview` 15/min, `/api/share/draft` 30 per 10 min, pick writes 30/min, uploads 30 per 10 min. These are abuse protection, not plan limits. The store is in-memory, so the limit applies per serverless instance.
+- **Forwarded messages:** `POST /api/share/draft` needs a signed-in member, is limited to 30 per 10 minutes, and saves nothing.
+  - The message text is untrusted: the prompt says so, and the reply is schema-constrained, then validated again on the server. An unknown kind or an empty title is thrown away.
+  - Links and images in the draft come only from the shared link and its (SSRF-guarded) page, never from the model.
+  - If the page or the model fails, the member still gets a draft built from what's left.
 - **Webhooks** verify signatures over the raw body (svix for Clerk).
 
 ## Tests

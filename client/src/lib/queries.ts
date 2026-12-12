@@ -1,3 +1,4 @@
+import type { ShareDraft, ShareDraftRequest } from "@shared/share";
 import { keepPreviousData, useMutation, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import type { PickKind } from "@shared/enums";
 import type { PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "@shared/schemas";
@@ -83,6 +84,12 @@ export function useUpdateProfile() {
 export function useLinkPreview() {
   const api = useApi();
   return useMutation({ mutationFn: (url: string) => api.post<LinkPreview>("/link-preview", { url }) });
+}
+
+/** Reads a forwarded message (and its link) into a draft. Nothing is saved. */
+export function useShareDraft() {
+  const api = useApi();
+  return useMutation({ mutationFn: (req: ShareDraftRequest) => api.post<ShareDraft>("/share/draft", req) });
 }
 
 /** Uploads one (already resized) image; the server checks its bytes and returns the file id. */

@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import type { AuthAdapter } from "../lib/clerk.js";
-import { createApp } from "../app.js";
+import { createApp, type AppDeps } from "../app.js";
 import type { ServerEnv } from "../lib/env.js";
 import { createStorage, type MemberRow } from "../storage.js";
 import { startFakeDirectus, type FakeDirectus, type FakeSchema } from "./fake-directus.js";
@@ -18,7 +18,7 @@ export const testEnv = (fake: FakeDirectus, extra: Partial<ServerEnv> = {}): Ser
   ...extra,
 });
 
-export async function setup(schema: FakeSchema, opts: { env?: Partial<ServerEnv> } = {}) {
+export async function setup(schema: FakeSchema, opts: { env?: Partial<ServerEnv>; deps?: Partial<AppDeps> } = {}) {
   const fake = await startFakeDirectus(schema);
   const env = testEnv(fake, opts.env);
   const storage = createStorage({ url: fake.url, token: fake.token });
@@ -28,6 +28,7 @@ export async function setup(schema: FakeSchema, opts: { env?: Partial<ServerEnv>
     auth: headerAuth,
     identity: async (id) => ({ externalId: id, firstName: "Ada", lastName: "Lovelace", imageUrl: null }),
     rateLimits: false,
+    ...opts.deps,
   });
   return { fake, app, storage };
 }

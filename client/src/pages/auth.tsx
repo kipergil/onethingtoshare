@@ -9,15 +9,24 @@ export function SignInPage() {
   const redirect = safeRedirect(new URLSearchParams(useSearch()).get("redirect"));
   return (
     <div className="container flex justify-center py-14">
-      <SignIn routing="hash" signUpUrl="/sign-up" forceRedirectUrl={redirect} />
+      <SignIn
+        routing="hash"
+        signUpUrl={`/sign-up?redirect=${encodeURIComponent(redirect)}`}
+        forceRedirectUrl={redirect}
+      />
     </div>
   );
 }
 
 export function SignUpPage() {
+  const redirect = safeRedirect(new URLSearchParams(useSearch()).get("redirect"));
   return (
     <div className="container flex justify-center py-14">
-      <SignUp routing="hash" signInUrl="/sign-in" forceRedirectUrl="/me" />
+      <SignUp
+        routing="hash"
+        signInUrl={`/sign-in?redirect=${encodeURIComponent(redirect)}`}
+        forceRedirectUrl={redirect}
+      />
     </div>
   );
 }

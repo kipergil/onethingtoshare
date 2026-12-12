@@ -1,0 +1,139 @@
+/**
+ * Turning a forwarded message (WhatsApp, Instagram, a share sheet, a paste) into a
+ * draft pick. Pure: no I/O. Shared by the server (which builds the draft) and the
+ * client (which reads the share-target query string).
+ */
+import { z } from "zod";
+import { PICK_KINDS, type PickKind } from "./enums.js";
+import type { LinkPreview } from "./types.js";
+import { normalizeLink } from "./text.js";
+
+export const SHARE_TEXT_MAX = 5000;
+
+/** What a share sheet, a shortcut or the paste box sends. At least one field must carry something. */
+export const shareDraftRequestSchema = z
+  .object({
+    text: z.string().max(SHARE_TEXT_MAX).optional(),
+    url: z.string().max(2000).optional(),
+    title: z.string().max(500).optional(),
+  })
+  .refine((v) => Boolean(v.text?.trim() || v.url?.trim() || v.title?.trim()), {
+    message: "Paste a message or a link",
+  });
+export type ShareDraftRequest = z.infer<typeof shareDraftRequestSchema>;
+
+/** What Claude is allowed to say about a message. Links and images never come from the model. */
+export interface MessageReading {
+  kind: PickKind;
+  title: string;
+  creator: string | null;
+  note: string | null;
+}
+
+/** The pre-filled form the member reviews before anything is saved. */
+export interface ShareDraft {
+  kind: PickKind | null;
+  title: string | null;
+  creator: string | null;
+  note: string | null;
+  link_url: string | null;
+  image_url: string | null;
+  /** Which sources contributed: the page's metadata, Claude, or only the raw text. */
+  sources: Array<"page" | "ai" | "text">;
+}
+
+// http(s) URLs, plus bare "www." links; stops at whitespace and trailing punctuation.
+const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"'`]+/gi;
+const TRAILING = /[).,;:!?\]}'"»”’]+$/;
+
+/** Every usable link in a message, normalised, in order, without duplicates. */
+export function findLinks(text: string | null | undefined): string[] {
+  const out: string[] = [];
+  for (const match of (text ?? "").matchAll(URL_RE)) {
+    const normalized = normalizeLink(match[0].replace(TRAILING, ""));
+    if (normalized && !out.includes(normalized)) out.push(normalized);
+  }
+  return out;
+}
+
+/** The link a share is about: an explicit url first, else the first link in the text or title. */
+export function pickShareLink(req: ShareDraftRequest): string | null {
+  const explicit = normalizeLink(req.url);
+  if (explicit) return explicit;
+  return findLinks(req.text)[0] ?? findLinks(req.title)[0] ?? null;
+}
+
+/** The message with its links removed, trimmed — what the person actually wrote. */
+export function messageWords(req: ShareDraftRequest): string {
+  const parts = [req.title, req.text]
+    .map((p) => (p ?? "").replace(URL_RE, " ").replace(/[ \t]+/g, " ").trim())
+    .filter(Boolean);
+  return Array.from(new Set(parts)).join("\n").trim();
+}
+
+const clip = (value: string | null | undefined, max: number): string | null => {
+  const v = (value ?? "").replace(/\s+/g, " ").trim();
+  if (!v) return null;
+  return v.length > max ? v.slice(0, max - 1).trimEnd() + "…" : v;
+};
+
+/**
+ * Validate what the model returned. Anything that isn't a known kind or a
+ * non-empty title is thrown away, so a confused reply can only ever fill less.
+ */
+export function cleanReading(raw: unknown): MessageReading | null {
+  const parsed = z
+    .object({
+      kind: z.string(),
+      title: z.string(),
+      creator: z.string().nullable().optional(),
+      note: z.string().nullable().optional(),
+    })
+    .safeParse(raw);
+  if (!parsed.success) return null;
+  const kind = (PICK_KINDS as readonly string[]).includes(parsed.data.kind) ? (parsed.data.kind as PickKind) : null;
+  const title = clip(parsed.data.title, 200);
+  if (!kind || !title) return null;
+  return { kind, title, creator: clip(parsed.data.creator, 200), note: clip(parsed.data.note, 600) };
+}
+
+/**
+ * Combine the three sources into one draft.
+ * - Links and the cover image come only from the shared link and its page, never from the model.
+ * - The model's reading wins for kind, title, creator and note (it cleans "Interstellar (2014) - Letterboxd").
+ * - Without a reading, the page's metadata fills what it can; the note is then the person's own words.
+ */
+export function buildShareDraft(input: {
+  link: string | null;
+  preview: LinkPreview | null;
+  reading: MessageReading | null;
+  words: string;
+}): ShareDraft {
+  const { link, preview, reading, words } = input;
+  const sources: ShareDraft["sources"] = [];
+  if (preview) sources.push("page");
+  if (reading) sources.push("ai");
+  if (!preview && !reading) sources.push("text");
+
+  const firstLine = words.split("\n")[0] ?? "";
+  return {
+    kind: reading?.kind ?? preview?.kind ?? null,
+    title: reading?.title ?? clip(preview?.title, 200) ?? (link ? null : clip(firstLine, 200)),
+    creator: reading?.creator ?? clip(preview?.creator, 200),
+    note: reading ? reading.note : clip(words, 600),
+    link_url: link,
+    image_url: preview?.image?.startsWith("https://") ? preview.image : null,
+    sources,
+  };
+}
+
+/** The query a share target or shortcut opens /share with. */
+export function shareParamsFromSearch(search: string): ShareDraftRequest | null {
+  const params = new URLSearchParams(search);
+  const req = {
+    text: params.get("text")?.slice(0, SHARE_TEXT_MAX) || undefined,
+    url: params.get("url")?.slice(0, 2000) || undefined,
+    title: params.get("title")?.slice(0, 500) || undefined,
+  };
+  return shareDraftRequestSchema.safeParse(req).success ? req : null;
+}

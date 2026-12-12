@@ -7,6 +7,7 @@ export interface ServerEnv {
   clerkPublishableKey?: string;
   clerkSecretKey?: string;
   clerkWebhookSecret?: string;
+  anthropicApiKey?: string;
 }
 
 export function readEnv(env: NodeJS.ProcessEnv = process.env): ServerEnv {
@@ -18,5 +19,6 @@ export function readEnv(env: NodeJS.ProcessEnv = process.env): ServerEnv {
     clerkPublishableKey: env.CLERK_PUBLISHABLE_KEY || env.VITE_CLERK_PUBLISHABLE_KEY || undefined,
     clerkSecretKey: env.CLERK_SECRET_KEY || undefined,
     clerkWebhookSecret: env.CLERK_WEBHOOK_SIGNING_SECRET || undefined,
+    anthropicApiKey: env.ANTHROPIC_API_KEY || undefined,
   };
 }

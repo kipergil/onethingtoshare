@@ -8,6 +8,7 @@ import helmet from "helmet";
 import { createAuthHelpers } from "./auth.js";
 import { clerkAuthAdapter, clerkIdentityLookup, type AuthAdapter } from "./lib/clerk.js";
 import { readEnv, type ServerEnv } from "./lib/env.js";
+import { createMessageReader, type MessageReader } from "./lib/anthropic.js";
 import { fetchLinkPreview } from "./lib/link-preview.js";
 import { buildCspDirectives, clerkFrontendApiFromKey } from "./lib/security.js";
 import { buildRoutes, errorHandler } from "./routes.js";
@@ -23,6 +24,8 @@ export interface AppDeps {
   auth?: AuthAdapter;
   identity?: IdentityLookup;
   linkPreview?: (url: string) => Promise<LinkPreview>;
+  /** Reads forwarded messages; null turns the AI step off. Defaults to Claude when ANTHROPIC_API_KEY is set. */
+  reader?: MessageReader | null;
   rateLimits?: boolean;
 }
 
@@ -75,6 +78,10 @@ export function createApp(deps: AppDeps = {}): Express {
       picks,
       helpers,
       linkPreview: deps.linkPreview ?? ((url) => fetchLinkPreview(url)),
+      reader:
+        deps.reader === null
+          ? undefined
+          : (deps.reader ?? (env.anthropicApiKey ? createMessageReader(env.anthropicApiKey) : undefined)),
       rateLimits: deps.rateLimits,
     }),
   );
