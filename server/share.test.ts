@@ -1,6 +1,7 @@
 import request from "supertest";
 import { afterEach, describe, expect, it } from "vitest";
 import type { MessageReader } from "./lib/anthropic.js";
+import type { CoverFinder } from "./lib/covers.js";
 import { SsrfError } from "./lib/security.js";
 import { currentSchema } from "./test/fake-directus.js";
 import { seedMember, setup } from "./test/helpers.js";
@@ -22,11 +23,14 @@ const page = (url: string): LinkPreview => ({
   kind: "movie",
 });
 
-async function boot(deps: { reader?: MessageReader | null; linkPreview?: (url: string) => Promise<LinkPreview> } = {}) {
+async function boot(
+  deps: { reader?: MessageReader | null; linkPreview?: (url: string) => Promise<LinkPreview>; coverFinder?: CoverFinder } = {},
+) {
   const seen: { previews: string[]; reads: Parameters<MessageReader>[0][] } = { previews: [], reads: [] };
   const ctx = await setup(currentSchema(), {
     deps: {
       reader: deps.reader === undefined ? null : deps.reader,
+      ...(deps.coverFinder ? { coverFinder: deps.coverFinder } : {}),
       linkPreview: async (url) => {
         seen.previews.push(url);
         return (deps.linkPreview ?? (async (u) => page(u)))(url);
@@ -70,6 +74,7 @@ describe("POST /api/share/draft", () => {
       note: "It wrecked me in the best way.",
       link_url: "https://letterboxd.com/film/past-lives/",
       image_url: "https://img.example.com/past-lives.jpg",
+      cover_source: null,
       categories: ["drama", "romance"],
       images: [],
       sources: ["page", "ai"],
@@ -183,5 +188,58 @@ describe("POST /api/share/draft with an image", () => {
     const { post } = await boot();
     const res = await post({ text: "this one is wonderful", kind: "podcast" });
     expect(res.body).toMatchObject({ kind: "podcast" });
+  });
+});
+
+describe("catalogue covers", () => {
+  const POSTER = "https://upload.wikimedia.org/wikipedia/en/d/da/Past_Lives_film_poster.png";
+  const finder = () => {
+    const asked: Parameters<CoverFinder>[0][] = [];
+    const find: CoverFinder = async (q) => {
+      asked.push(q);
+      return { image_url: POSTER, source: "wikipedia" };
+    };
+    return { find, asked };
+  };
+  const reader: MessageReader = async () => ({ kind: "movie", title: "Past Lives", creator: "Celine Song", note: "", categories: [] });
+
+  it("a draft with no picture of its own gets a catalogue cover for what Claude read", async () => {
+    const { find, asked } = finder();
+    const { post } = await boot({ reader, coverFinder: find });
+    const res = await post({ text: "watch Past Lives tonight" });
+    expect(res.status).toBe(200);
+    expect(asked).toEqual([{ kind: "movie", title: "Past Lives", creator: "Celine Song" }]);
+    expect(res.body).toMatchObject({ image_url: POSTER, cover_source: "wikipedia" });
+    expect(res.body.sources).toContain("catalog");
+  });
+
+  it("the link's own picture wins: no lookup", async () => {
+    const { find, asked } = finder();
+    const { post } = await boot({ reader, coverFinder: find });
+    const res = await post({ text: WHATSAPP });
+    expect(res.body).toMatchObject({ image_url: "https://img.example.com/past-lives.jpg", cover_source: null });
+    expect(asked).toEqual([]);
+  });
+
+  it("a failing lookup still leaves a draft, just without a cover", async () => {
+    const { post } = await boot({
+      reader,
+      coverFinder: async () => {
+        throw new Error("catalogue down");
+      },
+    });
+    const res = await post({ text: "watch Past Lives tonight" });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ title: "Past Lives", image_url: null, cover_source: null });
+  });
+
+  it("POST /api/covers/find: members only, validated, and null when nothing matches", async () => {
+    const { app } = await boot({ coverFinder: async (q) => (q.title === "Past Lives" ? { image_url: POSTER, source: "wikipedia" } : null) });
+    const find = (body: object) => request(app).post("/api/covers/find").set("x-test-user", "user_freda").send(body);
+    expect((await request(app).post("/api/covers/find").send({ kind: "movie", title: "Past Lives" })).status).toBe(401);
+    expect((await find({ kind: "movie", title: "" })).status).toBe(400);
+    expect((await find({ kind: "activity", title: "Walk" })).status).toBe(400);
+    expect((await find({ kind: "movie", title: "Past Lives" })).body).toEqual({ cover: { image_url: POSTER, source: "wikipedia" } });
+    expect((await find({ kind: "movie", title: "Nothing" })).body).toEqual({ cover: null });
   });
 });

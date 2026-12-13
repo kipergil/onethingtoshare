@@ -13,6 +13,7 @@ import { fetchLinkPreview } from "./lib/link-preview.js";
 import { buildCspDirectives, clerkFrontendApiFromKey } from "./lib/security.js";
 import { buildRoutes, errorHandler } from "./routes.js";
 import type { IdentityLookup } from "./services/members.js";
+import { createCoverFinder, type CoverFinder } from "./lib/covers.js";
 import { createPickService } from "./services/picks.js";
 import { createStorage, type Storage } from "./storage.js";
 import { clerkWebhookRouter } from "./webhooks/clerk.js";
@@ -26,6 +27,8 @@ export interface AppDeps {
   linkPreview?: (url: string) => Promise<LinkPreview>;
   /** Reads forwarded messages; null turns the AI step off. Defaults to Claude when ANTHROPIC_API_KEY is set. */
   reader?: MessageReader | null;
+  /** Looks covers up in public catalogues; null turns it off. */
+  coverFinder?: CoverFinder | null;
   rateLimits?: boolean;
 }
 
@@ -82,6 +85,7 @@ export function createApp(deps: AppDeps = {}): Express {
         deps.reader === null
           ? undefined
           : (deps.reader ?? (env.anthropicApiKey ? createMessageReader(env.anthropicApiKey) : undefined)),
+      findCover: deps.coverFinder === null ? undefined : (deps.coverFinder ?? createCoverFinder()),
       rateLimits: deps.rateLimits,
     }),
   );

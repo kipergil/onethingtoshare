@@ -28,6 +28,7 @@ export async function setup(schema: FakeSchema, opts: { env?: Partial<ServerEnv>
     auth: headerAuth,
     identity: async (id) => ({ externalId: id, firstName: "Ada", lastName: "Lovelace", imageUrl: null }),
     rateLimits: false,
+    coverFinder: null, // tests never reach the real catalogues
     ...opts.deps,
   });
   return { fake, app, storage };

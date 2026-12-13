@@ -150,3 +150,36 @@ describe("categories in the form", () => {
     expect(screen.queryByRole("button", { name: "Drama" })).not.toBeInTheDocument();
   });
 });
+
+describe("PickForm — a cover from the catalogues", () => {
+  const POSTER = "https://upload.wikimedia.org/p.png";
+
+  it("once a kind and title are typed, finds a cover by itself and says where it came from", async () => {
+    const onFindCover = vi.fn(async () => ({ image_url: POSTER, source: "wikipedia" as const }));
+    const onSubmit = vi.fn();
+    render(<PickForm mode="create" initial={valuesFrom(undefined, { kind: "movie" })} onSubmit={onSubmit} onFindCover={onFindCover} />);
+    await userEvent.type(screen.getByLabelText("Title"), "Past Lives");
+    await screen.findByText(/Cover found on Wikipedia/, undefined, { timeout: 3000 });
+    expect(onFindCover).toHaveBeenCalledTimes(1);
+    expect(onFindCover).toHaveBeenCalledWith({ kind: "movie", title: "Past Lives", creator: null });
+    await userEvent.click(screen.getByRole("button", { name: /share it/i }));
+    expect(onSubmit.mock.calls[0]![0]).toMatchObject({ title: "Past Lives", image_url: POSTER });
+  });
+
+  it("never looks one up when the pick already has a picture, and says so when the button finds nothing", async () => {
+    const onFindCover = vi.fn(async () => null);
+    const { unmount } = render(
+      <PickForm mode="create" initial={{ ...valuesFrom(undefined, { kind: "movie" }), image_url: "https://img.example.com/own.jpg" }} onSubmit={() => {}} onFindCover={onFindCover} />,
+    );
+    await userEvent.type(screen.getByLabelText("Title"), "Past Lives");
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(onFindCover).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Find a cover" })).not.toBeInTheDocument();
+    unmount();
+
+    render(<PickForm mode="edit" initial={valuesFrom({ ...existing, images: [], image_url: null })} onSubmit={() => {}} onFindCover={onFindCover} />);
+    await userEvent.click(screen.getByRole("button", { name: "Find a cover" }));
+    expect(await screen.findByText(/No cover found/)).toBeInTheDocument();
+    expect(onFindCover).toHaveBeenCalledWith({ kind: "book", title: "London Falling", creator: "Patrick Radden Keefe" });
+  });
+});

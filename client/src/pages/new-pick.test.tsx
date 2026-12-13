@@ -12,6 +12,7 @@ describe("a draft from a forwarded message", () => {
       note: "Best lunch of my life",
       link_url: null,
       image_url: null,
+      cover_source: null,
       categories: [],
       images: [],
       sources: ["ai"],
@@ -27,6 +28,7 @@ describe("a draft from a forwarded message", () => {
       note: "Watch it",
       link_url: "https://letterboxd.com/film/past-lives/",
       image_url: "https://img.example.com/p.jpg",
+      cover_source: null,
       categories: ["drama", "romance"],
       images: [],
       sources: ["page", "ai"],
@@ -62,7 +64,7 @@ describe("starting from a kind's feed", () => {
   });
 
   it("keeps the starting tag when the draft lands on the same kind, not when it doesn't", () => {
-    const draft = { kind: "movie" as const, title: "Past Lives", creator: null, note: null, link_url: null, image_url: null, categories: ["romance"], images: [], sources: ["ai" as const] };
+    const draft = { kind: "movie" as const, title: "Past Lives", creator: null, note: null, link_url: null, image_url: null, cover_source: null, categories: ["romance"], images: [], sources: ["ai" as const] };
     expect(draftWithStart(draft, { kind: "movie", category: "drama" }).categories).toEqual(["drama", "romance"]);
     expect(draftWithStart({ ...draft, kind: "book", categories: [] }, { kind: "movie", category: "drama" }).categories).toEqual([]);
   });

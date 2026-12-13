@@ -6,6 +6,7 @@
 import {
   buildShareDraft,
   cleanReading,
+  draftNeedsCover,
   messageWords,
   pickShareLink,
   type ShareDraft,
@@ -13,6 +14,7 @@ import {
 } from "../../shared/share.js";
 import type { LinkPreview } from "../../shared/types.js";
 import type { MessageReader, ReaderImage } from "../lib/anthropic.js";
+import type { CoverFinder } from "../lib/covers.js";
 import { badRequest } from "./errors.js";
 
 export interface ShareDeps {
@@ -22,6 +24,8 @@ export interface ShareDeps {
   loadImage?: (id: string) => Promise<ReaderImage | null>;
   /** Removes an upload that turned out not to be needed (a screenshot, not a cover). Best effort. */
   discardImage?: (id: string) => Promise<void>;
+  /** Looks a cover up in public catalogues when the draft has no picture of its own. */
+  findCover?: CoverFinder;
   log?: (msg: string, err: unknown) => void;
 }
 
@@ -59,6 +63,14 @@ export async function draftFromShare(req: ShareDraftRequest, deps: ShareDeps): P
   const draft = buildShareDraft({ link, preview, reading, words, kindHint: req.kind ?? null, image: req.image ?? null });
   if (req.image && !draft.images.includes(req.image) && deps.discardImage) {
     await deps.discardImage(req.image).catch((err) => log("[share] discarding the image failed", err));
+  }
+  if (deps.findCover && draftNeedsCover(draft)) {
+    try {
+      const cover = await deps.findCover({ kind: draft.kind, title: draft.title, creator: draft.creator });
+      if (cover) return { ...draft, image_url: cover.image_url, cover_source: cover.source, sources: [...draft.sources, "catalog"] };
+    } catch (err) {
+      log("[share] cover lookup failed", err);
+    }
   }
   return draft;
 }

@@ -29,6 +29,8 @@ import type { MessageReader, ReaderImage } from "./lib/anthropic.js";
 /** Wide enough to read a pack or a caption, small enough to keep the model call quick. */
 const READER_IMAGE_WIDTH = 1280;
 import { shareDraftRequestSchema } from "../shared/share.js";
+import { coverLookupRequestSchema } from "../shared/covers.js";
+import type { CoverFinder } from "./lib/covers.js";
 import { draftFromShare } from "./services/share.js";
 import { createSocialService } from "./services/social.js";
 
@@ -38,6 +40,7 @@ export interface RouteDeps {
   helpers: ReturnType<typeof createAuthHelpers>;
   linkPreview: (url: string) => Promise<LinkPreview>;
   reader?: MessageReader;
+  findCover?: CoverFinder;
   rateLimits?: boolean;
 }
 
@@ -309,8 +312,20 @@ export function buildRoutes(deps: RouteDeps): Router {
           reader: deps.reader,
           loadImage: (id) => readOwnImage(id, member.id),
           discardImage: (id) => storage.deleteImage(id),
+          findCover: deps.findCover,
         }),
       );
+    }),
+  );
+
+  // A catalogue cover for what the member typed: { cover: null } when nothing matches.
+  router.post(
+    "/covers/find",
+    fetchLimiter,
+    isAuthenticated,
+    wrap(async (req, res) => {
+      const query = parse(coverLookupRequestSchema, req.body);
+      res.json({ cover: deps.findCover ? await deps.findCover(query) : null });
     }),
   );
 

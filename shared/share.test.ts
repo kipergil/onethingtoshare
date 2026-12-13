@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildShareDraft, cleanReading, findLinks, messageWords, pickShareLink, shareParamsFromSearch } from "./share.js";
+import { buildShareDraft, cleanReading, draftNeedsCover, findLinks, messageWords, pickShareLink, shareParamsFromSearch } from "./share.js";
 
 describe("findLinks", () => {
   it("finds links in chat text without their trailing punctuation", () => {
@@ -103,5 +103,16 @@ describe("shareParamsFromSearch", () => {
       title: "T",
     });
     expect(shareParamsFromSearch("?text=&url=")).toBeNull();
+  });
+});
+
+describe("draftNeedsCover", () => {
+  const base = { kind: "movie" as const, title: "Past Lives", creator: null, note: null, link_url: null, image_url: null, cover_source: null, categories: [], images: [], sources: ["ai" as const] };
+  it("looks a cover up only for a known thing with no picture of its own", () => {
+    expect(draftNeedsCover(base)).toBe(true);
+    expect(draftNeedsCover({ ...base, image_url: "https://img.example.com/p.jpg" })).toBe(false);
+    expect(draftNeedsCover({ ...base, images: ["11111111-1111-4111-8111-111111111111"] })).toBe(false);
+    expect(draftNeedsCover({ ...base, kind: null })).toBe(false);
+    expect(draftNeedsCover({ ...base, title: null })).toBe(false);
   });
 });
