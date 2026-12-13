@@ -32,6 +32,8 @@ export interface MemberRow {
   display_name: string | null;
   avatar_url: string | null;
   bio?: string | null;
+  /** Private: only ever returned to the member themselves. */
+  email?: string | null;
   is_admin: boolean;
   /** csv: Directus gives an array (older rows null). */
   feed_filters?: string[] | string | null;
@@ -181,6 +183,7 @@ const MEMBER_FIELDS = [
   "display_name",
   "avatar_url",
   "bio",
+  "email",
   "is_admin",
   "feed_filters",
 ] as const;

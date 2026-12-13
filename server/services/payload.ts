@@ -7,7 +7,7 @@ import type { PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "../..
 import type { MemberPatch, PickPatch, PickWrite } from "../storage.js";
 
 const PICK_UPDATABLE = ["kind", "title", "creator", "note", "link_url", "image_url", "images", "categories", "status"] as const;
-const PROFILE_UPDATABLE = ["username", "display_name", "bio", "feed_filters"] as const;
+const PROFILE_UPDATABLE = ["username", "display_name", "bio", "email", "feed_filters"] as const;
 
 function pickDefined<T extends object, K extends keyof T>(input: T, keys: readonly K[]): Partial<Pick<T, K>> {
   const out: Partial<Pick<T, K>> = {};

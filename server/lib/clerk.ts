@@ -40,6 +40,7 @@ export function profileFromClerkUser(u: ClerkUserLike): IdentityProfile {
     lastName: u.last_name ?? u.lastName ?? null,
     imageUrl: u.image_url ?? u.imageUrl ?? null,
     emailLocalPart: primary ? primary.split("@")[0] : null,
+    email: primary ?? null,
   };
 }
 
@@ -54,6 +55,7 @@ export function clerkIdentityLookup(secretKey: string): IdentityLookup {
       lastName: user.lastName,
       imageUrl: user.imageUrl,
       emailLocalPart: user.primaryEmailAddress?.emailAddress.split("@")[0] ?? null,
+      email: user.primaryEmailAddress?.emailAddress ?? null,
     };
   };
 }

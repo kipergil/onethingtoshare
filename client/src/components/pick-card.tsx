@@ -4,7 +4,7 @@ import { Link } from "wouter";
 import { PICK_KIND_CREATOR } from "@shared/enums";
 import { imageSrc } from "@shared/images";
 import type { Pick } from "@shared/types";
-import { kindLabel, nameOf, shortDate } from "@/lib/format";
+import { kindLabel, shortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CategoryTags } from "./category-tags";
 import { KindIcon } from "./kind-icon";
@@ -146,7 +146,6 @@ export function PickCard({
           {showMember ? (
             <Link
               href={`/u/${pick.member.username}`}
-              title={nameOf(pick.member)}
               className="relative z-raised min-w-0 truncate rounded-sm text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline active:opacity-70"
             >
               @{pick.member.username}

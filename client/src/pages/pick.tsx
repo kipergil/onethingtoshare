@@ -1,6 +1,7 @@
 import { useAuth } from "@clerk/react";
 import { ArrowLeft, Check, ExternalLink, Film, Link2, MapPin, Pencil, Search, ShoppingCart } from "lucide-react";
 import { quickLinkFor, type QuickLink } from "@shared/quick-links";
+import { cameFrom, pageName } from "@/lib/nav-memory";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "wouter";
 import { PICK_KIND_CREATOR, PICK_KIND_LABELS } from "@shared/enums";
@@ -94,6 +95,29 @@ export function FindIt({ pick }: { pick: Pick }) {
   );
 }
 
+/**
+ * Back to where the reader came from — the feed, search, a profile… — at the same scroll
+ * position. Opened straight from a shared link, it goes to the feed instead.
+ */
+export function BackButton() {
+  const from = cameFrom();
+  const className = "-ml-3 mb-4 rounded-full text-muted-foreground";
+  if (!from) {
+    return (
+      <Button asChild variant="ghost" size="sm" className={className}>
+        <Link href="/">
+          <ArrowLeft aria-hidden /> Feed
+        </Link>
+      </Button>
+    );
+  }
+  return (
+    <Button variant="ghost" size="sm" className={className} onClick={() => window.history.back()}>
+      <ArrowLeft aria-hidden /> {pageName(from)}
+    </Button>
+  );
+}
+
 export default function PickPage() {
   const { id } = useParams<{ id: string }>();
   const pick = usePick(id);
@@ -122,11 +146,7 @@ export default function PickPage() {
 
   return (
     <div className="container max-w-5xl py-6 sm:py-10">
-      <Button asChild variant="ghost" size="sm" className="-ml-3 mb-4 rounded-full text-muted-foreground">
-        <Link href="/">
-          <ArrowLeft aria-hidden /> Feed
-        </Link>
-      </Button>
+      <BackButton />
 
       {!p ? (
         pick.isError ? (
@@ -214,7 +234,6 @@ export default function PickPage() {
                 <Link href={`/u/${p.member.username}`} className="inline-flex min-w-0 items-center gap-2 rounded-full pr-2 hover:text-accent">
                   <MemberAvatar member={p.member} className="h-7 w-7 text-xs" />
                   <span className="truncate font-medium">{nameOf(p.member)}</span>
-                  <span className="hidden truncate text-muted-foreground sm:inline">@{p.member.username}</span>
                 </Link>
               </dd>
               <dt className="label-caps self-center whitespace-nowrap text-muted-foreground">Shared on</dt>
@@ -222,10 +241,17 @@ export default function PickPage() {
                 <time dateTime={p.date_created} className="tabular-nums">
                   {shortDate(p.date_created)}
                 </time>
-                {p.date_updated ? (
-                  <span className="text-muted-foreground tabular-nums"> · edited {shortDate(p.date_updated)}</span>
-                ) : null}
               </dd>
+              {p.date_updated ? (
+                <>
+                  <dt className="label-caps self-center whitespace-nowrap text-muted-foreground">Edited on</dt>
+                  <dd>
+                    <time dateTime={p.date_updated} className="tabular-nums">
+                      {shortDate(p.date_updated)}
+                    </time>
+                  </dd>
+                </>
+              ) : null}
               {p.link_url ? (
                 <>
                   <dt className="label-caps self-center whitespace-nowrap text-muted-foreground">Source</dt>

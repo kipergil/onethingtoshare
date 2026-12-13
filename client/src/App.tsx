@@ -1,7 +1,8 @@
 import { ClerkProvider, useAuth } from "@clerk/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { useCallback, useEffect, useState } from "react";
-import { Route, Switch, useLocation } from "wouter";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { Route, Switch, useLocation, useSearch } from "wouter";
+import { arrive, scrollToWhenReady } from "@/lib/nav-memory";
 import { RequireAuth } from "@/components/require-auth";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { TokenContext } from "@/lib/api";
@@ -42,13 +43,17 @@ function AuthBridge({ children, client }: { children: React.ReactNode; client: R
   return <TokenContext.Provider value={tokenGetter}>{children}</TokenContext.Provider>;
 }
 
+/** A new page starts at the top; going back (or forward) returns to where it was left. */
 function ScrollToTop() {
   const [location] = useLocation();
+  const search = useSearch();
+  const key = search ? `${location}?${search}` : location;
   // A block body on purpose: newer browsers return a Promise from scrollTo, and an effect
   // that returns anything but a clean-up function makes React throw on the next navigation.
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [location]);
+  useLayoutEffect(() => {
+    const y = arrive(key);
+    if (y !== null) scrollToWhenReady(y);
+  }, [key]);
   return null;
 }
 

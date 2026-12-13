@@ -87,6 +87,15 @@ export const profileUpdateSchema = z
       .optional(),
     display_name: z.string().trim().min(1).max(80).optional(),
     bio: optionalText(280),
+    /** Private contact email; "" clears it. */
+    email: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .max(254)
+      .refine((v) => v === "" || z.string().email().safeParse(v).success, "Enter a valid email address")
+      .transform((v) => (v === "" ? null : v))
+      .optional(),
     /** The home feed's kinds and tags (shared/feed.ts); [] shows everything. Normalised on the way in. */
     feed_filters: z
       .array(z.string().trim().max(80))

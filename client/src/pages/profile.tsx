@@ -86,7 +86,7 @@ export default function ProfilePage() {
             )}
           </div>
           <p className="mt-10 text-center font-display text-lg italic text-muted-foreground">
-            {member ? `${nameOf(member)}'s picks · @${member.username}` : null}
+            {member ? `${nameOf(member)}'s picks` : null}
           </p>
         </>
       )}

@@ -84,6 +84,30 @@ describe("every member", () => {
     expect(row).toMatchObject({ display_name: "Freda K", username: "freda-k", is_admin: false });
     expect((await request(app).patch("/api/me").set("x-test-user", "user_freda").send({ username: "paula" })).status).toBe(409);
   });
+  it("keeps an email the member can add, change and clear, and never shows it to anyone else", async () => {
+    const { app, fake } = await boot();
+    const as = (u: string) => request(app).patch("/api/me").set("x-test-user", u);
+    const row = () => fake.schema.otts_members.rows.find((r) => r.external_user_id === "user_freda")!;
+
+    expect((await as("user_freda").send({ email: "not-an-email" })).status).toBe(400);
+    const saved = await as("user_freda").send({ email: "  Freda@Example.COM " });
+    expect(saved.status).toBe(200);
+    expect(saved.body.email).toBe("freda@example.com");
+    expect(row().email).toBe("freda@example.com");
+
+    // Editing something else leaves the email alone.
+    await as("user_freda").send({ display_name: "Freda K" });
+    expect(row().email).toBe("freda@example.com");
+    expect((await request(app).get("/api/me").set("x-test-user", "user_freda")).body.member.email).toBe("freda@example.com");
+
+    // Nobody else sees it: not the public profile, not a pick's author.
+    const pub = await request(app).get("/api/members/freda").set("x-test-user", "user_paula");
+    expect(JSON.stringify(pub.body)).not.toContain("freda@example.com");
+
+    const cleared = await as("user_freda").send({ email: "" });
+    expect(cleared.status).toBe(200);
+    expect(row().email).toBeNull();
+  });
 });
 
 describe("images", () => {
@@ -214,6 +238,13 @@ describe("Clerk webhook", () => {
     const again = await request(app).get("/api/me").set("x-test-user", "user_new");
     expect(again.body.member.username).toBe("barack-obama");
     expect(fake.schema.otts_members.rows.filter((r) => r.external_user_id === "user_new")).toHaveLength(1);
+  });
+
+  it("prefills a new member's email from their primary address", async () => {
+    const { app, fake } = await boot();
+    const body = JSON.stringify({ type: "user.created", data: { id: "user_mail", first_name: "Mae", primary_email_address_id: "e2", email_addresses: [{ id: "e1", email_address: "old@x.com" }, { id: "e2", email_address: "Mae@Example.com" }] } });
+    expect((await request(app).post("/api/webhooks/clerk").set(sign(body)).set("content-type", "application/json").send(body)).status).toBe(200);
+    expect(fake.schema.otts_members.rows.find((r) => r.external_user_id === "user_mail")!.email).toBe("mae@example.com");
   });
 
   it("rejects a bad signature", async () => {

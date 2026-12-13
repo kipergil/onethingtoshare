@@ -69,6 +69,7 @@ export const COLLECTIONS: CollectionDef[] = [
       textField("display_name", { maxLength: 80, width: "half" }),
       textField("avatar_url", { maxLength: 2000 }),
       longTextField("bio"),
+      textField("email", { maxLength: 254, note: "Private contact email the member manages in Settings; never shown publicly" }),
       booleanField("is_admin", { default: false, width: "half" }),
       tagsField("feed_filters", [], { note: "The member's home feed: kinds (\"movie\") and kind tags (\"book:fiction\"); empty shows everything" }),
       dateCreatedField(),

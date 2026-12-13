@@ -33,6 +33,8 @@ export interface Pick {
 
 export interface Me extends PublicMember {
   is_admin: boolean;
+  /** Private contact email; null when not set. Absent before the field's migration. */
+  email?: string | null;
   /** The home feed's kinds and tags (shared/feed.ts); [] shows everything. */
   feed_filters: string[];
 }

@@ -50,7 +50,7 @@ export function oldSchema(): FakeSchema {
 export function currentSchema(): FakeSchema {
   const s = oldSchema();
   s.otts_picks.fields.push("images", "categories", "my_one", "former_my_one", "completeness");
-  s.otts_members.fields.push("feed_filters");
+  s.otts_members.fields.push("feed_filters", "email");
   s.otts_likes = { fields: ["id", "pick", "member", "key", "date_created"], relations: { pick: "otts_picks", member: "otts_members" }, unique: ["key"], rows: [] };
   s.otts_comments = { fields: ["id", "pick", "member", "body", "date_created"], relations: { pick: "otts_picks", member: "otts_members" }, rows: [] };
   return s;

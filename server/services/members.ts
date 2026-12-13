@@ -15,6 +15,8 @@ export interface IdentityProfile {
   lastName?: string | null;
   imageUrl?: string | null;
   emailLocalPart?: string | null;
+  /** The identity's primary email: prefills a new member's email once; the member owns it after that. */
+  email?: string | null;
 }
 
 /** Fetches a profile from the identity provider (Clerk) for the JIT path. */
@@ -61,6 +63,7 @@ export async function upsertFromIdentity(storage: MemberStorage, profile: Identi
       username,
       display_name: displayNameOf(profile) ?? username,
       avatar_url: profile.imageUrl ?? null,
+      ...(profile.email ? { email: profile.email.toLowerCase() } : {}),
     });
   } catch (err) {
     // The other sync path may have won the race; the unique external_user_id makes that safe.
@@ -85,5 +88,7 @@ export function toPublicMember(m: Pick<MemberRow, "id" | "username" | "display_n
 
 export function toMe(m: MemberRow): Me {
   const stored = Array.isArray(m.feed_filters) ? m.feed_filters : typeof m.feed_filters === "string" && m.feed_filters ? m.feed_filters.split(",") : [];
-  return { ...toPublicMember(m), is_admin: m.is_admin === true, feed_filters: toFeedFilters(parseFeedFilters(stored)) };
+  const me: Me = { ...toPublicMember(m), is_admin: m.is_admin === true, feed_filters: toFeedFilters(parseFeedFilters(stored)) };
+  if (m.email !== undefined) me.email = m.email;
+  return me;
 }

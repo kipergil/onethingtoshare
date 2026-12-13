@@ -6,9 +6,9 @@ import { MY_ONE_OVERALL, myOneLabel, myOneSlots } from "@shared/my-one";
 import type { Pick } from "@shared/types";
 import { cn } from "@/lib/utils";
 
-/** "Freda" from "Freda Kahlo", else the username: how badges name the member. */
+/** How badges name the member: their @username. */
 export function firstName(m: Pick["member"]): string {
-  return m.display_name?.trim().split(/\s+/)[0] || m.username;
+  return `@${m.username}`;
 }
 
 /** Card text: "Freda's one" (overall) or "Freda's one · Drama", with "+n" for more slots. */

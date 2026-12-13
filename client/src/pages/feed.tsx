@@ -15,6 +15,7 @@ import { kindPlural } from "@/lib/format";
 import { useFeed, useMe } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { useNewPickHref } from "@/lib/new-pick-href";
+import { feedSubtitle } from "@/lib/feed-subtitle";
 import NotFound from "./not-found";
 
 export default function FeedPage() {
@@ -62,11 +63,6 @@ export default function FeedPage() {
         <h1 className="mt-3 font-display text-5xl font-semibold leading-[0.95] tracking-tight sm:text-7xl">
           {kind ? "The ones people swear by." : "Share what you'd recommend."}
         </h1>
-        <p className="mt-4 max-w-xl text-lg text-foreground/80">
-          {kind
-            ? "The ones people here genuinely rate — each shared with a reason. Got one of your own? Add it."
-            : "One pick, one line on why. Find your next favourite in what others pass on."}
-        </p>
         <div className="mt-6 flex flex-wrap items-center gap-2">
           <Show when="signed-out">
             <Button asChild size="lg" className="h-11 rounded-full px-4 text-sm sm:h-12 sm:px-6 sm:text-base">
@@ -131,6 +127,9 @@ export default function FeedPage() {
             <CategoryFilter kind={kind} active={category} />
           </div>
         ) : null}
+        <p className="mt-5 max-w-2xl text-lg text-foreground/80" aria-live="polite">
+          {feedSubtitle({ kind, category, img: flags.img, link: flags.link, custom: custom && !kind })}
+        </p>
       </div>
 
       <section className="mt-6" aria-live="polite" aria-busy={feed.isPending}>
