@@ -19,6 +19,26 @@ export const PICK_KINDS = [
 ] as const;
 export type PickKind = (typeof PICK_KINDS)[number];
 
+/**
+ * The order of the type filters on the feed, search and Discover: most items first, as counted
+ * in Directus on 13 Dec 2026 (supermarket 1154, places 889, recipes 358, services 163,
+ * electronics 146, books 14, series 9, movies 3, podcasts 2, music 0, clothing 0). Set once by hand.
+ */
+export const FILTER_KIND_ORDER: readonly PickKind[] = [
+  "supermarket_product",
+  "place",
+  "recipe",
+  "service",
+  "electronics",
+  "book",
+  "series",
+  "movie",
+  "podcast",
+  "music",
+  "clothing",
+];
+
+
 /** Singular/plural display labels plus the noun used in "A film, a book" headlines. */
 export const PICK_KIND_LABELS: Record<PickKind, { label: string; plural: string; noun: string }> = {
   movie: { label: "Movie", plural: "Movies", noun: "film" },

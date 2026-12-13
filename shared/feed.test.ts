@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PICK_KINDS } from "./enums.js";
+import { FILTER_KIND_ORDER, PICK_KINDS } from "./enums.js";
 import { feedShowParam, isCustomFeed, parseFeedFilters, shownKinds, toFeedFilters } from "./feed.js";
 
 describe("feed filters", () => {
@@ -23,8 +23,8 @@ describe("feed filters", () => {
   });
 
   it("an empty choice shows every kind, and is not custom", () => {
-    expect(shownKinds({})).toEqual([...PICK_KINDS]);
-    expect(shownKinds({ recipe: [], movie: [] })).toEqual(["movie", "recipe"]);
+    expect(shownKinds({})).toEqual([...FILTER_KIND_ORDER]);
+    expect(shownKinds({ recipe: [], movie: [] })).toEqual(["recipe", "movie"]);
     expect(isCustomFeed({})).toBe(false);
     expect(isCustomFeed({ movie: [] })).toBe(true);
     expect(feedShowParam([])).toBeUndefined();

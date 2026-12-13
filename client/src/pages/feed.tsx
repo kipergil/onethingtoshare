@@ -2,7 +2,7 @@ import { Show, useAuth } from "@clerk/react";
 import { ArrowRight, Image as ImageIcon, Link2, SlidersHorizontal } from "lucide-react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
 import { categoryLabel, isCategoryOf } from "@shared/categories";
-import { isPickKind, PICK_KINDS } from "@shared/enums";
+import { FILTER_KIND_ORDER, isPickKind } from "@shared/enums";
 import { feedShowParam, isCustomFeed, parseFeedFilters, shownKinds } from "@shared/feed";
 import { CategoryFilter } from "@/components/category-tags";
 import { EmptyState } from "@/components/empty-state";
@@ -91,7 +91,7 @@ export default function FeedPage() {
       <div className="mt-10">
         <KindTabs
           active={kind}
-          kinds={custom ? shownKinds(selection) : PICK_KINDS}
+          kinds={custom ? shownKinds(selection) : FILTER_KIND_ORDER}
           allLabel={custom ? "Your feed" : "Everything"}
           trailing={
             isSignedIn ? (

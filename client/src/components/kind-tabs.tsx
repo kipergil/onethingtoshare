@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { PICK_KINDS, type PickKind } from "@shared/enums";
+import { FILTER_KIND_ORDER, type PickKind } from "@shared/enums";
 import { kindChip, kindPlural } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { KindIcon } from "./kind-icon";
@@ -10,7 +10,7 @@ import { KindIcon } from "./kind-icon";
  */
 export function KindTabs({
   active,
-  kinds = PICK_KINDS,
+  kinds = FILTER_KIND_ORDER,
   allLabel = "Everything",
   trailing,
 }: {

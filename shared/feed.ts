@@ -5,7 +5,7 @@
  * An empty list means everything, which is also what a signed-out visitor sees.
  */
 import { isCategoryOf } from "./categories.js";
-import { PICK_KINDS, isPickKind, type PickKind } from "./enums.js";
+import { FILTER_KIND_ORDER, PICK_KINDS, isPickKind, type PickKind } from "./enums.js";
 
 /** Kinds shown, each with the tags it is narrowed to ([] = the whole kind). Missing kinds are hidden. */
 export type FeedSelection = Partial<Record<PickKind, string[]>>;
@@ -42,8 +42,8 @@ export function toFeedFilters(sel: FeedSelection): string[] {
 
 /** The kinds a selection shows, in order: all of them when it is empty. */
 export function shownKinds(sel: FeedSelection): PickKind[] {
-  const kinds = PICK_KINDS.filter((k) => sel[k] !== undefined);
-  return kinds.length ? kinds : [...PICK_KINDS];
+  const kinds = FILTER_KIND_ORDER.filter((k) => sel[k] !== undefined);
+  return kinds.length ? kinds : [...FILTER_KIND_ORDER];
 }
 
 /** Whether a selection narrows the feed at all. */

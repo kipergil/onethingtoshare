@@ -4,7 +4,7 @@
  * `types` uses the same entries as a member's feed choice (shared/feed.ts): "book" is every
  * book, "book:fiction" only fiction; no entry means every type.
  */
-import { PICK_KINDS, type PickKind } from "@shared/enums";
+import { FILTER_KIND_ORDER, type PickKind } from "@shared/enums";
 import { parseFeedFilters, toFeedFilters, type FeedSelection } from "@shared/feed";
 
 export interface SearchState {
@@ -63,7 +63,7 @@ export function isEmptySearch(s: SearchState): boolean {
 
 /** The types the reader picked, in the app's order. */
 export function chosenKinds(types: FeedSelection): PickKind[] {
-  return PICK_KINDS.filter((k) => types[k] !== undefined);
+  return FILTER_KIND_ORDER.filter((k) => types[k] !== undefined);
 }
 
 /** Pick a type (all of it) or drop it, with its tags. */
