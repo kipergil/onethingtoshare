@@ -324,7 +324,7 @@ export function PickForm({
               ? "Reading the page…"
               : preview.status === "done" || preview.status === "error"
                 ? preview.message
-                : "Optional. A film's page, a product, a map pin — anything with details to borrow.")}
+                : "Optional. Any page about it — a review, a shop listing, a map pin — and we'll borrow its details.")}
         </p>
       </div>
 

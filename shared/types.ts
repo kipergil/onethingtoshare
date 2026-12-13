@@ -29,6 +29,8 @@ export interface Pick {
 
 export interface Me extends PublicMember {
   is_admin: boolean;
+  /** The home feed's kinds and tags (shared/feed.ts); [] shows everything. */
+  feed_filters: string[];
 }
 
 export interface MeResponse {

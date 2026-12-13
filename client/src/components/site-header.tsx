@@ -1,5 +1,5 @@
 import { Show, UserButton, useClerk } from "@clerk/react";
-import { Heart, Home, LayoutGrid, LogOut, Menu, Plus, Smartphone, UserRound, X } from "lucide-react";
+import { CircleHelp, Heart, Home, LayoutGrid, LogOut, Menu, Plus, Smartphone, UserRound, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -110,6 +110,9 @@ function MobileMenu() {
           <MenuLink href="/share-help" icon={Smartphone}>
             Share from your phone
           </MenuLink>
+          <MenuLink href="/how-it-works" icon={CircleHelp}>
+            How it works
+          </MenuLink>
           <MenuLink href="/settings" icon={UserRound}>
             Profile
           </MenuLink>
@@ -137,11 +140,12 @@ export function SiteHeader() {
           <span className="hidden sm:inline">One Thing to Share</span>
         </Link>
         <span className="rule hidden md:block" />
-        <span className="label-caps hidden shrink-0 text-muted-foreground md:block">Favourites</span>
+        <span className="label-caps hidden shrink-0 text-muted-foreground md:block">Worth passing on</span>
 
         {/* Wider screens: everything inline. */}
         <nav className="ml-auto hidden items-center gap-1 sm:flex" aria-label="Main">
           <NavLink href="/">Feed</NavLink>
+          <NavLink href="/how-it-works">How it works</NavLink>
           <Show when="signed-in">
             <NavLink href="/me">My picks</NavLink>
             <NavLink href="/favorites">Favorites</NavLink>
@@ -196,7 +200,15 @@ export function SiteFooter() {
   return (
     <footer className="mt-24 border-t border-border">
       <div className="container flex flex-col items-center gap-2 py-10 text-center">
-        <p className="font-display text-lg italic text-muted-foreground">One film, one book, one place — the one thing you'd share.</p>
+        <p className="font-display text-lg italic text-muted-foreground">The one thing you'd tell a friend about — pass it on.</p>
+        <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
+          <Link href="/how-it-works" className="underline-offset-4 hover:text-foreground hover:underline">
+            How it works
+          </Link>
+          <Link href="/share-help" className="underline-offset-4 hover:text-foreground hover:underline">
+            Share from your phone
+          </Link>
+        </nav>
       </div>
     </footer>
   );

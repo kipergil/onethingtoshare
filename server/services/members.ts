@@ -2,6 +2,7 @@
  * Member sync. The Clerk webhook (primary) and the just-in-time path on first
  * authenticated request (fallback) both call upsertFromIdentity, so they cannot drift.
  */
+import { parseFeedFilters, toFeedFilters } from "../../shared/feed.js";
 import { isValidUsername, slugifyUsername } from "../../shared/text.js";
 import type { Me, PublicMember } from "../../shared/types.js";
 import type { MemberPatch, MemberRow, Storage } from "../storage.js";
@@ -83,5 +84,6 @@ export function toPublicMember(m: Pick<MemberRow, "id" | "username" | "display_n
 }
 
 export function toMe(m: MemberRow): Me {
-  return { ...toPublicMember(m), is_admin: m.is_admin === true };
+  const stored = Array.isArray(m.feed_filters) ? m.feed_filters : typeof m.feed_filters === "string" && m.feed_filters ? m.feed_filters.split(",") : [];
+  return { ...toPublicMember(m), is_admin: m.is_admin === true, feed_filters: toFeedFilters(parseFeedFilters(stored)) };
 }

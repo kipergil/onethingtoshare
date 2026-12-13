@@ -1,5 +1,6 @@
 import { PICK_KIND_LABELS, isPickKind, type PickKind } from "../../shared/enums.js";
 import { categoryLabel, isCategoryOf, keepCategories } from "../../shared/categories.js";
+import { parseFeedFilters, toFeedFilters } from "../../shared/feed.js";
 import { MAX_IMAGES_PER_PICK } from "../../shared/images.js";
 import type { PickCreateInput, PickUpdateInput } from "../../shared/schemas.js";
 import type { Pick as PickDto } from "../../shared/types.js";
@@ -82,11 +83,15 @@ export function createPickService(storage: Storage) {
   }
 
   return {
-    async feed(kind: PickKind | undefined, page: number, category?: string) {
+    async feed(kind: PickKind | undefined, page: number, category?: string, show?: string) {
       if (category && (!kind || !isCategoryOf(kind, category))) throw badRequest("Unknown category");
+      // A member's feed choice applies to the whole feed only; a kind's own tab shows that kind.
+      const selection = !kind && show ? parseFeedFilters(show.split(",")) : {};
+      const include = Object.entries(selection).map(([k, categories]) => ({ kind: k as PickKind, categories: categories! }));
       const rows = await storage.listPicks({
         kind,
         category,
+        include: toFeedFilters(selection).length ? include : undefined, // "everything" needs no filter
         status: "published",
         limit: FEED_PAGE_SIZE + 1,
         offset: (page - 1) * FEED_PAGE_SIZE,

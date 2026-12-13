@@ -13,6 +13,9 @@ export const KIND_BG: Record<PickKind, string> = {
   place: "bg-kind-place",
   service: "bg-kind-service",
   supermarket_product: "bg-kind-grocery",
+  clothing: "bg-kind-clothing",
+  recipe: "bg-kind-recipe",
+  electronics: "bg-kind-electronics",
 };
 
 /**
@@ -26,6 +29,7 @@ export function PickCover({
   imageUrl,
   className,
   alt,
+  plain = false,
 }: {
   kind: PickKind;
   title: string;
@@ -34,6 +38,8 @@ export function PickCover({
   className?: string;
   /** Text for the image when it carries meaning (the details page); covers on cards are decorative. */
   alt?: string;
+  /** Without a picture, show only the kind's colour and icon — for cards, which print the title below. */
+  plain?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   if (imageUrl && !failed) {
@@ -57,6 +63,13 @@ export function PickCover({
           onError={() => setFailed(true)}
           className="relative h-full w-full object-contain"
         />
+      </div>
+    );
+  }
+  if (plain) {
+    return (
+      <div className={cn("relative flex items-center justify-center overflow-hidden text-kind-ink", KIND_BG[kind], className)} aria-hidden>
+        <KindIcon kind={kind} className="h-12 w-12 text-kind-ink/80" strokeWidth={1} />
       </div>
     );
   }

@@ -68,6 +68,7 @@ export const COLLECTIONS: CollectionDef[] = [
       textField("avatar_url", { maxLength: 2000 }),
       longTextField("bio"),
       booleanField("is_admin", { default: false, width: "half" }),
+      tagsField("feed_filters", [], { note: "The member's home feed: kinds (\"movie\") and kind tags (\"book:fiction\"); empty shows everything" }),
       dateCreatedField(),
       dateUpdatedField(),
     ],

@@ -4,7 +4,7 @@ import { PICK_KINDS, PICK_KIND_PROMPTS } from "@shared/enums";
 import type { Pick } from "@shared/types";
 import { EmptyState } from "@/components/empty-state";
 import { KindIcon } from "@/components/kind-icon";
-import { PickCard } from "@/components/pick-card";
+import { PICK_GRID, PickCard } from "@/components/pick-card";
 import { KIND_BG } from "@/components/pick-cover";
 import { PickListSkeleton, SlotGridSkeleton } from "@/components/skeletons";
 import {
@@ -116,7 +116,7 @@ export default function MyPicksPage() {
         ) : !picks.data?.length ? (
           <EmptyState title="You haven't shared anything yet">Pick a kind above and tell people about your one thing.</EmptyState>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className={PICK_GRID}>
             {picks.data.map((p, i) => (
               <PickCard
                 key={p.id}

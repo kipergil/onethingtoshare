@@ -1,17 +1,23 @@
+import { PICK_GRID } from "@/components/pick-card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-/** Shaped like PickCard: square cover, label, title, maker, two lines of note, footer. */
+/** Shaped like PickCard: a wide cover, the kind and tags, title, maker, three lines of note, footer. */
 export function PickCardSkeleton() {
   return (
-    <div className="flex gap-3 rounded-xl bg-card p-3 sm:gap-4 sm:p-4" aria-hidden>
-      <Skeleton className="aspect-square w-24 shrink-0 self-start rounded-md sm:w-28" />
-      <div className="flex flex-1 flex-col">
-        <Skeleton className="h-3 w-16" />
-        <Skeleton className="mt-2 h-6 w-3/4" />
+    <div className="flex flex-col overflow-hidden rounded-xl bg-card shadow-sm" aria-hidden>
+      <Skeleton className="aspect-[3/2] w-full rounded-none" />
+      <div className="p-4">
+        <div className="flex gap-1.5">
+          <Skeleton className="h-5 w-20 rounded-full" />
+          <Skeleton className="h-5 w-14 rounded-full" />
+        </div>
+        <Skeleton className="mt-3 h-6 w-3/4" />
         <Skeleton className="mt-1.5 h-3.5 w-1/3" />
-        <Skeleton className="mt-2.5 h-3 w-full" />
-        <div className="mt-auto flex items-center gap-2 pt-2">
-          <Skeleton className="h-6 w-6 rounded-full" />
+        <Skeleton className="mt-3 h-3 w-full" />
+        <Skeleton className="mt-1.5 h-3 w-11/12" />
+        <Skeleton className="mt-1.5 h-3 w-2/3" />
+        <div className="mt-4 flex items-center gap-2 border-t border-border/70 pt-3">
+          <Skeleton className="h-8 w-8 rounded-full" />
           <Skeleton className="h-3 w-24" />
         </div>
       </div>
@@ -39,7 +45,7 @@ export function PickDetailSkeleton() {
 
 export function PickListSkeleton({ count = 4 }: { count?: number }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-2" role="status" aria-label="Loading picks">
+    <div className={PICK_GRID} role="status" aria-label="Loading picks">
       {Array.from({ length: count }, (_, i) => (
         <PickCardSkeleton key={i} />
       ))}

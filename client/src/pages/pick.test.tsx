@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Pick } from "@shared/types";
 import { CategoryTags } from "@/components/category-tags";
 import { PickCard } from "@/components/pick-card";
@@ -50,6 +51,51 @@ describe("PickCard", () => {
     const { container } = render(<PickCard pick={base} index={1} />);
     const shown = container.querySelector("img:not([aria-hidden])");
     expect(shown).toHaveClass("object-contain");
+  });
+});
+
+describe("PickCard — what it shows", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("shows the kind and tags under the cover, the full name and @username, the maker's label and the date", () => {
+    const long = { ...base, member: { ...base.member, username: "freda-with-a-really-long-username", display_name: "Freda Kahlo-Rivera" }, categories: ["drama"] };
+    const { container } = render(<PickCard pick={long} />);
+    const card = container.querySelector("article")!;
+    const order = [...card.querySelectorAll("img:not([aria-hidden]), span, h3")].map((el) => el.tagName + ":" + (el.textContent ?? ""));
+    const cover = order.findIndex((t) => t.startsWith("IMG"));
+    const kind = order.findIndex((t) => t === "SPAN:Movie");
+    const title = order.findIndex((t) => t.startsWith("H3"));
+    expect(cover).toBeLessThan(kind);
+    expect(kind).toBeLessThan(title);
+    expect(within(card).getByText("Drama")).toBeInTheDocument();
+    expect(within(card).getByText("Freda Kahlo-Rivera")).toBeInTheDocument();
+    expect(within(card).getByText("@freda-with-a-really-long-username")).toBeInTheDocument();
+    expect(within(card).getByText(/Director:/)).toBeInTheDocument();
+    expect(within(card).getByText("1 Dec 2026")).toBeInTheDocument();
+  });
+
+  it("cuts a long note short with more/less, without opening the pick", async () => {
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.tagName === "P" && this.className.includes("line-clamp") ? 200 : 40;
+    });
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(60);
+    const note = "A long note. ".repeat(40).trim();
+    render(<PickCard pick={{ ...base, note }} />);
+    const more = screen.getByRole("button", { name: "more" });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(more);
+    expect(screen.getByRole("button", { name: "less" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText(note).className).not.toContain("line-clamp");
+    await userEvent.click(screen.getByRole("button", { name: "less" }));
+    expect(screen.getByText(note).className).toContain("line-clamp-3");
+    expect(window.location.pathname).not.toBe("/p/p1");
+  });
+
+  it("offers no more/less for a note that fits", () => {
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(40);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(60);
+    render(<PickCard pick={base} />);
+    expect(screen.queryByRole("button", { name: /more|less/ })).not.toBeInTheDocument();
   });
 });
 

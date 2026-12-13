@@ -1,0 +1,58 @@
+/**
+ * A member's home-feed choice: which kinds it shows and, within a kind, optionally only
+ * some of its tags. Stored on the member as a list of entries — "movie" (all movies) or
+ * "book:fiction" (books tagged fiction) — and sent to the feed as the same list.
+ * An empty list means everything, which is also what a signed-out visitor sees.
+ */
+import { isCategoryOf } from "./categories.js";
+import { PICK_KINDS, isPickKind, type PickKind } from "./enums.js";
+
+/** Kinds shown, each with the tags it is narrowed to ([] = the whole kind). Missing kinds are hidden. */
+export type FeedSelection = Partial<Record<PickKind, string[]>>;
+
+export const FEED_FILTERS_MAX = 150;
+
+/**
+ * Entries → selection. Unknown kinds (a retired one) and tags of another kind are dropped;
+ * a whole-kind entry wins over that kind's tag entries.
+ */
+export function parseFeedFilters(entries: readonly string[] | null | undefined): FeedSelection {
+  const sel: FeedSelection = {};
+  const whole = new Set<PickKind>();
+  for (const raw of entries ?? []) {
+    const [k, tag, extra] = raw.trim().split(":");
+    if (extra !== undefined || !isPickKind(k)) continue;
+    if (!tag) {
+      whole.add(k);
+      sel[k] = [];
+    } else if (!whole.has(k) && isCategoryOf(k, tag)) {
+      const tags = (sel[k] ??= []);
+      if (!tags.includes(tag)) tags.push(tag);
+    }
+  }
+  return sel;
+}
+
+/** Selection → entries, in the kinds' own order. Every kind shown whole is "everything": []. */
+export function toFeedFilters(sel: FeedSelection): string[] {
+  const kinds = PICK_KINDS.filter((k) => sel[k] !== undefined);
+  if (kinds.length === PICK_KINDS.length && kinds.every((k) => sel[k]!.length === 0)) return [];
+  return kinds.flatMap((k) => (sel[k]!.length ? sel[k]!.map((t) => `${k}:${t}`) : [k]));
+}
+
+/** The kinds a selection shows, in order: all of them when it is empty. */
+export function shownKinds(sel: FeedSelection): PickKind[] {
+  const kinds = PICK_KINDS.filter((k) => sel[k] !== undefined);
+  return kinds.length ? kinds : [...PICK_KINDS];
+}
+
+/** Whether a selection narrows the feed at all. */
+export function isCustomFeed(sel: FeedSelection): boolean {
+  return toFeedFilters(sel).length > 0;
+}
+
+/** The feed query's `show` value: entries joined by commas, or undefined for everything. */
+export function feedShowParam(entries: readonly string[] | null | undefined): string | undefined {
+  const normal = toFeedFilters(parseFeedFilters(entries));
+  return normal.length ? normal.join(",") : undefined;
+}

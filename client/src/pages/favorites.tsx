@@ -1,7 +1,7 @@
 import { Heart } from "lucide-react";
 import { Link } from "wouter";
 import { EmptyState } from "@/components/empty-state";
-import { PickCard } from "@/components/pick-card";
+import { PICK_GRID, PickCard } from "@/components/pick-card";
 import { PickListSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { useFavorites } from "@/lib/queries";
@@ -38,7 +38,7 @@ export default function FavoritesPage() {
             <p className="mb-4 text-sm text-muted-foreground tabular-nums">
               {picks.length} {picks.length === 1 ? "item" : "items"}
             </p>
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className={PICK_GRID}>
               {picks.map((p, i) => (
                 <PickCard key={p.id} pick={p} index={i + 1} />
               ))}

@@ -33,6 +33,8 @@ export interface MemberRow {
   avatar_url: string | null;
   bio?: string | null;
   is_admin: boolean;
+  /** csv: Directus gives an array (older rows null). */
+  feed_filters?: string[] | string | null;
 }
 
 export interface PickMemberRef {
@@ -94,6 +96,8 @@ export interface PickQuery {
   kind?: PickKind;
   /** Only picks tagged with this category value. */
   category?: string;
+  /** A member's feed choice: picks of these kinds, each narrowed to any of its tags when some are given. */
+  include?: Array<{ kind: PickKind; categories: string[] }>;
   status?: PickStatus;
   limit: number;
   offset?: number;
@@ -156,6 +160,7 @@ const MEMBER_FIELDS = [
   "avatar_url",
   "bio",
   "is_admin",
+  "feed_filters",
 ] as const;
 
 const PICK_FIELDS = [
@@ -236,8 +241,22 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
       // A csv field is text: _contains is a substring match, which is exact because no category
       // value contains another within a kind (shared/categories.test.ts), and kind is filtered too.
       q.category ? { categories: { _contains: q.category } } : null,
+      q.include ? includeFilter(q.include) : null,
       q.status ? { status: { _eq: q.status } } : null,
     );
+  }
+
+  function includeFilter(include: NonNullable<PickQuery["include"]>): Filter {
+    const whole = include.filter((i) => i.categories.length === 0).map((i) => i.kind);
+    const narrowed = include.filter((i) => i.categories.length > 0);
+    return {
+      _or: [
+        ...(whole.length ? [{ kind: { _in: whole } }] : []),
+        ...narrowed.map((i) => ({
+          _and: [{ kind: { _eq: i.kind } }, { _or: i.categories.map((c) => ({ categories: { _contains: c } })) }],
+        })),
+      ],
+    };
   }
 
   // The folder id is looked up once per process (by name) and reused.
@@ -304,7 +323,11 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     async listPicks(q) {
       // Before the migration adds categories, nothing can carry one; a filter naming the
       // field would fail the whole request.
-      if (q.category && (await guard.missingFields(P)).has("categories")) return [];
+      if ((q.category || q.include?.some((i) => i.categories.length)) && (await guard.missingFields(P)).has("categories")) {
+        if (q.category) return [];
+        // A feed narrowed to some tags shows those kinds whole until tags exist.
+        q = { ...q, include: q.include!.map((i) => ({ kind: i.kind, categories: [] })) };
+      }
       return guard.run(P, pickFields(), (fields) =>
         req<PickRow[]>(
           readItems(P as never, {
