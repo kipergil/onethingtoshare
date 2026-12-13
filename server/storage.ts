@@ -144,7 +144,7 @@ export interface Storage {
   deleteMember(id: string): Promise<void>;
   listPicks(q: PickQuery): Promise<PickRow[]>;
   /** How many picks match (only member / status / kind filters, which every schema version has). */
-  countPicks(q: Pick<PickQuery, "memberId" | "status" | "kind">): Promise<number>;
+  countPicks(q: Omit<PickQuery, "limit" | "offset" | "order">): Promise<number>;
   /** How many picks of each kind match (kinds with none are absent). */
   countPicksByKind(q: Pick<PickQuery, "memberId" | "status">): Promise<Record<string, number>>;
   getPick(id: string): Promise<PickRow | null>;
@@ -260,7 +260,7 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     return rows[0] ?? null;
   }
 
-  function pickFilter(q: PickQuery, opts: { noImagesColumn?: boolean } = {}): Filter | undefined {
+  function pickFilter(q: Omit<PickQuery, "limit">, opts: { noImagesColumn?: boolean } = {}): Filter | undefined {
     return and(
       q.text ? textFilter(q.text) : null,
       q.hasLink ? { link_url: { _nempty: true } } : null,
@@ -278,6 +278,23 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
       q.myOneOnly ? { my_one: { _nempty: true } } : null,
       q.status ? { status: { _eq: q.status } } : null,
     );
+  }
+
+  /**
+   * Fit a pick query to the fields Directus has right now (a filter naming a missing field fails
+   * the whole request). null: nothing can match yet.
+   */
+  async function settle<Q extends Omit<PickQuery, "limit">>(q: Q): Promise<{ q: Q; noImagesColumn: boolean } | null> {
+    // Before "my one" exists, no pick is anyone's one.
+    if (q.myOneOnly && (await guard.missingFields(P)).has("my_one")) return null;
+    // Before the migration adds categories, nothing can carry one.
+    if ((q.category || q.include?.some((i) => i.categories.length)) && (await guard.missingFields(P)).has("categories")) {
+      if (q.category) return null;
+      // A feed narrowed to some tags shows those kinds whole until tags exist.
+      q = { ...q, include: q.include!.map((i) => ({ kind: i.kind, categories: [] })) };
+    }
+    const noImagesColumn = q.hasImage ? (await guard.missingFields(P)).has("images") : false;
+    return { q, noImagesColumn };
   }
 
   /** Every word must appear somewhere in the title, maker or note. */
@@ -362,17 +379,10 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
       await req(deleteItem(M as never, id));
     },
 
-    async listPicks(q) {
-      // Before the migration adds categories, nothing can carry one; a filter naming the
-      // field would fail the whole request.
-      // Before "my one" exists, no pick is anyone's one.
-      if (q.myOneOnly && (await guard.missingFields(P)).has("my_one")) return [];
-      if ((q.category || q.include?.some((i) => i.categories.length)) && (await guard.missingFields(P)).has("categories")) {
-        if (q.category) return [];
-        // A feed narrowed to some tags shows those kinds whole until tags exist.
-        q = { ...q, include: q.include!.map((i) => ({ kind: i.kind, categories: [] })) };
-      }
-      const noImagesColumn = q.hasImage ? (await guard.missingFields(P)).has("images") : false;
+    async listPicks(query) {
+      const settled = await settle(query);
+      if (!settled) return [];
+      const { q, noImagesColumn } = settled;
       // Sorting by a field Directus doesn't have yet would fail the read: newest first until it lands.
       const best = q.order === "best" && !(await guard.missingFields(P)).has("completeness");
       const sort = best ? ["-completeness", "-date_created"] : ["-date_created"];
@@ -389,14 +399,17 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
       );
     },
 
-    async countPicks(q) {
-      const rows = await req<Array<{ count: string | number }>>(aggregate(P as never, { aggregate: { count: "*" }, query: { filter: pickFilter({ ...q, limit: 1 }) } } as never));
+    async countPicks(query) {
+      const settled = await settle(query);
+      if (!settled) return 0;
+      const filter = pickFilter(settled.q, { noImagesColumn: settled.noImagesColumn });
+      const rows = await req<Array<{ count: string | number }>>(aggregate(P as never, { aggregate: { count: "*" }, query: { filter } } as never));
       return Number(rows[0]?.count ?? 0);
     },
 
     async countPicksByKind(q) {
       const rows = await req<Array<{ kind: string; count: string | number }>>(
-        aggregate(P as never, { aggregate: { count: "*" }, groupBy: ["kind"], query: { filter: pickFilter({ ...q, limit: 1 }) } } as never),
+        aggregate(P as never, { aggregate: { count: "*" }, groupBy: ["kind"], query: { filter: pickFilter(q) } } as never),
       );
       return Object.fromEntries(rows.map((r) => [r.kind, Number(r.count)]));
     },

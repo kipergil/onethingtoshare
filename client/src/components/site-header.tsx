@@ -5,6 +5,7 @@ import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useNewPickHref } from "@/lib/new-pick-href";
 import { cn } from "@/lib/utils";
+import { FOCUS_SEARCH_EVENT } from "@/lib/feed-search";
 
 function isActive(location: string, href: string) {
   return href === "/" ? location === "/" || location.startsWith("/kind/") : location.startsWith(href);
@@ -213,9 +214,29 @@ function IconLink({ href, label, icon: Icon }: { href: string; label: string; ic
   );
 }
 
-/** The magnifier in the top bar: opens the search page. */
+/**
+ * The magnifier in the top bar: search lives on the feed. On the feed it focuses the search box;
+ * anywhere else it goes to the feed and focuses it there.
+ */
 function SearchLink() {
-  return <IconLink href="/search" label="Search" icon={Search} />;
+  const [location, navigate] = useLocation();
+  const onFeed = location === "/" || location.startsWith("/kind/");
+  return (
+    <Button asChild size="icon" variant="ghost" className="rounded-full">
+      <a
+        href="/"
+        aria-label="Search"
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+          e.preventDefault();
+          if (onFeed) window.dispatchEvent(new Event(FOCUS_SEARCH_EVENT));
+          else navigate("/", { state: { focusSearch: true } });
+        }}
+      >
+        <Search className="h-5 w-5" aria-hidden />
+      </a>
+    </Button>
+  );
 }
 
 export function SiteFooter() {

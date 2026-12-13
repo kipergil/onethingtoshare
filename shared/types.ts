@@ -47,6 +47,8 @@ export interface FeedResponse {
   picks: Pick[];
   page: number;
   hasMore: boolean;
+  /** How many match in all; sent with page 1 only. */
+  total?: number;
 }
 
 export interface ProfileResponse {

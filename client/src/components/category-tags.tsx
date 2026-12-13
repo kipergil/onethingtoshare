@@ -59,7 +59,8 @@ export const TAGS_SHOWN = 8;
  * The tag filter under a kind's tab: wraps rather than scrolls, and starts with the first few
  * tags plus "+N more", so the row stays short. The chosen tag is always shown.
  */
-export function CategoryFilter({ kind, active }: { kind: PickKind; active?: string }) {
+export function CategoryFilter({ kind, active, keep = "" }: { kind: PickKind; active?: string; keep?: string }) {
+  const withKeep = (href: string) => (keep ? `${href}${href.includes("?") ? "&" : "?"}${keep}` : href);
   const [open, setOpen] = useState(false);
   const all = PICK_CATEGORIES[kind];
   const first = all.slice(0, TAGS_SHOWN);
@@ -81,8 +82,8 @@ export function CategoryFilter({ kind, active }: { kind: PickKind; active?: stri
   );
   return (
     <nav aria-label="Categories" className="flex flex-wrap gap-1">
-      {item(`/kind/${kind}`, "All", !active, "all")}
-      {shown.map(([value, label]) => item(categoryHref(kind, value), label, active === value, value))}
+      {item(withKeep(`/kind/${kind}`), "All", !active, "all")}
+      {shown.map(([value, label]) => item(withKeep(categoryHref(kind, value)), label, active === value, value))}
       {hidden > 0 || open ? (
         <button
           type="button"
