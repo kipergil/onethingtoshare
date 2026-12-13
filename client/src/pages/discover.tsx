@@ -1,0 +1,147 @@
+import { Layers } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useLocation, useSearch } from "wouter";
+import { isPickKind, PICK_KINDS, type PickKind } from "@shared/enums";
+import { DiscoverDeck } from "@/components/discover-deck";
+import { EmptyState } from "@/components/empty-state";
+import { KindIcon } from "@/components/kind-icon";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { loadSkips, saveSkips } from "@/lib/discover";
+import { kindChip, kindPlural } from "@/lib/format";
+import { useDiscover, useDiscoverLike, useMe } from "@/lib/queries";
+import { cn } from "@/lib/utils";
+
+const store = () => (typeof window === "undefined" ? undefined : window.localStorage);
+
+/** /discover — swipe through other members' picks one at a time: right to like, left to skip. */
+export default function DiscoverPage() {
+  const search = new URLSearchParams(useSearch());
+  const raw = search.get("kind");
+  const kind: PickKind | undefined = isPickKind(raw) ? raw : undefined;
+  const [, navigate] = useLocation();
+
+  const me = useMe();
+  const memberId = me.data?.member.id;
+  const discover = useDiscover(kind);
+  const { like, unlike } = useDiscoverLike();
+
+  const [skips, setSkips] = useState<string[]>([]);
+  useEffect(() => {
+    if (memberId) setSkips(loadSkips(store(), memberId));
+  }, [memberId]);
+  const changeSkips = useCallback(
+    (next: string[]) => {
+      setSkips(next);
+      if (memberId) saveSkips(store(), memberId, next);
+    },
+    [memberId],
+  );
+
+  const picks = discover.data?.picks ?? [];
+  const skippedHere = picks.filter((p) => skips.includes(p.id)).length;
+
+  return (
+    <div className="container py-4 sm:py-12">
+      <p className="label-caps hidden text-muted-foreground sm:block">Discover</p>
+      <h1 className="font-display text-2xl font-semibold tracking-tight sm:mt-2 sm:text-5xl">Find your next one</h1>
+      <p className="mt-1 max-w-xl text-sm text-muted-foreground sm:mt-2 sm:text-base">
+        Swipe right to like, left to skip.<span className="hidden sm:inline"> Likes go to your favorites.</span>
+      </p>
+
+      <nav aria-label="What to discover" className="mt-3 flex flex-wrap gap-1.5 sm:mt-5">
+        <KindChip active={!kind} onClick={() => navigate("/discover")}>
+          <Layers className="h-3.5 w-3.5" aria-hidden /> Everything
+        </KindChip>
+        {PICK_KINDS.map((k) => (
+          <KindChip key={k} active={kind === k} onClick={() => navigate(`/discover?kind=${k}`)}>
+            <KindIcon kind={k} className="h-3.5 w-3.5" strokeWidth={2} />
+            <span className="sr-only sm:not-sr-only">{kindPlural(k)}</span>
+            <span aria-hidden className="sm:hidden">{kindChip(k)}</span>
+          </KindChip>
+        ))}
+      </nav>
+
+      <div className="mt-4 sm:mt-6" aria-busy={discover.isPending || me.isPending}>
+        {discover.isPending || me.isPending ? (
+          <DeckSkeleton />
+        ) : discover.isError ? (
+          <EmptyState title="Discover didn't load">Try again in a moment.</EmptyState>
+        ) : discover.data && !discover.data.available ? (
+          <EmptyState title="Discover is on its way">Likes are being set up. Check back in a few minutes.</EmptyState>
+        ) : (
+          <DiscoverDeck
+            key={kind ?? "all"}
+            picks={picks}
+            skips={skips}
+            onSkipsChange={changeSkips}
+            onLike={like}
+            onUnlike={unlike}
+            empty={
+              <EmptyState title={picks.length ? "You've seen everything" : "Nothing new here yet"}>
+                <p>
+                  {picks.length
+                    ? "That's every new thing for now. Come back when people share more."
+                    : kind
+                      ? `No new ${kindPlural(kind).toLowerCase()} from other members yet.`
+                      : "When other members share something you haven't liked, it shows up here."}
+                </p>
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                  {skippedHere ? (
+                    <Button variant="outline" className="rounded-full" onClick={() => changeSkips(skips.filter((id) => !picks.some((p) => p.id === id)))}>
+                      Show the {skippedHere} I skipped
+                    </Button>
+                  ) : null}
+                  <Button asChild className="rounded-full">
+                    <Link href="/favorites">See your favorites</Link>
+                  </Button>
+                </div>
+              </EmptyState>
+            }
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function KindChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        "inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[0.8rem] font-semibold active:scale-[0.97]",
+        active ? "border-foreground bg-foreground text-background" : "border-border text-foreground/80 hover:border-foreground/40",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function DeckSkeleton() {
+  return (
+    <div className="mx-auto w-full max-w-md" aria-hidden>
+      <div className="overflow-hidden rounded-2xl bg-card shadow-lg">
+        <Skeleton className="aspect-[3/2] max-h-[28dvh] w-full rounded-none sm:aspect-[4/3] sm:max-h-none" />
+        <div className="p-4">
+          <div className="flex gap-1.5">
+            <Skeleton className="h-5 w-20 rounded-full" />
+            <Skeleton className="h-5 w-14 rounded-full" />
+          </div>
+          <Skeleton className="mt-3 h-7 w-3/4" />
+          <Skeleton className="mt-1.5 h-3.5 w-1/3" />
+          <Skeleton className="mt-3 h-3 w-full" />
+          <Skeleton className="mt-1.5 h-3 w-2/3" />
+        </div>
+      </div>
+      <div className="mt-5 flex items-center justify-center gap-5">
+        <Skeleton className="h-16 w-16 rounded-full" />
+        <Skeleton className="h-11 w-11 rounded-full" />
+        <Skeleton className="h-16 w-16 rounded-full" />
+      </div>
+    </div>
+  );
+}

@@ -67,6 +67,8 @@ Nothing outside this folder is created or changed. That includes `directus_users
 
 **Feed settings** (`/feed-settings`, linked from the profile menu, the phone menu, Settings and the feed's Customize chip) is where a member chooses which kinds, and which tags of a kind, their home feed shows.
 
+**Discover mode** (`/discover`, from the feed's **Discover mode** chip, the header and the phone menu) shows other members' published picks one at a time, newest first, optionally for one type (`GET /api/discover?kind=`). Drag or flick right (→, or the heart) to like, left (←, or ✕) to skip, and Undo takes back the last one. Picks the member already likes and their own picks are left out by the server; skips are kept per member in the browser's `localStorage` (up to 1000), so they don't follow the member to another device, and the empty state offers to show skipped ones again.
+
 **Feed paging**: `GET /api/feed?page=N` returns 24 picks per page, newest first, with `hasMore`; the server asks Directus for 25 to know whether another page exists. Filters (kind, category, the member's feed choice, top picks) apply before paging. The client loads further pages with a **Show more** button. Profiles and favorites aren't paged (up to 200 each).
 
 The **My favorites** page (`/favorites`, from `GET /api/me/favorites`) lists the picks a member likes, most recently liked first; a liked pick its owner has turned back into a draft is left out.

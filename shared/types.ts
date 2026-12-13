@@ -73,6 +73,13 @@ export interface PickSocial {
 }
 
 /** The picks a member likes, most recently liked first. */
+/** Discover mode: other members' picks the viewer hasn't liked yet, newest first. */
+export interface DiscoverResponse {
+  /** False while the migration that adds likes is pending: nothing can be liked yet. */
+  available: boolean;
+  picks: Pick[];
+}
+
 export interface FavoritesResponse {
   /** False while the migration that adds likes is pending. */
   available: boolean;

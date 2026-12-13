@@ -9,6 +9,7 @@ import { IMAGE_WIDTHS, MAX_IMAGE_BYTES, sniffImageType } from "../shared/images.
 import { myOneUpdateSchema,
   commentCreateSchema,
   feedQuerySchema,
+  discoverQuerySchema,
   linkPreviewRequestSchema,
   pickCreateSchema,
   pickUpdateSchema,
@@ -196,6 +197,16 @@ export function buildRoutes(deps: RouteDeps): Router {
     wrap(async (req, res) => {
       const member = await requireMember(req);
       res.set("cache-control", "no-store").json(await social.favorites(member));
+    }),
+  );
+
+  router.get(
+    "/discover",
+    isAuthenticated,
+    wrap(async (req, res) => {
+      const member = await requireMember(req);
+      const q = parse(discoverQuerySchema, req.query);
+      res.set("cache-control", "no-store").json(await social.discover(member, q.kind));
     }),
   );
 
