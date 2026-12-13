@@ -13,6 +13,9 @@ export const PICK_KINDS = [
   "place",
   "service",
   "supermarket_product",
+  "clothing",
+  "recipe",
+  "electronics",
 ] as const;
 export type PickKind = (typeof PICK_KINDS)[number];
 
@@ -26,6 +29,9 @@ export const PICK_KIND_LABELS: Record<PickKind, { label: string; plural: string;
   place: { label: "Place", plural: "Places", noun: "place" },
   service: { label: "Service", plural: "Services", noun: "service" },
   supermarket_product: { label: "Supermarket product", plural: "Supermarket products", noun: "product" },
+  clothing: { label: "Clothing", plural: "Clothing", noun: "piece" },
+  recipe: { label: "Recipe", plural: "Recipes", noun: "recipe" },
+  electronics: { label: "Electronics", plural: "Electronics", noun: "gadget" },
 };
 
 /** The prompt each kind asks the member. */
@@ -38,6 +44,9 @@ export const PICK_KIND_PROMPTS: Record<PickKind, string> = {
   place: "The one place worth the trip",
   service: "The one service you'd vouch for",
   supermarket_product: "The one supermarket find you keep buying",
+  clothing: "The one piece you'd buy again in every colour",
+  recipe: "The one recipe you cook again and again",
+  electronics: "The one gadget you couldn't do without",
 };
 
 /** The "By" field, named for each kind: who made, wrote, hosts or sells it. */
@@ -50,6 +59,9 @@ export const PICK_KIND_CREATOR: Record<PickKind, { label: string; placeholder: s
   place: { label: "Located in", placeholder: "City or neighbourhood" },
   service: { label: "Provider", placeholder: "Company or person" },
   supermarket_product: { label: "Brand", placeholder: "Brand or supermarket" },
+  clothing: { label: "Brand", placeholder: "Brand or shop" },
+  recipe: { label: "Recipe by", placeholder: "Cook, chef or website" },
+  electronics: { label: "Brand", placeholder: "Brand or maker" },
 };
 
 export const PICK_STATUSES = ["published", "draft"] as const;

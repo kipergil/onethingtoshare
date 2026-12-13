@@ -26,7 +26,7 @@ describe("serving on the old schema", () => {
     const res = await request(app).get("/api/app-status");
     expect(res.status).toBe(200);
     expect(res.body.status).toBe("degraded");
-    expect(res.body.pendingMigration).toEqual(["otts_comments", "otts_likes", "otts_picks.categories", "otts_picks.images"]);
+    expect(res.body.pendingMigration).toEqual(["otts_comments", "otts_likes", "otts_members.feed_filters", "otts_picks.categories", "otts_picks.images"]);
   });
 
   it("reports healthy on the current schema", async () => {
@@ -52,6 +52,12 @@ describe("serving on the old schema", () => {
     const me = await request(app).get("/api/me").set("x-test-user", "user_ada");
     expect(me.status).toBe(200);
     expect(me.body.member.username).toBe("ada");
+    expect(me.body.member.feed_filters).toEqual([]);
+
+    // A feed narrowed to some tags shows those kinds whole until tags exist.
+    const mine = await request(app).get("/api/feed").query({ show: "book:fiction" });
+    expect(mine.status).toBe(200);
+    expect(mine.body.picks.map((p: { title: string }) => p.title)).toEqual(["London Falling"]);
   });
 
   it("creates a pick exactly once even when the payload carries fields the schema lacks", async () => {

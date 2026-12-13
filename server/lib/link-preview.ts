@@ -93,6 +93,9 @@ const SITE_KINDS: Array<[RegExp, PickKind]> = [
     /(^|\.)(tesco\.com|sainsburys\.co\.uk|asda\.com|waitrose\.com|ocado\.com|groceries\.morrisons\.com|aldi\.[a-z.]+|lidl\.[a-z.]+|migros\.com\.tr|a101\.com\.tr|sokmarket\.com\.tr|carrefoursa\.com|getir\.com|walmart\.com|instacart\.com|wholefoodsmarket\.com|trader?joes\.com|kroger\.com|rewe\.de|edeka\.de|albertheijn\.nl|carrefour\.[a-z.]+)\//,
     "supermarket_product",
   ],
+  [/(^|\.)(allrecipes\.com|bbcgoodfood\.com|cooking\.nytimes\.com|seriouseats\.com|bonappetit\.com|epicurious\.com|food52\.com|delish\.com|jamieoliver\.com|yemek\.com|nefisyemektarifleri\.com|refika\.com)\//, "recipe"],
+  [/(^|\.)(zara\.com|hm\.com|uniqlo\.com|asos\.com|mango\.com|cos\.com|arket\.com|massimodutti\.com|nike\.com|adidas\.[a-z.]+|levi\.com|everlane\.com|lcwaikiki\.com|koton\.com|defacto\.com\.tr|beymen\.com|vakko\.com)\//, "clothing"],
+  [/(^|\.)(apple\.com\/[a-z-]*\/?(iphone|ipad|mac|watch|airpods|apple-tv|homepod)|samsung\.com|bestbuy\.com|currys\.co\.uk|mediamarkt\.[a-z.]+|teknosa\.com|vatanbilgisayar\.com|bhphotovideo\.com|dyson\.[a-z.]+|sony\.[a-z.]+|bose\.[a-z.]+|logitech\.com)/, "electronics"],
 ];
 
 /** The kind a page most likely describes, or null when it isn't clear. Pure; exported for tests. */

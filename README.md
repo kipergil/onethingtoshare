@@ -57,9 +57,9 @@ api/index.ts   Vercel serverless entrypoint (builds the app once per cold start)
 
 Nothing outside this folder is created or changed. That includes `directus_users`: app identities live in `otts_members`, so Directus panel accounts and app users stay separate.
 
-**`otts_members`**: `id`, `external_user_id` (unique, Clerk id), `username` (unique), `display_name`, `avatar_url`, `bio`, `is_admin`, `date_created`, `date_updated`
+**`otts_members`**: `id`, `external_user_id` (unique, Clerk id), `username` (unique), `display_name`, `avatar_url`, `bio`, `is_admin`, `feed_filters` (csv: the kinds the home feed shows, e.g. `movie`, optionally narrowed to tags, e.g. `book:fiction`; empty shows everything), `date_created`, `date_updated`
 
-**`otts_picks`**: `id`, `member` (m2o → otts_members, cascade), `kind` (`movie`, `series`, `book`, `music`, `podcast`, `place`, `service`, `supermarket_product`), `title`, `creator` (labelled per kind: Director, Author, Artist, Brand…), `note`, `link_url`, `image_url` (picture from the linked page), `images` (JSON list of up to 3 uploaded file ids; the first is the cover), `categories` (csv list of up to 5 category values for the kind, shown as tags), `status` (`published`/`draft`), `date_created`, `date_updated`
+**`otts_picks`**: `id`, `member` (m2o → otts_members, cascade), `kind` (`movie`, `series`, `book`, `music`, `podcast`, `place`, `service`, `supermarket_product`, `clothing`, `recipe`, `electronics`), `title`, `creator` (labelled per kind: Director, Author, Artist, Brand…), `note`, `link_url`, `image_url` (picture from the linked page), `images` (JSON list of up to 3 uploaded file ids; the first is the cover), `categories` (csv list of up to 5 category values for the kind, shown as tags), `status` (`published`/`draft`), `date_created`, `date_updated`
 
 **`otts_likes`**: `id`, `pick` (m2o → otts_picks, cascade), `member` (m2o → otts_members, cascade), `key` (`<pick id>:<member id>`, unique, so a member likes a pick at most once), `date_created`
 

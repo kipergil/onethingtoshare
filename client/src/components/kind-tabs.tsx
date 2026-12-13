@@ -4,7 +4,18 @@ import { kindPlural } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { KindIcon } from "./kind-icon";
 
-export function KindTabs({ active }: { active?: PickKind }) {
+/** "Everything" (or "Your feed") plus a tab per kind; `kinds` limits the tabs to a member's choice. */
+export function KindTabs({
+  active,
+  kinds = PICK_KINDS,
+  allLabel = "Everything",
+  trailing,
+}: {
+  active?: PickKind;
+  kinds?: readonly PickKind[];
+  allLabel?: string;
+  trailing?: React.ReactNode;
+}) {
   const item = (href: string, label: React.ReactNode, on: boolean, key: string) => (
     <Link
       key={key}
@@ -20,8 +31,8 @@ export function KindTabs({ active }: { active?: PickKind }) {
   );
   return (
     <nav aria-label="Kinds" className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
-      {item("/", "Everything", !active, "all")}
-      {PICK_KINDS.map((k) =>
+      {item("/", allLabel, !active, "all")}
+      {(active && !kinds.includes(active) ? [...kinds, active] : kinds).map((k) =>
         item(
           `/kind/${k}`,
           <>
@@ -32,6 +43,7 @@ export function KindTabs({ active }: { active?: PickKind }) {
           k,
         ),
       )}
+      {trailing}
     </nav>
   );
 }

@@ -136,6 +136,9 @@ export const COVER_PROVIDERS: Record<PickKind, Array<[string, Provider]>> = {
   place: [["wikipedia", wikipedia]],
   service: [],
   supermarket_product: [["open_food_facts", openFoodFacts]],
+  clothing: [],
+  recipe: [["wikipedia", wikipedia]],
+  electronics: [["wikipedia", wikipedia]],
 };
 
 export function createCoverFinder(

@@ -28,9 +28,9 @@ export const coverLookupRequestSchema = z.object({
 });
 export type CoverLookupRequest = z.infer<typeof coverLookupRequestSchema>;
 
-/** Types with no catalogue worth asking: a service's picture would be a guess. */
+/** Types with no catalogue worth asking: a service's or a garment's picture would be a guess. */
 export function kindHasCatalog(kind: PickKind): boolean {
-  return kind !== "service";
+  return kind !== "service" && kind !== "clothing";
 }
 
 /** "Amélie (2001 film)" → "amelie": no accents, no brackets, no punctuation, single spaces. */
@@ -110,6 +110,8 @@ export const WIKI_KIND_WORDS: Partial<Record<PickKind, RegExp>> = {
   book: /\b(novel|book|memoir|novella|non-fiction|nonfiction|comic|manga|graphic novel|poetry|collection)\b/i,
   music: /\b(album|song|single|ep|band|singer|rapper|musician|composer|duo|group|soundtrack)\b/i,
   podcast: /\bpodcast\b/i,
+  recipe: /\b(dish|food|cuisine|soup|stew|salad|dessert|bread|cake|pastry|pie|sauce|dumpling|kebab|meze|porridge|beverage|drink|cocktail|snack|sweet|confection|casserole|curry|noodle|pasta|rice)\b/i,
+  electronics: /\b(smartphone|phone|laptop|notebook|computer|tablet|headphones|earbuds|earphones|speaker|camera|console|smartwatch|watch|e-reader|television|projector|drone|vacuum|appliance|device|keyboard|mouse|monitor|router|kindle|ipad|iphone|airpods)\b/i,
   place: /\b(restaurant|cafe|café|bar|bakery|park|museum|gallery|hotel|beach|market|bazaar|building|bridge|square|neighbourhood|neighborhood|district|island|lake|mountain|church|mosque|palace|castle|garden|street|town|city|village|landmark|monument|tower|library|theatre|theater|stadium|zoo)\b/i,
 };
 
@@ -121,6 +123,8 @@ export const WIKI_SEARCH_HINT: Partial<Record<PickKind, string>> = {
   music: "",
   podcast: "podcast",
   place: "",
+  recipe: "dish",
+  electronics: "",
 };
 
 /** Accept a Wikipedia article: right title, right kind, and the maker if the description names one. */

@@ -39,6 +39,9 @@
     --kind-place: 150 32% 24%;
     --kind-service: 220 14% 28%;
     --kind-grocery: 88 38% 28%;
+    --kind-clothing: 326 32% 32%;
+    --kind-recipe: 16 58% 34%;
+    --kind-electronics: 196 24% 22%;
     --kind-ink: 40 30% 96%;
 
     /* The one z-index scale */
@@ -85,6 +88,9 @@
     --kind-place: 150 26% 28%;
     --kind-service: 220 12% 32%;
     --kind-grocery: 88 30% 32%;
+    --kind-clothing: 326 26% 36%;
+    --kind-recipe: 16 46% 38%;
+    --kind-electronics: 196 20% 28%;
     --kind-ink: 40 30% 96%;
   }
 

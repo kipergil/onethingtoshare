@@ -39,6 +39,9 @@ const SAMPLE_PICKS: Record<PickKind, { title: string; creator: string; note: str
   place: { title: "[Dummy] The Corner Café", creator: "Sample Town", note: "A placeholder place to show how a place pick looks.", categories: ["cafe", "bakery"] },
   service: { title: "[Dummy] Fix-It Bike Repair", creator: "Sample Repairs Ltd", note: "A placeholder service to show how a service pick looks.", categories: ["home_repair"] },
   supermarket_product: { title: "[Dummy] Toasted Oat Granola", creator: "Sample Brand", note: "A placeholder supermarket product to show how a product pick looks.", categories: ["cereal", "snacks"] },
+  clothing: { title: "[Dummy] Everyday Linen Shirt", creator: "Sample Label", note: "A placeholder clothing pick to show how a garment looks in the feed.", categories: ["shirts", "sustainable"] },
+  recipe: { title: "[Dummy] Weeknight Lentil Soup", creator: "Sample Cook", note: "A placeholder recipe to show how a recipe pick looks.", categories: ["soup", "vegan", "quick"] },
+  electronics: { title: "[Dummy] Pocket Noise-Cancelling Earbuds", creator: "Sample Electronics Co.", note: "A placeholder gadget to show how an electronics pick looks.", categories: ["audio"] },
 };
 
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);

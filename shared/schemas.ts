@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { PICK_KINDS, PICK_STATUSES } from "./enums.js";
 import { MAX_CATEGORIES_PER_PICK } from "./categories.js";
+import { FEED_FILTERS_MAX, parseFeedFilters, toFeedFilters } from "./feed.js";
 import { MAX_IMAGES_PER_PICK } from "./images.js";
 import { USERNAME_MAX, USERNAME_MIN, isValidUsername, normalizeLink } from "./text.js";
 
@@ -86,6 +87,12 @@ export const profileUpdateSchema = z
       .optional(),
     display_name: z.string().trim().min(1).max(80).optional(),
     bio: optionalText(280),
+    /** The home feed's kinds and tags (shared/feed.ts); [] shows everything. Normalised on the way in. */
+    feed_filters: z
+      .array(z.string().trim().max(80))
+      .max(FEED_FILTERS_MAX)
+      .transform((v) => toFeedFilters(parseFeedFilters(v)))
+      .optional(),
   })
   .strict();
 export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;
@@ -95,6 +102,8 @@ export const linkPreviewRequestSchema = z.object({ url: z.string().min(1).max(20
 export const feedQuerySchema = z.object({
   kind: z.enum(PICK_KINDS).optional(),
   category: z.string().trim().min(1).max(40).optional(),
+  /** The member's feed choice as comma-separated entries ("movie,book:fiction"); ignored with `kind`. */
+  show: z.string().trim().max(4000).optional(),
   page: z.coerce.number().int().min(1).max(500).default(1),
 });
 

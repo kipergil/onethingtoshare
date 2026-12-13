@@ -2,7 +2,7 @@ import { useParams } from "wouter";
 import { kindsHeadline } from "@shared/text";
 import { EmptyState } from "@/components/empty-state";
 import { MemberAvatar } from "@/components/member-avatar";
-import { PickCard } from "@/components/pick-card";
+import { PICK_GRID, PickCard } from "@/components/pick-card";
 import { PickListSkeleton, ProfileHeaderSkeleton } from "@/components/skeletons";
 import { ApiError } from "@/lib/api";
 import { nameOf } from "@/lib/format";
@@ -44,11 +44,15 @@ export default function ProfilePage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 className="font-display text-4xl font-semibold leading-none tracking-tight sm:text-6xl">{kindsHeadline(picks.map((p) => p.kind))}</h2>
           </div>
-          <div className="mt-8 space-y-4">
+          <div className="mt-8">
             {picks.length === 0 ? (
               <EmptyState title="Nothing shared yet">When {member ? nameOf(member) : "they"} share something, it shows up here.</EmptyState>
             ) : (
-              picks.map((p, i) => <PickCard key={p.id} pick={p} index={i + 1} showMember={false} size="large" />)
+              <div className={PICK_GRID}>
+                {picks.map((p) => (
+                  <PickCard key={p.id} pick={p} showMember={false} />
+                ))}
+              </div>
             )}
           </div>
           <p className="mt-10 text-center font-display text-lg italic text-muted-foreground">
