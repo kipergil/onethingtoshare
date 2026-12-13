@@ -1,5 +1,5 @@
 import { Show, useAuth } from "@clerk/react";
-import { ArrowRight, SlidersHorizontal, Star } from "lucide-react";
+import { ArrowRight, Layers, SlidersHorizontal, Star } from "lucide-react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
 import { categoryLabel, isCategoryOf } from "@shared/categories";
 import { isPickKind, PICK_KINDS } from "@shared/enums";
@@ -98,7 +98,14 @@ export default function FeedPage() {
             ) : null
           }
         />
-        <div className="mt-3">
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link
+            href={kind ? `/discover?kind=${kind}` : "/discover"}
+            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full bg-foreground px-3 text-[0.8rem] font-semibold text-background hover:bg-foreground/85 active:scale-[0.97]"
+          >
+            <Layers className="h-3.5 w-3.5" aria-hidden />
+            Discover mode
+          </Link>
           <Link
             href={topHref}
             aria-current={top ? "true" : undefined}

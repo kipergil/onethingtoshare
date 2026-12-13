@@ -7,7 +7,8 @@
  * and writes answer 503 instead of failing inside Directus.
  */
 import type { CommentCreateInput } from "../../shared/schemas.js";
-import type { Comment, FavoritesResponse, LikeResponse, PickSocial } from "../../shared/types.js";
+import type { Comment, DiscoverResponse, FavoritesResponse, LikeResponse, PickSocial } from "../../shared/types.js";
+import { isPickKind, type PickKind } from "../../shared/enums.js";
 import { COLLECTIONS, type CommentRow, type MemberRow, type PickRow, type Storage } from "../storage.js";
 import { badRequest, forbidden, notFound, unavailable } from "./errors.js";
 import { canViewPick, isOwner, type Viewer } from "./permissions.js";
@@ -39,6 +40,12 @@ export function toCommentDto(row: CommentRow, viewer: Viewer, pick: Pick<PickRow
     can_delete: canDeleteComment(viewer, row, pick),
   };
 }
+
+/** How many candidates discover mode reads, and how many it hands out at once. */
+export const DISCOVER_SCAN = 300;
+export const DISCOVER_BATCH = 200;
+/** How many of the viewer's likes are checked; older likes than this may reappear. */
+export const DISCOVER_LIKES_CHECKED = 2000;
 
 export function createSocialService(storage: Storage) {
   async function available(): Promise<boolean> {
@@ -84,6 +91,24 @@ export function createSocialService(storage: Storage) {
         const row = byId.get(id);
         return row ? [toPickDto(row)] : [];
       });
+      return { available: true, picks };
+    },
+
+    /**
+     * Discover mode: published picks by other members that the viewer hasn't liked, newest
+     * first. Skips are kept on the device (client/src/lib/discover.ts), not here.
+     */
+    async discover(viewer: MemberRow, kind?: PickKind): Promise<DiscoverResponse> {
+      if (!(await storage.hasCollection(COLLECTIONS.likes))) return { available: false, picks: [] };
+      const [rows, liked] = await Promise.all([
+        storage.listPicks({ kind, notMemberId: viewer.id, status: "published", limit: DISCOVER_SCAN }),
+        storage.listLikedPickIds(viewer.id, DISCOVER_LIKES_CHECKED),
+      ]);
+      const likedIds = new Set(liked);
+      const picks = rows
+        .filter((r) => isPickKind(r.kind) && !likedIds.has(r.id))
+        .slice(0, DISCOVER_BATCH)
+        .map(toPickDto);
       return { available: true, picks };
     },
 

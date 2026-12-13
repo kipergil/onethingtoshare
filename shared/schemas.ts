@@ -109,6 +109,10 @@ export const feedQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(500).default(1),
 });
 
+export const discoverQuerySchema = z.object({
+  kind: z.enum(PICK_KINDS).optional(),
+});
+
 export const MAX_COMMENT_LENGTH = 1000;
 
 export const commentCreateSchema = z

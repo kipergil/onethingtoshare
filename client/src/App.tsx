@@ -11,6 +11,7 @@ import EditPickPage from "@/pages/edit-pick";
 import FeedPage from "@/pages/feed";
 import MyPicksPage from "@/pages/my-picks";
 import FavoritesPage from "@/pages/favorites";
+import DiscoverPage from "@/pages/discover";
 import ShareHelpPage from "@/pages/share-help";
 import HowItWorksPage from "@/pages/how-it-works";
 import FeedSettingsPage from "@/pages/feed-settings";
@@ -62,6 +63,11 @@ function Routes() {
       <Route path="/me">
         <RequireAuth>
           <MyPicksPage />
+        </RequireAuth>
+      </Route>
+      <Route path="/discover">
+        <RequireAuth>
+          <DiscoverPage />
         </RequireAuth>
       </Route>
       <Route path="/favorites">

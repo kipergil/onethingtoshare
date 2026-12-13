@@ -95,6 +95,8 @@ export type PickPatch = Partial<Omit<PickWrite, "member">>;
 
 export interface PickQuery {
   memberId?: string;
+  /** Leave out this member's picks. */
+  notMemberId?: string;
   /** Only these picks. */
   ids?: string[];
   kind?: PickKind;
@@ -244,6 +246,7 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
   function pickFilter(q: PickQuery): Filter | undefined {
     return and(
       q.memberId ? { member: { _eq: q.memberId } } : null,
+      q.notMemberId ? { member: { _neq: q.notMemberId } } : null,
       q.ids ? { id: { _in: q.ids } } : null,
       q.kind ? { kind: { _eq: q.kind } } : null,
       // A csv field is text: _contains is a substring match, which is exact because no category

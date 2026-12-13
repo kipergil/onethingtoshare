@@ -13,6 +13,7 @@ import {
   Sparkles,
   Tags,
   UserRound,
+  Layers,
 } from "lucide-react";
 import { Link } from "wouter";
 import { PICK_KINDS } from "@shared/enums";
@@ -72,6 +73,11 @@ const FEATURES: Array<{ icon: React.ComponentType<{ className?: string }>; title
     icon: SlidersHorizontal,
     title: "Your feed, your way",
     body: "Choose which types — and even which tags — your home feed shows. Your choice follows you to every device.",
+  },
+  {
+    icon: Layers,
+    title: "Discover mode",
+    body: "Swipe through other people's picks one at a time: right to like, left to skip. Skipped things don't come back, and undo is one tap away.",
   },
   {
     icon: Heart,

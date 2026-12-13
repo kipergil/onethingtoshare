@@ -1,5 +1,5 @@
 import { Show, UserButton, useClerk } from "@clerk/react";
-import { CircleHelp, Heart, Home, LayoutGrid, LogOut, Menu, Plus, SlidersHorizontal, Smartphone, UserRound, X } from "lucide-react";
+import { CircleHelp, Heart, Home, Layers, LayoutGrid, LogOut, Menu, Plus, SlidersHorizontal, Smartphone, UserRound, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -101,6 +101,9 @@ function MobileMenu() {
           <MenuLink href="/" icon={Home}>
             Feed
           </MenuLink>
+          <MenuLink href="/discover" icon={Layers}>
+            Discover
+          </MenuLink>
           <MenuLink href="/me" icon={LayoutGrid}>
             My picks
           </MenuLink>
@@ -150,6 +153,7 @@ export function SiteHeader() {
           <NavLink href="/">Feed</NavLink>
           <NavLink href="/how-it-works">How it works</NavLink>
           <Show when="signed-in">
+            <NavLink href="/discover">Discover</NavLink>
             <NavLink href="/me">My picks</NavLink>
             <NavLink href="/favorites">Favorites</NavLink>
             <Button asChild size="sm" className="ml-2 rounded-full">

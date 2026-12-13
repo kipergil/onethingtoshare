@@ -3,7 +3,8 @@ import type { ShareDraft, ShareDraftRequest } from "@shared/share";
 import { keepPreviousData, useMutation, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import type { PickKind } from "@shared/enums";
 import type { CommentCreateInput, PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "@shared/schemas";
-import type { Comment, FavoritesResponse, FeedResponse, LikeResponse, LinkPreview, Me, MeResponse, Pick, PickSocial, ProfileResponse, UploadedImage } from "@shared/types";
+import type { Comment, DiscoverResponse, FavoritesResponse, FeedResponse, LikeResponse, LinkPreview, Me, MeResponse, Pick, PickSocial, ProfileResponse, UploadedImage } from "@shared/types";
+import { useMemo } from "react";
 import { useApi } from "./api";
 
 export const keys = {
@@ -15,7 +16,42 @@ export const keys = {
   pick: (id: string) => ["pick", id] as const,
   social: (id: string) => ["social", id] as const,
   favorites: ["me", "favorites"] as const,
+  discover: (kind?: PickKind) => ["me", "discover", kind ?? "all"] as const,
 };
+
+/**
+ * Discover mode's candidates. Read once per visit: refetching mid-swipe would reshuffle the
+ * deck under the member's thumb.
+ */
+export function useDiscover(kind?: PickKind) {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.discover(kind),
+    queryFn: () => api.get<DiscoverResponse>(kind ? `/discover?kind=${kind}` : "/discover"),
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+}
+
+/** Like / unlike from discover mode: the favorites page and the pick's own counts are re-read later. */
+export function useDiscoverLike() {
+  const api = useApi();
+  const qc = useQueryClient();
+  const settle = (id: string) => {
+    void qc.invalidateQueries({ queryKey: keys.favorites });
+    void qc.invalidateQueries({ queryKey: keys.social(id) });
+  };
+  return useMemo(
+    () => ({
+      like: (id: string) => api.put<LikeResponse>(`/picks/${id}/like`).then((r) => (settle(id), r)),
+      unlike: (id: string) => api.delWith<LikeResponse>(`/picks/${id}/like`).then((r) => (settle(id), r)),
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [api, qc],
+  );
+}
 
 /** `show` is the member's feed choice (shared/feed.ts), applied when no kind is chosen. */
 export function useFeed(kind?: PickKind, category?: string, show?: string, enabled = true, top = false) {
