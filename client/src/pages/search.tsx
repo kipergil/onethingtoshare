@@ -2,7 +2,7 @@ import { Image as ImageIcon, Link2, Search as SearchIcon, Star, X } from "lucide
 import { useEffect, useId, useMemo, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { PICK_CATEGORIES, categoryLabel } from "@shared/categories";
-import { PICK_KINDS, type PickKind } from "@shared/enums";
+import { FILTER_KIND_ORDER, type PickKind } from "@shared/enums";
 import { EmptyState } from "@/components/empty-state";
 import { KindIcon } from "@/components/kind-icon";
 import { LoadMore } from "@/components/load-more";
@@ -155,7 +155,7 @@ export default function SearchPage() {
       <div className="mt-6 space-y-5">
         <Step n={1} title="What are you looking for?" hint="Pick one or more types — or none for everything.">
           <div className="flex flex-wrap gap-1.5">
-            {PICK_KINDS.map((k) => (
+            {FILTER_KIND_ORDER.map((k) => (
               <Chip key={k} on={state.types[k] !== undefined} onClick={() => set({ ...state, types: toggleKind(state.types, k) })}>
                 <KindIcon kind={k} className="h-4 w-4" aria-hidden />
                 <span className="sm:hidden">{kindChip(k)}</span>

@@ -1,7 +1,7 @@
 import { Layers } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
-import { isPickKind, PICK_KINDS, type PickKind } from "@shared/enums";
+import { FILTER_KIND_ORDER, isPickKind, type PickKind } from "@shared/enums";
 import { DiscoverDeck } from "@/components/discover-deck";
 import { EmptyState } from "@/components/empty-state";
 import { KindIcon } from "@/components/kind-icon";
@@ -53,7 +53,7 @@ export default function DiscoverPage() {
         <KindChip active={!kind} onClick={() => navigate("/discover")}>
           <Layers className="h-3.5 w-3.5" aria-hidden /> Everything
         </KindChip>
-        {PICK_KINDS.map((k) => (
+        {FILTER_KIND_ORDER.map((k) => (
           <KindChip key={k} active={kind === k} onClick={() => navigate(`/discover?kind=${k}`)}>
             <KindIcon kind={k} className="h-3.5 w-3.5" strokeWidth={2} />
             <span className="sr-only sm:not-sr-only">{kindPlural(k)}</span>
