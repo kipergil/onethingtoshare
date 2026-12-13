@@ -85,15 +85,22 @@ export function PickCard({
 }) {
   const photos = pick.images?.length ?? 0;
   const by = PICK_KIND_CREATOR[pick.kind];
+  const cover = coverOf(pick, 640);
+  // No picture (or one that won't load): no cover area at all — the card starts with its text.
+  const [broken, setBroken] = useState(false);
+  const showCover = Boolean(cover) && !broken;
+  const badge =
+    pick.status === "draft" ? (
+      <span className={cn("label-caps rounded-full bg-background/90 px-2 py-0.5 text-accent", showCover ? "absolute left-2 top-2" : "border border-border")}>Draft</span>
+    ) : (
+      <MyOneBadge pick={pick} className={showCover ? "absolute left-2 top-2 max-w-[calc(100%-4.5rem)]" : "max-w-full"} />
+    );
   return (
     <article className="group relative flex min-w-0 flex-col overflow-hidden rounded-xl bg-card text-card-foreground shadow-sm transition-shadow hover:shadow-md">
-      <div className="relative">
-        <PickCover kind={pick.kind} title={pick.title} creator={pick.creator} imageUrl={coverOf(pick, 640)} className="aspect-[3/2] w-full" plain />
-        {pick.status === "draft" ? (
-          <span className="label-caps absolute left-2 top-2 rounded-full bg-background/90 px-2 py-0.5 text-accent">Draft</span>
-        ) : (
-          <MyOneBadge pick={pick} className="absolute left-2 top-2 max-w-[calc(100%-4.5rem)]" />
-        )}
+      {showCover ? (
+      <div className="relative" data-testid="card-cover">
+        <PickCover kind={pick.kind} title={pick.title} creator={pick.creator} imageUrl={cover} onError={() => setBroken(true)} className="aspect-[3/2] w-full" plain />
+        {badge}
         {photos > 1 ? (
           <span
             className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium tabular-nums"
@@ -105,7 +112,10 @@ export function PickCard({
         ) : null}
       </div>
 
+      ) : null}
+
       <div className="flex flex-1 flex-col p-4">
+        {showCover ? null : <div className="mb-2 flex empty:hidden">{badge}</div>}
         <div className="flex flex-wrap items-center gap-1.5">
           <span
             className={cn(

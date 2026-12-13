@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Pick } from "@shared/types";
@@ -51,6 +51,25 @@ describe("PickCard", () => {
     const { container } = render(<PickCard pick={base} index={1} />);
     const shown = container.querySelector("img:not([aria-hidden])");
     expect(shown).toHaveClass("object-contain");
+  });
+  it("has no cover area at all when there is no picture", () => {
+    render(<PickCard pick={{ ...base, image_url: null, images: [] }} />);
+    expect(screen.queryByTestId("card-cover")).toBeNull();
+    expect(screen.getByText("Past Lives")).toBeInTheDocument();
+  });
+  it("uses an uploaded photo as the cover even without a link picture", () => {
+    render(<PickCard pick={{ ...base, image_url: null, images: [ID] }} />);
+    expect(screen.getByTestId("card-cover")).toBeInTheDocument();
+  });
+  it("drops the cover area when the picture fails to load", () => {
+    const { container } = render(<PickCard pick={base} />);
+    expect(screen.getByTestId("card-cover")).toBeInTheDocument();
+    fireEvent.error(container.querySelector("img:not([aria-hidden])")!);
+    expect(screen.queryByTestId("card-cover")).toBeNull();
+  });
+  it("moves the Draft label into the card body when there is no cover", () => {
+    render(<PickCard pick={{ ...base, image_url: null, status: "draft" }} />);
+    expect(screen.getByText("Draft")).not.toHaveClass("absolute");
   });
 });
 

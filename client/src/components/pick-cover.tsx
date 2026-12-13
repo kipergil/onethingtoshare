@@ -30,6 +30,7 @@ export function PickCover({
   className,
   alt,
   plain = false,
+  onError,
 }: {
   kind: PickKind;
   title: string;
@@ -40,6 +41,8 @@ export function PickCover({
   alt?: string;
   /** Without a picture, show only the kind's colour and icon — for cards, which print the title below. */
   plain?: boolean;
+  /** Told when the picture fails to load, so a card can drop its cover area instead. */
+  onError?: () => void;
 }) {
   const [failed, setFailed] = useState(false);
   if (imageUrl && !failed) {
@@ -60,7 +63,10 @@ export function PickCover({
           alt={alt ?? ""}
           loading="lazy"
           referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
+          onError={() => {
+            setFailed(true);
+            onError?.();
+          }}
           className="relative h-full w-full object-contain"
         />
       </div>
