@@ -178,6 +178,6 @@ describe("favorites", () => {
     const old = await boot(oldSchema());
     const res = await request(old.app).get("/api/me/favorites").set(as("user_bob"));
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ available: false, picks: [] });
+    expect(res.body).toMatchObject({ available: false, picks: [] });
   });
 });

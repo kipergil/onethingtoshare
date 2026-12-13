@@ -25,14 +25,14 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("FavoritesPage", () => {
   it("lists the liked items, each opening its own page", async () => {
-    const fetchMock = renderWith({ available: true, picks: [pick] });
+    const fetchMock = renderWith({ available: true, picks: [pick], page: 1, hasMore: false, total: 1 });
     expect(await screen.findByRole("link", { name: "London Falling" })).toHaveAttribute("href", "/p/p1");
     expect(screen.getByText("1 item")).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledWith("/api/me/favorites", expect.anything());
+    expect(fetchMock).toHaveBeenCalledWith("/api/me/favorites?page=1", expect.anything());
   });
 
   it("points somewhere useful when there's nothing yet", async () => {
-    renderWith({ available: true, picks: [] });
+    renderWith({ available: true, picks: [], page: 1, hasMore: false, total: 0 });
     expect(await screen.findByText("No favorites yet")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Browse the feed" })).toHaveAttribute("href", "/");
   });

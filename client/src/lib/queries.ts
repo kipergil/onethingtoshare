@@ -3,7 +3,7 @@ import type { ShareDraft, ShareDraftRequest } from "@shared/share";
 import { keepPreviousData, useMutation, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import type { PickKind } from "@shared/enums";
 import type { CommentCreateInput, PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "@shared/schemas";
-import type { Comment, DiscoverResponse, FavoritesResponse, FeedResponse, LikeResponse, LinkPreview, Me, MeResponse, Pick, PickSocial, ProfileResponse, UploadedImage } from "@shared/types";
+import type { Comment, DiscoverResponse, FavoritesResponse, FeedResponse, LikeResponse, LinkPreview, Me, MeResponse, MyPicksResponse, Pick, PickSocial, ProfileResponse, UploadedImage } from "@shared/types";
 import { useMemo } from "react";
 import { useApi } from "./api";
 
@@ -108,7 +108,13 @@ export function useMe(enabled = true) {
 
 export function useMyPicks(enabled = true) {
   const api = useApi();
-  return useQuery({ queryKey: keys.myPicks, queryFn: () => api.get<Pick[]>("/me/picks"), enabled });
+  return useInfiniteQuery({
+    queryKey: keys.myPicks,
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => api.get<MyPicksResponse>(`/me/picks?page=${pageParam}`),
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+    enabled,
+  });
 }
 
 export function usePick(id: string | undefined) {
@@ -196,7 +202,12 @@ export function useUploadImage() {
 
 export function useFavorites() {
   const api = useApi();
-  return useQuery({ queryKey: keys.favorites, queryFn: () => api.get<FavoritesResponse>("/me/favorites") });
+  return useInfiniteQuery({
+    queryKey: keys.favorites,
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => api.get<FavoritesResponse>(`/me/favorites?page=${pageParam}`),
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+  });
 }
 
 /** Likes and comments on a pick. Re-read when who's signed in changes (liked / can_delete depend on it). */

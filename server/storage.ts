@@ -139,6 +139,8 @@ export interface Storage {
   listPicks(q: PickQuery): Promise<PickRow[]>;
   /** How many picks match (only member / status / kind filters, which every schema version has). */
   countPicks(q: Pick<PickQuery, "memberId" | "status" | "kind">): Promise<number>;
+  /** How many picks of each kind match (kinds with none are absent). */
+  countPicksByKind(q: Pick<PickQuery, "memberId" | "status">): Promise<Record<string, number>>;
   getPick(id: string): Promise<PickRow | null>;
   createPick(data: PickWrite): Promise<PickRow>;
   updatePick(id: string, patch: PickPatch): Promise<PickRow>;
@@ -380,6 +382,13 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     async countPicks(q) {
       const rows = await req<Array<{ count: string | number }>>(aggregate(P as never, { aggregate: { count: "*" }, query: { filter: pickFilter({ ...q, limit: 1 }) } } as never));
       return Number(rows[0]?.count ?? 0);
+    },
+
+    async countPicksByKind(q) {
+      const rows = await req<Array<{ kind: string; count: string | number }>>(
+        aggregate(P as never, { aggregate: { count: "*" }, groupBy: ["kind"], query: { filter: pickFilter({ ...q, limit: 1 }) } } as never),
+      );
+      return Object.fromEntries(rows.map((r) => [r.kind, Number(r.count)]));
     },
 
     async getPick(id) {

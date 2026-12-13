@@ -223,7 +223,15 @@ export async function startFakeDirectus(schema: FakeSchema, opts: { token?: stri
       }
       let rows = col.rows.filter((r) => matches(r, filter));
       // aggregate={"count":"*"} (the SDK) or aggregate[count]=* (REST): one row with the count as a string.
-      if (url.searchParams.get("aggregate[count]") || JSON.parse(url.searchParams.get("aggregate") ?? "{}").count) return { status: 200, body: { data: [{ count: String(rows.length) }] } };
+      if (url.searchParams.get("aggregate[count]") || JSON.parse(url.searchParams.get("aggregate") ?? "{}").count) {
+        const by = url.searchParams.get("groupBy");
+        if (!by) return { status: 200, body: { data: [{ count: String(rows.length) }] } };
+        const bad = unknownField(collection, [by]);
+        if (bad) return forbidden(bad, collection);
+        const groups = new Map<unknown, number>();
+        for (const r of rows) groups.set(r[by], (groups.get(r[by]) ?? 0) + 1);
+        return { status: 200, body: { data: [...groups].map(([k, n]) => ({ [by]: k, count: String(n) })) } };
+      }
       const sort = url.searchParams.get("sort");
       if (sort) {
         const desc = sort.startsWith("-");

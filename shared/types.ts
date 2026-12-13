@@ -90,7 +90,22 @@ export interface DiscoverResponse {
 export interface FavoritesResponse {
   /** False while the migration that adds likes is pending. */
   available: boolean;
+  /** One page, most recently liked first. */
   picks: Pick[];
+  page: number;
+  hasMore: boolean;
+  /** How many liked items there are in all (that the viewer can still see may be fewer). */
+  total: number;
+}
+
+export interface MyPicksResponse {
+  /** One page of everything the member shared, drafts included, newest first. */
+  picks: Pick[];
+  page: number;
+  hasMore: boolean;
+  total: number;
+  /** How many of each kind they've shared (page 1 only; later pages send {}). */
+  counts: Partial<Record<PickKind, number>>;
 }
 
 export interface LikeResponse {

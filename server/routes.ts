@@ -185,7 +185,8 @@ export function buildRoutes(deps: RouteDeps): Router {
     isAuthenticated,
     wrap(async (req, res) => {
       const member = await requireMember(req);
-      res.json(await picks.byMember(member, member));
+      const { page } = parse(profileQuerySchema, req.query);
+      res.set("cache-control", "no-store").json(await picks.mine(member, page));
     }),
   );
 
@@ -198,7 +199,8 @@ export function buildRoutes(deps: RouteDeps): Router {
     isAuthenticated,
     wrap(async (req, res) => {
       const member = await requireMember(req);
-      res.set("cache-control", "no-store").json(await social.favorites(member));
+      const { page } = parse(profileQuerySchema, req.query);
+      res.set("cache-control", "no-store").json(await social.favorites(member, page));
     }),
   );
 

@@ -4,7 +4,7 @@ import { parseFeedFilters, toFeedFilters } from "../../shared/feed.js";
 import { isMyOneSlot, keepMyOne, planMyOne, type MyOneHolder } from "../../shared/my-one.js";
 import { MAX_IMAGES_PER_PICK } from "../../shared/images.js";
 import type { PickCreateInput, PickUpdateInput } from "../../shared/schemas.js";
-import type { Pick as PickDto } from "../../shared/types.js";
+import type { MyPicksResponse, Pick as PickDto } from "../../shared/types.js";
 import type { MemberRow, PickRow, Storage } from "../storage.js";
 import { AppError, badRequest, forbidden, notFound } from "./errors.js";
 import { shapePickCreate, shapePickUpdate } from "./payload.js";
@@ -133,10 +133,20 @@ export function createPickService(storage: Storage) {
       };
     },
 
-    async byMember(member: MemberRow, viewer: Viewer) {
-      const own = viewer?.id === member.id;
-      const rows = await storage.listPicks({ memberId: member.id, status: own ? undefined : "published", limit: 200 });
-      return rows.filter(hasKnownKind).map(toPickDto);
+    /** "My picks": one page of everything the member shared (drafts included); on page 1, how many of each kind. */
+    async mine(member: MemberRow, page: number): Promise<MyPicksResponse> {
+      const [rows, total, counts] = await Promise.all([
+        storage.listPicks({ memberId: member.id, limit: FEED_PAGE_SIZE + 1, offset: (page - 1) * FEED_PAGE_SIZE }),
+        storage.countPicks({ memberId: member.id }),
+        page === 1 ? storage.countPicksByKind({ memberId: member.id }) : Promise.resolve({}),
+      ]);
+      return {
+        picks: rows.slice(0, FEED_PAGE_SIZE).filter(hasKnownKind).map(toPickDto),
+        page,
+        hasMore: rows.length > FEED_PAGE_SIZE,
+        total,
+        counts: Object.fromEntries(Object.entries(counts).filter(([k]) => isPickKind(k))),
+      };
     },
 
     async get(viewer: Viewer, id: string) {
