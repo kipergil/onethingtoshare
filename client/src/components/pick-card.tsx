@@ -8,7 +8,6 @@ import { kindLabel, nameOf, shortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CategoryTags } from "./category-tags";
 import { KindIcon } from "./kind-icon";
-import { MemberAvatar } from "./member-avatar";
 import { MyOneBadge } from "./my-one";
 import { KIND_BG, PickCover } from "./pick-cover";
 
@@ -143,17 +142,14 @@ export function PickCard({
         {pick.note ? <ExpandableText text={pick.note} className="mt-2" /> : null}
 
         <div className="min-h-3 flex-1" />
-        <div className="flex items-end justify-between gap-3 border-t border-border/70 pt-3">
+        <div className="flex items-center justify-between gap-3 border-t border-border/60 pt-2.5">
           {showMember ? (
             <Link
               href={`/u/${pick.member.username}`}
-              className="relative z-raised inline-flex min-w-0 items-center gap-2 rounded-md hover:text-accent"
+              title={nameOf(pick.member)}
+              className="relative z-raised min-w-0 truncate rounded-sm text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline active:opacity-70"
             >
-              <MemberAvatar member={pick.member} className="h-8 w-8 shrink-0 text-xs" />
-              <span className="min-w-0 leading-tight">
-                <span className="block break-words text-sm font-semibold">{nameOf(pick.member)}</span>
-                <span className="block break-all text-xs text-muted-foreground">@{pick.member.username}</span>
-              </span>
+              @{pick.member.username}
             </Link>
           ) : (
             <span />

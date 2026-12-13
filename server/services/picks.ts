@@ -106,6 +106,23 @@ export function createPickService(storage: Storage) {
       return { picks: rows.slice(0, FEED_PAGE_SIZE).filter(hasKnownKind).map(toPickDto), page, hasMore: rows.length > FEED_PAGE_SIZE };
     },
 
+    /** A member's page: one page of their picks, how many in all, and (on page 1) their ones. */
+    async profile(member: MemberRow, viewer: Viewer, page: number) {
+      const status = viewer?.id === member.id ? undefined : ("published" as const);
+      const [rows, total, ones] = await Promise.all([
+        storage.listPicks({ memberId: member.id, status, limit: FEED_PAGE_SIZE + 1, offset: (page - 1) * FEED_PAGE_SIZE }),
+        storage.countPicks({ memberId: member.id, status }),
+        page === 1 ? storage.listPicks({ memberId: member.id, status, myOneOnly: true, limit: 100 }) : Promise.resolve([]),
+      ]);
+      return {
+        picks: rows.slice(0, FEED_PAGE_SIZE).filter(hasKnownKind).map(toPickDto),
+        page,
+        hasMore: rows.length > FEED_PAGE_SIZE,
+        total,
+        ones: ones.filter(hasKnownKind).map(toPickDto),
+      };
+    },
+
     async byMember(member: MemberRow, viewer: Viewer) {
       const own = viewer?.id === member.id;
       const rows = await storage.listPicks({ memberId: member.id, status: own ? undefined : "published", limit: 200 });

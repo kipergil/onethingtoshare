@@ -75,7 +75,12 @@ export function useFeed(kind?: PickKind, category?: string, show?: string, enabl
 
 export function useProfile(username: string) {
   const api = useApi();
-  return useQuery({ queryKey: keys.profile(username), queryFn: () => api.get<ProfileResponse>(`/members/${encodeURIComponent(username)}`) });
+  return useInfiniteQuery({
+    queryKey: keys.profile(username),
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => api.get<ProfileResponse>(`/members/${encodeURIComponent(username)}?page=${pageParam}`),
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+  });
 }
 
 export function useMe(enabled = true) {

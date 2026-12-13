@@ -45,7 +45,7 @@ describe("PickCard", () => {
   it("opens the pick's own page, and keeps the member link separate", () => {
     render(<PickCard pick={base} index={1} />);
     expect(screen.getByRole("link", { name: "Past Lives" })).toHaveAttribute("href", "/p/p1");
-    expect(screen.getByRole("link", { name: /Freda/ })).toHaveAttribute("href", "/u/freda");
+    expect(screen.getByRole("link", { name: "@freda" })).toHaveAttribute("href", "/u/freda");
   });
   it("shows the whole cover image rather than a crop", () => {
     const { container } = render(<PickCard pick={base} index={1} />);
@@ -67,6 +67,12 @@ describe("PickCard", () => {
     fireEvent.error(container.querySelector("img:not([aria-hidden])")!);
     expect(screen.queryByTestId("card-cover")).toBeNull();
   });
+  it("shows only the @username, linking to their profile — not their name or picture", () => {
+    render(<PickCard pick={base} />);
+    const link = screen.getByRole("link", { name: "@freda" });
+    expect(link).toHaveAttribute("href", "/u/freda");
+    expect(screen.queryByText("Freda")).toBeNull();
+  });
   it("moves the Draft label into the card body when there is no cover", () => {
     render(<PickCard pick={{ ...base, image_url: null, status: "draft" }} />);
     expect(screen.getByText("Draft")).not.toHaveClass("absolute");
@@ -76,7 +82,7 @@ describe("PickCard", () => {
 describe("PickCard — what it shows", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it("shows the kind and tags under the cover, the full name and @username, the maker's label and the date", () => {
+  it("shows the kind and tags under the cover, the full @username, the maker's label and the date", () => {
     const long = { ...base, member: { ...base.member, username: "freda-with-a-really-long-username", display_name: "Freda Kahlo-Rivera" }, categories: ["drama"] };
     const { container } = render(<PickCard pick={long} />);
     const card = container.querySelector("article")!;
@@ -87,7 +93,7 @@ describe("PickCard — what it shows", () => {
     expect(cover).toBeLessThan(kind);
     expect(kind).toBeLessThan(title);
     expect(within(card).getByText("Drama")).toBeInTheDocument();
-    expect(within(card).getByText("Freda Kahlo-Rivera")).toBeInTheDocument();
+    expect(within(card).queryByText("Freda Kahlo-Rivera")).toBeNull();
     expect(within(card).getByText("@freda-with-a-really-long-username")).toBeInTheDocument();
     expect(within(card).getByText(/Director:/)).toBeInTheDocument();
     expect(within(card).getByText("1 Dec 2026")).toBeInTheDocument();

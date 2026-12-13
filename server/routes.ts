@@ -9,6 +9,7 @@ import { IMAGE_WIDTHS, MAX_IMAGE_BYTES, sniffImageType } from "../shared/images.
 import { myOneUpdateSchema,
   commentCreateSchema,
   feedQuerySchema,
+  profileQuerySchema,
   discoverQuerySchema,
   linkPreviewRequestSchema,
   pickCreateSchema,
@@ -137,7 +138,8 @@ export function buildRoutes(deps: RouteDeps): Router {
       const member = await storage.findMemberByUsername(String(req.params.username).toLowerCase());
       if (!member) throw notFound("No one by that name");
       const viewer = await getCurrentUser(req);
-      res.json({ member: toPublicMember(member), picks: await picks.byMember(member, viewer) });
+      const { page } = parse(profileQuerySchema, req.query);
+      res.json({ member: toPublicMember(member), ...(await picks.profile(member, viewer, page)) });
     }),
   );
 

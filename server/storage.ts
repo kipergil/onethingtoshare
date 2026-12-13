@@ -3,7 +3,7 @@
  * Every call goes through SchemaGuard so a deploy that outruns a schema
  * migration degrades instead of failing.
  */
-import { createItem, deleteFile, deleteItem, readFile, readFolders, readItem, readItems, updateItem, uploadFiles } from "@directus/sdk";
+import { aggregate, createItem, deleteFile, deleteItem, readFile, readFolders, readItem, readItems, updateItem, uploadFiles } from "@directus/sdk";
 import type { PickKind, PickStatus } from "../shared/enums.js";
 import type { AllowedImageType } from "../shared/images.js";
 import { createDirectusClient, createFieldProbe, isDirectusResponseError, type DirectusClient } from "./lib/directus.js";
@@ -131,6 +131,8 @@ export interface Storage {
   updateMember(id: string, patch: MemberPatch): Promise<MemberRow>;
   deleteMember(id: string): Promise<void>;
   listPicks(q: PickQuery): Promise<PickRow[]>;
+  /** How many picks match (only member / status / kind filters, which every schema version has). */
+  countPicks(q: Pick<PickQuery, "memberId" | "status" | "kind">): Promise<number>;
   getPick(id: string): Promise<PickRow | null>;
   createPick(data: PickWrite): Promise<PickRow>;
   updatePick(id: string, patch: PickPatch): Promise<PickRow>;
@@ -353,6 +355,11 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
           } as never),
         ),
       );
+    },
+
+    async countPicks(q) {
+      const rows = await req<Array<{ count: string | number }>>(aggregate(P as never, { aggregate: { count: "*" }, query: { filter: pickFilter({ ...q, limit: 1 }) } } as never));
+      return Number(rows[0]?.count ?? 0);
     },
 
     async getPick(id) {

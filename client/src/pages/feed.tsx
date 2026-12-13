@@ -7,6 +7,7 @@ import { feedShowParam, isCustomFeed, parseFeedFilters, shownKinds } from "@shar
 import { CategoryFilter } from "@/components/category-tags";
 import { EmptyState } from "@/components/empty-state";
 import { KindTabs } from "@/components/kind-tabs";
+import { LoadMore } from "@/components/load-more";
 import { PICK_GRID, PickCard } from "@/components/pick-card";
 import { PickListSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
@@ -166,13 +167,7 @@ export default function FeedPage() {
                 <PickCard key={p.id} pick={p} index={i + 1} />
               ))}
             </div>
-            {feed.hasNextPage ? (
-              <div className="mt-8 flex justify-center">
-                <Button variant="outline" className="rounded-full" onClick={() => feed.fetchNextPage()} disabled={feed.isFetchingNextPage}>
-                  {feed.isFetchingNextPage ? "Loading…" : "Show more"}
-                </Button>
-              </div>
-            ) : null}
+            <LoadMore hasMore={Boolean(feed.hasNextPage)} loading={feed.isFetchingNextPage} onMore={() => feed.fetchNextPage()} />
           </>
         )}
       </section>

@@ -49,7 +49,14 @@ export interface FeedResponse {
 
 export interface ProfileResponse {
   member: PublicMember;
+  /** One page of everything they've shared, newest first (their ones included). */
   picks: Pick[];
+  page: number;
+  hasMore: boolean;
+  /** How many they've shared in all. */
+  total: number;
+  /** Their ones (page 1 only; later pages send []). */
+  ones: Pick[];
 }
 
 export interface Comment {

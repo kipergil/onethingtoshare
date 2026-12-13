@@ -99,6 +99,10 @@ export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;
 
 export const linkPreviewRequestSchema = z.object({ url: z.string().min(1).max(2000) });
 
+export const profileQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(500).default(1),
+});
+
 export const feedQuerySchema = z.object({
   kind: z.enum(PICK_KINDS).optional(),
   category: z.string().trim().min(1).max(40).optional(),

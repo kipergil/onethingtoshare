@@ -221,6 +221,8 @@ export async function startFakeDirectus(schema: FakeSchema, opts: { token?: stri
         return { status: 200, body: { data: project(collection, row, fields) } };
       }
       let rows = col.rows.filter((r) => matches(r, filter));
+      // aggregate={"count":"*"} (the SDK) or aggregate[count]=* (REST): one row with the count as a string.
+      if (url.searchParams.get("aggregate[count]") || JSON.parse(url.searchParams.get("aggregate") ?? "{}").count) return { status: 200, body: { data: [{ count: String(rows.length) }] } };
       const sort = url.searchParams.get("sort");
       if (sort) {
         const desc = sort.startsWith("-");
