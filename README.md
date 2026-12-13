@@ -187,3 +187,9 @@ The service policy is named **"One Thing to Share Service"**, never a bare "Serv
 - no server secret name or value (including the live `DIRECTUS_SERVICE_TOKEN` when it is set) appears in the built client.
 
 The suite tests rules rather than plumbing: permission resolution, image rules (content sniffing, 3 per item, only your own uploads, clean-up), the schema guard, payload shaping, link-preview parsing and kind guessing, SSRF, persona access, and webhooks. `server/old-schema.test.ts` stands up a fake Directus over real HTTP holding the **old** schema and checks that the app still serves, creates exactly one row, and reports `degraded`. Each risky rule was also deleted on its own to confirm that a test fails without it.
+
+## Bulk imports
+
+`npm run directus:import:picks -- --file <import.json> [--dry-run]` creates one member (found by an `import:` id, so no sign-in can claim it) and its picks from a JSON file. Every item is checked with the API's own `pickCreateSchema` before anything is written, picks are matched by (member, kind, title) so a second run creates nothing, and a create is never retried. See `directus/src/seeds/import-picks.ts` for the file shape.
+
+`docs/imports/uk-oburlar/review.html` is the review list for the WhatsApp group import posted under **@uk-oburlar**: recommendations extracted by Claude, with no member names or phone numbers.
