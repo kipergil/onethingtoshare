@@ -28,7 +28,7 @@ describe("pickShareLink / messageWords", () => {
 describe("cleanReading", () => {
   it("drops replies with an unknown kind or no title, keeps a null kind, and trims long fields", () => {
     expect(cleanReading({ kind: "car", title: "x" })).toBeNull();
-    expect(cleanReading({ kind: null, title: "x", categories: ["drama"] })).toEqual({ kind: null, title: "x", creator: null, note: null, categories: [] });
+    expect(cleanReading({ kind: null, title: "x", categories: ["drama"] })).toEqual({ kind: null, title: "x", creator: null, note: null, categories: [], image_is_item: false });
     expect(cleanReading({ kind: "book", title: "  " })).toBeNull();
     expect(cleanReading(null)).toBeNull();
     const r = cleanReading({ kind: "book", title: "T", creator: "", note: "n".repeat(700) });
@@ -63,7 +63,7 @@ describe("buildShareDraft", () => {
     const d = buildShareDraft({
       link: null,
       preview: null,
-      reading: { kind: "place", title: "Café", creator: null, note: null, categories: ["cafe"] },
+      reading: { kind: "place", title: "Café", creator: null, note: null, categories: ["cafe"], image_is_item: false },
       words: "lol",
     });
     expect(d).toMatchObject({ kind: "place", title: "Café", note: null, categories: ["cafe"], sources: ["ai"] });
@@ -72,10 +72,26 @@ describe("buildShareDraft", () => {
     const d = buildShareDraft({
       link: "https://x.example",
       preview: { ...preview, kind: "book" },
-      reading: { kind: null, title: "Thing", creator: null, note: null, categories: [] },
+      reading: { kind: null, title: "Thing", creator: null, note: null, categories: [], image_is_item: false },
       words: "",
     });
     expect(d).toMatchObject({ kind: "book", title: "Thing", categories: [] });
+  });
+});
+
+describe("kind hints and shared images", () => {
+  const reading = (over: object = {}) => ({ kind: "movie" as const, title: "T", creator: null, note: null, categories: [], image_is_item: false, ...over });
+  it("uses the section the member started from when nothing else names a kind", () => {
+    expect(buildShareDraft({ link: null, preview: null, reading: null, words: "great", kindHint: "book" }).kind).toBe("book");
+    expect(buildShareDraft({ link: null, preview: null, reading: reading({ kind: null }), words: "", kindHint: "book" }).kind).toBe("book");
+    // What the reading saw wins over where the member started.
+    expect(buildShareDraft({ link: null, preview: null, reading: reading(), words: "", kindHint: "book" }).kind).toBe("movie");
+  });
+  it("attaches the shared image only when it shows the thing itself, or when nothing read it", () => {
+    expect(buildShareDraft({ link: null, preview: null, reading: reading({ image_is_item: true }), words: "", image: "i1" }).images).toEqual(["i1"]);
+    expect(buildShareDraft({ link: null, preview: null, reading: reading({ image_is_item: false }), words: "", image: "i1" }).images).toEqual([]);
+    const unread = buildShareDraft({ link: null, preview: null, reading: null, words: "", image: "i1" });
+    expect(unread).toMatchObject({ images: ["i1"], sources: ["image"] });
   });
 });
 

@@ -3,6 +3,7 @@ import { Heart, Home, LayoutGrid, LogOut, Menu, Plus, Smartphone, UserRound, X }
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
+import { useNewPickHref } from "@/lib/new-pick-href";
 import { cn } from "@/lib/utils";
 
 function isActive(location: string, href: string) {
@@ -127,6 +128,7 @@ function MobileMenu() {
 }
 
 export function SiteHeader() {
+  const newPickHref = useNewPickHref();
   return (
     <header className="sticky top-0 z-sticky border-b border-border/70 bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
       <div className="container flex h-16 items-center gap-2 sm:gap-4">
@@ -144,7 +146,7 @@ export function SiteHeader() {
             <NavLink href="/me">My picks</NavLink>
             <NavLink href="/favorites">Favorites</NavLink>
             <Button asChild size="sm" className="ml-2 rounded-full">
-              <Link href="/new">
+              <Link href={newPickHref}>
                 <Plus aria-hidden /> Share
               </Link>
             </Button>
@@ -172,7 +174,7 @@ export function SiteHeader() {
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:hidden">
           <Show when="signed-in">
             <Button asChild size="icon" className="rounded-full">
-              <Link href="/new" aria-label="Share something">
+              <Link href={newPickHref} aria-label="Share something">
                 <Plus className="h-5 w-5" aria-hidden />
               </Link>
             </Button>

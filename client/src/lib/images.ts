@@ -7,7 +7,7 @@ const MAX_EDGE = 1600;
  * accepts. Re-encoding through a canvas also drops EXIF metadata such as GPS location.
  * GIFs are sent as they are (re-encoding would lose animation) when small enough.
  */
-export async function prepareImage(file: File): Promise<Blob> {
+export async function prepareImage(file: Blob): Promise<Blob> {
   if (!(ALLOWED_IMAGE_TYPES as readonly string[]).includes(file.type)) {
     throw new Error("Use a JPEG, PNG, WebP or GIF image");
   }

@@ -12,11 +12,16 @@ import {
   type ShareDraftRequest,
 } from "../../shared/share.js";
 import type { LinkPreview } from "../../shared/types.js";
-import type { MessageReader } from "../lib/anthropic.js";
+import type { MessageReader, ReaderImage } from "../lib/anthropic.js";
+import { badRequest } from "./errors.js";
 
 export interface ShareDeps {
   linkPreview: (url: string) => Promise<LinkPreview>;
   reader?: MessageReader;
+  /** The member's own upload, ready for the model; null when it isn't theirs or doesn't exist. */
+  loadImage?: (id: string) => Promise<ReaderImage | null>;
+  /** Removes an upload that turned out not to be needed (a screenshot, not a cover). Best effort. */
+  discardImage?: (id: string) => Promise<void>;
   log?: (msg: string, err: unknown) => void;
 }
 
@@ -34,15 +39,26 @@ export async function draftFromShare(req: ShareDraftRequest, deps: ShareDeps): P
     }
   }
 
+  // Only the member's own upload may be read; anything else is refused before any model call.
+  let image: ReaderImage | null = null;
+  if (req.image) {
+    image = deps.loadImage ? await deps.loadImage(req.image) : null;
+    if (!image) throw badRequest("That image isn't available — add it again");
+  }
+
   let reading = null;
   if (deps.reader) {
     try {
       // Whatever the model said is validated here: an unknown kind or empty title is dropped.
-      reading = cleanReading(await deps.reader({ words, link, preview }));
+      reading = cleanReading(await deps.reader({ words, link, preview, kindHint: req.kind ?? null, image }));
     } catch (err) {
       log("[share] message reading failed", err);
     }
   }
 
-  return buildShareDraft({ link, preview, reading, words });
+  const draft = buildShareDraft({ link, preview, reading, words, kindHint: req.kind ?? null, image: req.image ?? null });
+  if (req.image && !draft.images.includes(req.image) && deps.discardImage) {
+    await deps.discardImage(req.image).catch((err) => log("[share] discarding the image failed", err));
+  }
+  return draft;
 }

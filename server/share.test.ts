@@ -71,6 +71,7 @@ describe("POST /api/share/draft", () => {
       link_url: "https://letterboxd.com/film/past-lives/",
       image_url: "https://img.example.com/past-lives.jpg",
       categories: ["drama", "romance"],
+      images: [],
       sources: ["page", "ai"],
     });
   });
@@ -133,5 +134,54 @@ describe("POST /api/share/draft", () => {
     const { post, seen } = await boot();
     await post({ url: "https://www.instagram.com/p/abc/", text: "see https://other.example/x" });
     expect(seen.previews).toEqual(["https://www.instagram.com/p/abc/"]);
+  });
+});
+
+describe("POST /api/share/draft with an image", () => {
+  const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)]);
+  const uploadAs = (app: Parameters<typeof request>[0], user: string) =>
+    request(app).post("/api/uploads").set("x-test-user", user).set("content-type", "image/png").send(PNG);
+
+  it("shows the member's own image to the reader, and keeps a photo of the thing as the cover", async () => {
+    let seen: Parameters<MessageReader>[0] | undefined;
+    const reader: MessageReader = async (input) => {
+      seen = input;
+      return { kind: "supermarket_product", title: "Sour cherry granola", creator: "Migros", note: null, categories: ["cereal"], image_is_item: true };
+    };
+    const { app, post, fake } = await boot({ reader });
+    const id = (await uploadAs(app, "user_freda")).body.id;
+    const res = await post({ image: id, kind: "supermarket_product" });
+    expect(res.status).toBe(200);
+    expect(seen?.image?.mediaType).toBe("image/png");
+    expect(Buffer.from(seen!.image!.data, "base64").subarray(0, 8)).toEqual(PNG.subarray(0, 8));
+    expect(seen?.kindHint).toBe("supermarket_product");
+    expect(res.body).toMatchObject({ kind: "supermarket_product", title: "Sour cherry granola", categories: ["cereal"], images: [id] });
+    expect(fake.files.has(id)).toBe(true);
+  });
+
+  it("deletes a screenshot once it has been read, instead of using it as a cover", async () => {
+    const reader: MessageReader = async () => ({ kind: "place", title: "Çiya Sofrası", creator: "Kadıköy", note: null, categories: [], image_is_item: false });
+    const { app, post, fake } = await boot({ reader });
+    const id = (await uploadAs(app, "user_freda")).body.id;
+    const res = await post({ image: id });
+    expect(res.body).toMatchObject({ title: "Çiya Sofrası", images: [] });
+    expect(fake.files.has(id)).toBe(false);
+  });
+
+  it("refuses someone else's image before any model call", async () => {
+    let called = false;
+    const { app, post, fake } = await boot({ reader: async () => ((called = true), null) });
+    seedMember(fake, { external_user_id: "user_eve", username: "eve" });
+    const theirs = (await uploadAs(app, "user_eve")).body.id;
+    const res = await post({ image: theirs });
+    expect(res.status).toBe(400);
+    expect(called).toBe(false);
+    expect(fake.files.has(theirs)).toBe(true);
+  });
+
+  it("uses the section the member started from when the reader can't name a kind", async () => {
+    const { post } = await boot();
+    const res = await post({ text: "this one is wonderful", kind: "podcast" });
+    expect(res.body).toMatchObject({ kind: "podcast" });
   });
 });
