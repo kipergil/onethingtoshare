@@ -24,7 +24,10 @@ import { shapeProfileUpdate } from "./services/payload.js";
 import type { PickService } from "./services/picks.js";
 import type { LinkPreview } from "../shared/types.js";
 import type { Storage } from "./storage.js";
-import type { MessageReader } from "./lib/anthropic.js";
+import type { MessageReader, ReaderImage } from "./lib/anthropic.js";
+
+/** Wide enough to read a pack or a caption, small enough to keep the model call quick. */
+const READER_IMAGE_WIDTH = 1280;
 import { shareDraftRequestSchema } from "../shared/share.js";
 import { draftFromShare } from "./services/share.js";
 import { createSocialService } from "./services/social.js";
@@ -72,6 +75,18 @@ export function buildRoutes(deps: RouteDeps): Router {
   const likeLimiter = limiter(60_000, 60); // like / unlike taps
   const commentLimiter = limiter(10 * 60_000, 20); // comments: spam protection
   const social = createSocialService(storage);
+
+  /** One of the member's own uploads, resized for a model to read. Null when it isn't theirs. */
+  async function readOwnImage(id: string, memberId: string): Promise<ReaderImage | null> {
+    const stored = await storage.getImage(id);
+    if (!stored || stored.ownerId !== memberId) return null;
+    const image = await storage.readImage(id, READER_IMAGE_WIDTH);
+    if (!image) return null;
+    const bytes = Buffer.from(await new Response(image.body).arrayBuffer());
+    const type = sniffImageType(bytes);
+    if (!type || bytes.length > MAX_IMAGE_BYTES * 2) return null;
+    return { mediaType: type, data: bytes.toString("base64") };
+  }
 
   async function requireMember(req: Request) {
     const member = await getCurrentUser(req);
@@ -286,9 +301,16 @@ export function buildRoutes(deps: RouteDeps): Router {
     aiLimiter,
     isAuthenticated,
     wrap(async (req, res) => {
-      await requireMember(req);
+      const member = await requireMember(req);
       const input = parse(shareDraftRequestSchema, req.body);
-      res.json(await draftFromShare(input, { linkPreview: deps.linkPreview, reader: deps.reader }));
+      res.json(
+        await draftFromShare(input, {
+          linkPreview: deps.linkPreview,
+          reader: deps.reader,
+          loadImage: (id) => readOwnImage(id, member.id),
+          discardImage: (id) => storage.deleteImage(id),
+        }),
+      );
     }),
   );
 

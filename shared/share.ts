@@ -11,15 +11,21 @@ import { normalizeLink } from "./text.js";
 
 export const SHARE_TEXT_MAX = 5000;
 
-/** What a share sheet, a shortcut or the paste box sends. At least one field must carry something. */
+/**
+ * What a share sheet, a shortcut, the paste box or a pasted/picked image sends. At least
+ * one of text, url, title or image must carry something. `kind` is a hint: the section the
+ * member started from. `image` is the id of an image the member just uploaded.
+ */
 export const shareDraftRequestSchema = z
   .object({
     text: z.string().max(SHARE_TEXT_MAX).optional(),
     url: z.string().max(2000).optional(),
     title: z.string().max(500).optional(),
+    kind: z.enum(PICK_KINDS).optional(),
+    image: z.string().uuid().optional(),
   })
-  .refine((v) => Boolean(v.text?.trim() || v.url?.trim() || v.title?.trim()), {
-    message: "Paste a message or a link",
+  .refine((v) => Boolean(v.text?.trim() || v.url?.trim() || v.title?.trim() || v.image), {
+    message: "Paste a message, a link or an image",
   });
 export type ShareDraftRequest = z.infer<typeof shareDraftRequestSchema>;
 
@@ -32,6 +38,8 @@ export interface MessageReading {
   note: string | null;
   /** Categories of `kind` only (others are dropped). */
   categories: string[];
+  /** Whether the shared image shows the thing itself (a usable cover), not a screenshot or something else. */
+  image_is_item: boolean;
 }
 
 /** The pre-filled form the member reviews before anything is saved. */
@@ -44,8 +52,10 @@ export interface ShareDraft {
   image_url: string | null;
   /** Suggested categories for `kind`. */
   categories: string[];
-  /** Which sources contributed: the page's metadata, Claude, or only the raw text. */
-  sources: Array<"page" | "ai" | "text">;
+  /** Uploaded image ids to attach (the shared photo, when it shows the thing itself). */
+  images: string[];
+  /** Which sources contributed: the page's metadata, Claude, a shared image, or only the raw text. */
+  sources: Array<"page" | "ai" | "image" | "text">;
 }
 
 // http(s) URLs, plus bare "www." links; stops at whitespace and trailing punctuation.
@@ -96,6 +106,7 @@ export function cleanReading(raw: unknown): MessageReading | null {
       creator: z.string().nullable().optional(),
       note: z.string().nullable().optional(),
       categories: z.array(z.string()).nullable().optional(),
+      image_is_item: z.boolean().nullable().optional(),
     })
     .safeParse(raw);
   if (!parsed.success) return null;
@@ -110,6 +121,7 @@ export function cleanReading(raw: unknown): MessageReading | null {
     creator: clip(parsed.data.creator, 200),
     note: clip(parsed.data.note, 600),
     categories: kind ? keepCategories(kind, parsed.data.categories) : [],
+    image_is_item: parsed.data.image_is_item === true,
   };
 }
 
@@ -118,21 +130,27 @@ export function cleanReading(raw: unknown): MessageReading | null {
  * - Links and the cover image come only from the shared link and its page, never from the model.
  * - The model's reading wins for kind, title, creator and note (it cleans "Interstellar (2014) - Letterboxd").
  * - Without a reading, the page's metadata fills what it can; the note is then the person's own words.
+ * - Kind: the reading's, else the section the member started from, else the page's guess.
+ * - A shared image is attached when the reading says it shows the thing itself; without a
+ *   reading it is attached anyway (the member can remove it).
  */
 export function buildShareDraft(input: {
   link: string | null;
   preview: LinkPreview | null;
   reading: MessageReading | null;
   words: string;
+  kindHint?: PickKind | null;
+  image?: string | null;
 }): ShareDraft {
   const { link, preview, reading, words } = input;
   const sources: ShareDraft["sources"] = [];
   if (preview) sources.push("page");
   if (reading) sources.push("ai");
-  if (!preview && !reading) sources.push("text");
+  if (input.image) sources.push("image");
+  if (!preview && !reading && !input.image) sources.push("text");
 
   const firstLine = words.split("\n")[0] ?? "";
-  const kind = reading?.kind ?? preview?.kind ?? null;
+  const kind = reading?.kind ?? input.kindHint ?? preview?.kind ?? null;
   return {
     kind,
     title: reading?.title ?? clip(preview?.title, 200) ?? (link ? null : clip(firstLine, 200)),
@@ -142,6 +160,7 @@ export function buildShareDraft(input: {
     image_url: preview?.image?.startsWith("https://") ? preview.image : null,
     // Only the reading's own kind can carry its categories.
     categories: kind && reading?.kind === kind ? reading.categories : [],
+    images: input.image && (!reading || reading.image_is_item) ? [input.image] : [],
     sources,
   };
 }

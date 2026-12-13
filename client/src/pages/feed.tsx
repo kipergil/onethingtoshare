@@ -11,6 +11,7 @@ import { PickListSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { kindPlural } from "@/lib/format";
 import { useFeed } from "@/lib/queries";
+import { useNewPickHref } from "@/lib/new-pick-href";
 import NotFound from "./not-found";
 
 export default function FeedPage() {
@@ -20,6 +21,7 @@ export default function FeedPage() {
   const wanted = new URLSearchParams(useSearch()).get("category");
   const category = kind && wanted && isCategoryOf(kind, wanted) ? wanted : undefined;
   const feed = useFeed(kind, category);
+  const newPickHref = useNewPickHref();
   if (params.kind && !kind) return <NotFound />;
   const picks = feed.data?.pages.flatMap((p) => p.picks) ?? [];
 
@@ -69,7 +71,7 @@ export default function FeedPage() {
           ) : (
             <EmptyState title="Nothing shared here yet">
               Be the first.{" "}
-              <Link href="/new" className="font-semibold text-accent underline-offset-4 hover:underline">
+              <Link href={newPickHref} className="font-semibold text-accent underline-offset-4 hover:underline">
                 Share one
               </Link>
             </EmptyState>
