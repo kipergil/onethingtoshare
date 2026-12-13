@@ -1,0 +1,235 @@
+import { Show } from "@clerk/react";
+import {
+  ArrowRight,
+  Camera,
+  ClipboardPaste,
+  FileLock2,
+  Heart,
+  ImageIcon,
+  MessageCircle,
+  Search,
+  SlidersHorizontal,
+  Smartphone,
+  Sparkles,
+  Tags,
+  UserRound,
+} from "lucide-react";
+import { Link } from "wouter";
+import { PICK_KINDS } from "@shared/enums";
+import { MAX_CATEGORIES_PER_PICK } from "@shared/categories";
+import { MAX_IMAGES_PER_PICK } from "@shared/images";
+import { KindIcon } from "@/components/kind-icon";
+import { Button } from "@/components/ui/button";
+import { kindPlural } from "@/lib/format";
+import { useNewPickHref } from "@/lib/new-pick-href";
+
+const STEPS: Array<{ title: string; body: React.ReactNode }> = [
+  {
+    title: "Think of the one you'd vouch for",
+    body: "Not a list of ten. The one you'd mention first if a friend asked — the thing you keep recommending, buying again or going back to.",
+  },
+  {
+    title: "Add it the quick way",
+    body: "Paste a link, a forwarded message or a caption, or add a photo or screenshot. The app reads it and fills in the type, the title, who made it, tags and a cover for you.",
+  },
+  {
+    title: "Say why, then share",
+    body: "Check the details, add a line or two on why it's worth it, and share. Keep it as a private draft if you're not ready yet.",
+  },
+  {
+    title: "Discover what others rate",
+    body: "Browse the feed, filter by type and tag, like what catches your eye and ask questions in the comments.",
+  },
+];
+
+const FEATURES: Array<{ icon: React.ComponentType<{ className?: string }>; title: string; body: React.ReactNode }> = [
+  {
+    icon: ClipboardPaste,
+    title: "Paste anything",
+    body: "A link, a WhatsApp message, an Instagram caption — paste it in the box or tap Paste from clipboard.",
+  },
+  {
+    icon: Camera,
+    title: "Photos and screenshots",
+    body: `Snap the thing itself and it becomes the cover. Share a screenshot and only its details are read, then it's thrown away. Up to ${MAX_IMAGES_PER_PICK} photos per item.`,
+  },
+  {
+    icon: Sparkles,
+    title: "Filled in for you",
+    body: "Claude reads what you shared and suggests the type, title, maker and tags. You always check them before anything is published.",
+  },
+  {
+    icon: ImageIcon,
+    title: "Covers found automatically",
+    body: "No picture? A matching cover is looked up in public catalogues — and left out when there's no clear match, rather than guessed.",
+  },
+  {
+    icon: Tags,
+    title: "Tags for every type",
+    body: `Genres for screen and sound, aisles for groceries, cuisines for recipes and more. Up to ${MAX_CATEGORIES_PER_PICK} per item.`,
+  },
+  {
+    icon: SlidersHorizontal,
+    title: "Your feed, your way",
+    body: "Choose which types — and even which tags — your home feed shows. Your choice follows you to every device.",
+  },
+  {
+    icon: Heart,
+    title: "Likes and favorites",
+    body: "Like an item to say thanks; everything you like is kept on your My favorites page for later.",
+  },
+  {
+    icon: MessageCircle,
+    title: "Comments",
+    body: "Ask what makes it special, or add your own experience. Comment authors and item owners can remove comments.",
+  },
+  {
+    icon: UserRound,
+    title: "Your own page",
+    body: "Everything you've shared lives on your profile, ready to send to anyone who asks for a recommendation.",
+  },
+  {
+    icon: Smartphone,
+    title: "Share from your phone",
+    body: (
+      <>
+        Add the app to your home screen and send things to it from WhatsApp, Instagram or any app's share menu.{" "}
+        <Link href="/share-help" className="font-semibold text-accent underline-offset-4 hover:underline">
+          Set it up
+        </Link>
+      </>
+    ),
+  },
+  {
+    icon: FileLock2,
+    title: "Drafts stay private",
+    body: "A draft is visible only to you until you publish it. Edit or delete anything you've shared from My picks.",
+  },
+  {
+    icon: Search,
+    title: "Find the original",
+    body: "Every item keeps its link, so one tap takes you to the page, shop or map it came from.",
+  },
+];
+
+const FAQ: Array<{ q: string; a: string }> = [
+  { q: "Is it free?", a: "Yes. Every feature is free for everyone, with no limits on what you share." },
+  { q: "What can I share?", a: "Anything you'd genuinely recommend that fits one of the types — from something to watch, read or listen to, to a place, a service, a product, a recipe or something to wear." },
+  { q: "Who can see what I share?", a: "Published items are public, so anyone with the link can see them. Drafts are only visible to you." },
+  { q: "Can I change my mind?", a: "Of course. Edit or delete anything from My picks, and remove your likes and comments at any time." },
+];
+
+export default function HowItWorksPage() {
+  const newPickHref = useNewPickHref();
+  return (
+    <div className="container max-w-4xl py-10 sm:py-14">
+      <section>
+        <p className="label-caps text-muted-foreground">How it works</p>
+        <h1 className="mt-3 font-display text-5xl font-semibold leading-[0.95] tracking-tight sm:text-7xl">
+          Recommendations from people, not algorithms.
+        </h1>
+        <p className="mt-5 max-w-2xl text-lg text-foreground/80">
+          One Thing to Share is where people pass on the things they genuinely rate — one at a time, with a reason. No sponsored lists, no
+          endless top tens: just the thing you'd tell a friend about, and the things your friends would tell you.
+        </p>
+        <div className="mt-7 flex flex-wrap gap-3">
+          <Show when="signed-in">
+            <Button asChild size="lg" className="rounded-full">
+              <Link href={newPickHref}>
+                Share your one thing <ArrowRight />
+              </Link>
+            </Button>
+          </Show>
+          <Show when="signed-out">
+            <Button asChild size="lg" className="rounded-full">
+              <Link href="/sign-up">
+                Join and share <ArrowRight />
+              </Link>
+            </Button>
+          </Show>
+          <Button asChild size="lg" variant="outline" className="rounded-full">
+            <Link href="/">Browse the feed</Link>
+          </Button>
+        </div>
+      </section>
+
+      <section aria-labelledby="steps" className="mt-16">
+        <h2 id="steps" className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+          Four steps, about a minute
+        </h2>
+        <ol className="mt-6 grid gap-4 sm:grid-cols-2">
+          {STEPS.map((s, i) => (
+            <li key={s.title} className="rounded-xl bg-card p-5 shadow-sm">
+              <span className="font-display text-3xl font-semibold text-accent tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+              <h3 className="mt-2 text-lg font-semibold">{s.title}</h3>
+              <p className="mt-1.5 text-sm text-foreground/80">{s.body}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section aria-labelledby="types" className="mt-16">
+        <h2 id="types" className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+          What you can share
+        </h2>
+        <p className="mt-2 max-w-2xl text-foreground/80">
+          {PICK_KINDS.length} types, each with its own tags. If you'd recommend it, there's a place for it.
+        </p>
+        <ul className="mt-5 flex flex-wrap gap-2">
+          {PICK_KINDS.map((k) => (
+            <li key={k}>
+              <Link
+                href={`/kind/${k}`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-paper px-3.5 py-1.5 text-sm font-medium hover:border-foreground/40 active:scale-[0.97]"
+              >
+                <KindIcon kind={k} className="h-4 w-4" strokeWidth={1.5} />
+                {kindPlural(k)}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="features" className="mt-16">
+        <h2 id="features" className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+          Everything that makes it easy
+        </h2>
+        <ul className="mt-6 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map(({ icon: Icon, title, body }) => (
+            <li key={title}>
+              <Icon className="h-6 w-6 text-accent" aria-hidden />
+              <h3 className="mt-2 font-semibold">{title}</h3>
+              <p className="mt-1 text-sm text-foreground/80">{body}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="faq" className="mt-16">
+        <h2 id="faq" className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+          Questions
+        </h2>
+        <dl className="mt-6 divide-y divide-border rounded-xl border border-border bg-paper">
+          {FAQ.map(({ q, a }) => (
+            <div key={q} className="p-5">
+              <dt className="font-semibold">{q}</dt>
+              <dd className="mt-1 text-sm text-foreground/80">{a}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="mt-16 rounded-2xl bg-primary px-6 py-10 text-center text-primary-foreground sm:px-10">
+        <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">What's the one thing you'd pass on?</h2>
+        <p className="mx-auto mt-3 max-w-xl text-primary-foreground/80">
+          Someone out there is looking for exactly that recommendation. It takes a minute to share.
+        </p>
+        <Button asChild size="lg" variant="secondary" className="mt-6 rounded-full">
+          <Link href={newPickHref}>
+            Share it now <ArrowRight />
+          </Link>
+        </Button>
+      </section>
+    </div>
+  );
+}

@@ -3,7 +3,7 @@ import { ArrowRight, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams, useSearch } from "wouter";
 import { categoryLabel, isCategoryOf } from "@shared/categories";
-import { isPickKind, PICK_KINDS, PICK_KIND_PROMPTS } from "@shared/enums";
+import { isPickKind, PICK_KINDS } from "@shared/enums";
 import { feedShowParam, isCustomFeed, parseFeedFilters, shownKinds } from "@shared/feed";
 import { FeedCustomizer } from "@/components/feed-customizer";
 import { CategoryFilter } from "@/components/category-tags";
@@ -46,18 +46,32 @@ export default function FeedPage() {
           {kind && category ? ` · ${categoryLabel(kind, category)}` : ""}
         </p>
         <h1 className="mt-3 font-display text-5xl font-semibold leading-[0.95] tracking-tight sm:text-7xl">
-          {kind ? PICK_KIND_PROMPTS[kind] : "One film, one book, one place."}
+          {kind ? "The ones people swear by." : "What's the one thing you'd tell a friend about?"}
         </h1>
         <p className="mt-4 max-w-xl text-lg text-foreground/80">
-          Films, books, places, finds from the supermarket shelf — the things people think are worth passing on.
+          {kind
+            ? "The ones people here genuinely rate — each shared with a reason. Got one of your own? Add it."
+            : "Everyone has a few things they can't stop recommending. Share yours with a line on why, and find your next favourite in what others pass on."}
         </p>
-        <Show when="signed-out">
-          <Button asChild size="lg" className="mt-6 rounded-full">
-            <Link href="/sign-up">
-              Share your one thing <ArrowRight />
-            </Link>
-          </Button>
-        </Show>
+        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <Show when="signed-out">
+            <Button asChild size="lg" className="rounded-full">
+              <Link href="/sign-up">
+                Share your one thing <ArrowRight />
+              </Link>
+            </Button>
+          </Show>
+          <Show when="signed-in">
+            <Button asChild size="lg" className="rounded-full">
+              <Link href={newPickHref}>
+                Share your one thing <ArrowRight />
+              </Link>
+            </Button>
+          </Show>
+          <Link href="/how-it-works" className="text-sm font-semibold underline-offset-4 hover:underline">
+            How it works
+          </Link>
+        </div>
       </section>
 
       <div className="mt-10">

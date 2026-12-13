@@ -1,4 +1,3 @@
-import { PICK_KIND_LABELS, type PickKind } from "./enums.js";
 
 export const USERNAME_MIN = 3;
 export const USERNAME_MAX = 30;
@@ -47,16 +46,10 @@ export function normalizeLink(input: string | null | undefined): string | null {
 }
 
 /** "A film, a book and a place" — the headline above a member's picks. */
-export function kindsHeadline(kinds: PickKind[]): string {
-  const unique = Array.from(new Set(kinds));
-  if (unique.length === 0) return "Nothing shared yet";
-  const parts = unique.map((k) => {
-    const noun = PICK_KIND_LABELS[k].noun;
-    return `${/^[aeiou]/.test(noun) ? "an" : "a"} ${noun}`;
-  });
-  const sentence =
-    parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
-  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+/** A profile's headline: how many things they've passed on, never which types. */
+export function sharedHeadline(count: number): string {
+  if (count === 0) return "Nothing shared yet";
+  return count === 1 ? "One thing worth passing on" : `${count} things worth passing on`;
 }
 
 /** Two-digit ordinal used on cards: 1 -> "01". */

@@ -12,6 +12,7 @@ import FeedPage from "@/pages/feed";
 import MyPicksPage from "@/pages/my-picks";
 import FavoritesPage from "@/pages/favorites";
 import ShareHelpPage from "@/pages/share-help";
+import HowItWorksPage from "@/pages/how-it-works";
 import NewPickPage from "@/pages/new-pick";
 import NotFound from "@/pages/not-found";
 import PickPage from "@/pages/pick";
@@ -78,6 +79,7 @@ function Routes() {
         </RequireAuth>
       </Route>
       <Route path="/share-help" component={ShareHelpPage} />
+      <Route path="/how-it-works" component={HowItWorksPage} />
       <Route path="/picks/:id/edit">
         <RequireAuth>
           <EditPickPage />

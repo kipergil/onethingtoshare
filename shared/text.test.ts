@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pickCreateSchema } from "./schemas.js";
-import { isValidUsername, kindsHeadline, normalizeLink, slugifyUsername } from "./text.js";
+import { isValidUsername, sharedHeadline, normalizeLink, slugifyUsername } from "./text.js";
 
 describe("slugifyUsername", () => {
   it.each([
@@ -25,10 +25,11 @@ describe("normalizeLink", () => {
   );
 });
 
-describe("kindsHeadline", () => {
-  it("reads like the card", () => {
-    expect(kindsHeadline(["movie", "book"])).toBe("A film and a book");
-    expect(kindsHeadline(["movie", "book", "place", "book"])).toBe("A film, a book and a place");
+describe("sharedHeadline", () => {
+  it("counts what was shared without naming types", () => {
+    expect(sharedHeadline(0)).toBe("Nothing shared yet");
+    expect(sharedHeadline(1)).toBe("One thing worth passing on");
+    expect(sharedHeadline(4)).toBe("4 things worth passing on");
   });
 });
 
