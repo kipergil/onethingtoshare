@@ -8,7 +8,7 @@ import { KindIcon } from "@/components/kind-icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { loadSkips, saveSkips } from "@/lib/discover";
-import { kindPlural } from "@/lib/format";
+import { kindChip, kindPlural } from "@/lib/format";
 import { useDiscover, useDiscoverLike, useMe } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -49,13 +49,15 @@ export default function DiscoverPage() {
         Swipe right to like, left to skip.<span className="hidden sm:inline"> Likes go to your favorites.</span>
       </p>
 
-      <nav aria-label="What to discover" className="-mx-5 mt-3 flex sm:mt-5 gap-1.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+      <nav aria-label="What to discover" className="mt-3 flex flex-wrap gap-1.5 sm:mt-5">
         <KindChip active={!kind} onClick={() => navigate("/discover")}>
           <Layers className="h-3.5 w-3.5" aria-hidden /> Everything
         </KindChip>
         {PICK_KINDS.map((k) => (
           <KindChip key={k} active={kind === k} onClick={() => navigate(`/discover?kind=${k}`)}>
-            <KindIcon kind={k} className="h-3.5 w-3.5" strokeWidth={2} /> {kindPlural(k)}
+            <KindIcon kind={k} className="h-3.5 w-3.5" strokeWidth={2} />
+            <span className="sr-only sm:not-sr-only">{kindPlural(k)}</span>
+            <span aria-hidden className="sm:hidden">{kindChip(k)}</span>
           </KindChip>
         ))}
       </nav>
@@ -110,7 +112,7 @@ function KindChip({ active, onClick, children }: { active: boolean; onClick: () 
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-[0.8rem] font-semibold active:scale-[0.97]",
+        "inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[0.8rem] font-semibold active:scale-[0.97]",
         active ? "border-foreground bg-foreground text-background" : "border-border text-foreground/80 hover:border-foreground/40",
       )}
     >

@@ -1,10 +1,13 @@
 import { Link } from "wouter";
 import { PICK_KINDS, type PickKind } from "@shared/enums";
-import { kindPlural } from "@/lib/format";
+import { kindChip, kindPlural } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { KindIcon } from "./kind-icon";
 
-/** "Everything" (or "Your feed") plus a tab per kind; `kinds` limits the tabs to a member's choice. */
+/**
+ * "Everything" (or "Your feed") plus a compact chip per kind, wrapping onto as many rows as
+ * needed so every kind is visible without scrolling; `kinds` limits them to a member's choice.
+ */
 export function KindTabs({
   active,
   kinds = PICK_KINDS,
@@ -22,7 +25,7 @@ export function KindTabs({
       href={href}
       aria-current={on ? "page" : undefined}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium",
+        "inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border px-2 text-xs font-medium active:scale-[0.97] sm:min-h-8 sm:px-2.5 sm:text-[0.8rem]",
         on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-paper text-foreground/80 hover:border-foreground/40",
       )}
     >
@@ -30,14 +33,15 @@ export function KindTabs({
     </Link>
   );
   return (
-    <nav aria-label="Kinds" className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+    <nav aria-label="Kinds" className="flex flex-wrap gap-1 sm:gap-1.5">
       {item("/", allLabel, !active, "all")}
       {(active && !kinds.includes(active) ? [...kinds, active] : kinds).map((k) =>
         item(
           `/kind/${k}`,
           <>
-            <KindIcon kind={k} className="h-4 w-4" strokeWidth={1.5} />
-            {kindPlural(k)}
+            <KindIcon kind={k} className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span className="sr-only sm:not-sr-only">{kindPlural(k)}</span>
+            <span aria-hidden className="sm:hidden">{kindChip(k)}</span>
           </>,
           active === k,
           k,

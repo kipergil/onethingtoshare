@@ -2,6 +2,8 @@ import { PICK_KIND_LABELS, type PickKind } from "@shared/enums";
 
 export const kindLabel = (k: PickKind) => PICK_KIND_LABELS[k].label;
 export const kindPlural = (k: PickKind) => PICK_KIND_LABELS[k].plural;
+/** The plural trimmed for tight filter chips ("Supermarket" rather than "Supermarket products"). */
+export const kindChip = (k: PickKind) => (k === "supermarket_product" ? "Supermarket" : PICK_KIND_LABELS[k].plural);
 
 /** Card label like "01 / FILM". */
 export const cardLabel = (index: number, kind: PickKind) => `${String(index).padStart(2, "0")} / ${PICK_KIND_LABELS[kind].noun}`;

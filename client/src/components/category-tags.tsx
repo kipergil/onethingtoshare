@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "wouter";
 import { categoryLabel, PICK_CATEGORIES } from "@shared/categories";
 import type { PickKind } from "@shared/enums";
@@ -51,14 +52,27 @@ export function CategoryTags({
 }
 
 /** "All" plus every category of a kind, as a scrollable row of filters for the feed. */
+/** How many of a kind's tags the filter shows before "+N more". */
+export const TAGS_SHOWN = 8;
+
+/**
+ * The tag filter under a kind's tab: wraps rather than scrolls, and starts with the first few
+ * tags plus "+N more", so the row stays short. The chosen tag is always shown.
+ */
 export function CategoryFilter({ kind, active }: { kind: PickKind; active?: string }) {
+  const [open, setOpen] = useState(false);
+  const all = PICK_CATEGORIES[kind];
+  const first = all.slice(0, TAGS_SHOWN);
+  const chosen = active && !first.some(([v]) => v === active) ? all.filter(([v]) => v === active) : [];
+  const shown = open ? all : [...first, ...chosen];
+  const hidden = all.length - shown.length;
   const item = (href: string, label: string, on: boolean, key: string) => (
     <Link
       key={key}
       href={href}
       aria-current={on ? "page" : undefined}
       className={cn(
-        "inline-flex min-h-8 shrink-0 items-center rounded-full border px-3 text-[0.8rem] font-medium active:scale-[0.97]",
+        "inline-flex min-h-7 shrink-0 items-center rounded-full border px-2.5 text-xs font-medium active:scale-[0.97]",
         on ? "border-accent bg-accent/10 text-accent" : "border-border bg-paper text-foreground/75 hover:border-foreground/40",
       )}
     >
@@ -66,9 +80,19 @@ export function CategoryFilter({ kind, active }: { kind: PickKind; active?: stri
     </Link>
   );
   return (
-    <nav aria-label="Categories" className="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+    <nav aria-label="Categories" className="flex flex-wrap gap-1">
       {item(`/kind/${kind}`, "All", !active, "all")}
-      {PICK_CATEGORIES[kind].map(([value, label]) => item(categoryHref(kind, value), label, active === value, value))}
+      {shown.map(([value, label]) => item(categoryHref(kind, value), label, active === value, value))}
+      {hidden > 0 || open ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className="inline-flex min-h-7 shrink-0 items-center rounded-full px-2.5 text-xs font-semibold text-accent hover:bg-accent/10 active:scale-[0.97]"
+        >
+          {open ? "Fewer" : <span className="tabular-nums">+{hidden} more</span>}
+        </button>
+      ) : null}
     </nav>
   );
 }

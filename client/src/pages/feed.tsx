@@ -60,24 +60,24 @@ export default function FeedPage() {
             ? "The ones people here genuinely rate — each shared with a reason. Got one of your own? Add it."
             : "Everyone has a few things they can't stop recommending. Share yours with a line on why, and find your next favourite in what others pass on."}
         </p>
-        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <div className="mt-6 flex flex-wrap items-center gap-2">
           <Show when="signed-out">
-            <Button asChild size="lg" className="rounded-full">
+            <Button asChild size="lg" className="h-11 rounded-full px-4 text-sm sm:h-12 sm:px-6 sm:text-base">
               <Link href="/sign-up">
                 Share your one thing <ArrowRight />
               </Link>
             </Button>
           </Show>
           <Show when="signed-in">
-            <Button asChild size="lg" className="rounded-full">
+            <Button asChild size="lg" className="h-11 rounded-full px-4 text-sm sm:h-12 sm:px-6 sm:text-base">
               <Link href={newPickHref}>
                 Share your one thing <ArrowRight />
               </Link>
             </Button>
           </Show>
-          <Link href="/how-it-works" className="text-sm font-semibold underline-offset-4 hover:underline">
-            How it works
-          </Link>
+          <Button asChild variant="outline" size="lg" className="h-11 rounded-full px-4 text-sm sm:h-12 sm:px-6 sm:text-base">
+            <Link href="/how-it-works">How it works</Link>
+          </Button>
         </div>
       </section>
 
@@ -90,15 +90,15 @@ export default function FeedPage() {
             isSignedIn ? (
               <Link
                 href="/feed-settings"
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-dashed border-border px-3.5 py-1.5 text-sm font-medium text-foreground/70 hover:border-foreground/40 hover:text-foreground active:scale-[0.97]"
+                className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-dashed border-border px-2 text-xs font-medium sm:min-h-8 sm:px-2.5 sm:text-[0.8rem] text-foreground/70 hover:border-foreground/40 hover:text-foreground active:scale-[0.97]"
               >
-                <SlidersHorizontal className="h-4 w-4" aria-hidden />
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
                 Customize
               </Link>
             ) : null
           }
         />
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-2 flex flex-wrap gap-1.5">
           <Link
             href={kind ? `/discover?kind=${kind}` : "/discover"}
             className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full bg-foreground px-3 text-[0.8rem] font-semibold text-background hover:bg-foreground/85 active:scale-[0.97]"
