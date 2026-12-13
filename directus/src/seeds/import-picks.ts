@@ -19,6 +19,7 @@
 import fs from "node:fs";
 import { createItem, readItems } from "@directus/sdk";
 import { keepCategories } from "../../../shared/categories.js";
+import { completenessOf } from "../../../shared/completeness.js";
 import { pickCreateSchema } from "../../../shared/schemas.js";
 import { adminClient, call, describeError, DRY_RUN } from "../lib/client.js";
 
@@ -97,7 +98,7 @@ async function main() {
       while (next < todo.length) {
         const { ref, input } = todo[next++];
         try {
-          await call(client, createItem("otts_picks" as never, { ...input, member: memberId } as never, { fields: ["id"] } as never));
+          await call(client, createItem("otts_picks" as never, { ...input, member: memberId, completeness: completenessOf(input) } as never, { fields: ["id"] } as never));
           if (++created % 200 === 0) console.log(`${created} created`);
         } catch (err) {
           failed.push(`${ref}: ${describeError(err)}`);

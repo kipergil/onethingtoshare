@@ -68,11 +68,11 @@ export const longTextField = (field: string, o: Common = {}): FieldDef => ({
   schema: { is_nullable: !o.required },
 });
 
-export const integerField = (field: string, o: Common & { min?: number; max?: number } = {}): FieldDef => ({
+export const integerField = (field: string, o: Common & { min?: number; max?: number; default?: number } = {}): FieldDef => ({
   field,
   type: "integer",
   meta: meta({ ...o, interface: "input", options: { ...(o.min !== undefined ? { min: o.min } : {}), ...(o.max !== undefined ? { max: o.max } : {}) } }),
-  schema: { is_nullable: !o.required },
+  schema: { is_nullable: !o.required, ...(o.default !== undefined ? { default_value: o.default } : {}) },
 });
 
 export const booleanField = (field: string, o: Common & { default?: boolean } = {}): FieldDef => ({

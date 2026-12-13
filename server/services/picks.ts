@@ -3,6 +3,7 @@ import { categoryLabel, isCategoryOf, keepCategories } from "../../shared/catego
 import { parseFeedFilters, toFeedFilters } from "../../shared/feed.js";
 import { isMyOneSlot, keepMyOne, planMyOne, type MyOneHolder } from "../../shared/my-one.js";
 import { MAX_IMAGES_PER_PICK } from "../../shared/images.js";
+import { completenessOf } from "../../shared/completeness.js";
 import type { PickCreateInput, PickUpdateInput } from "../../shared/schemas.js";
 import type { MyPicksResponse, Pick as PickDto } from "../../shared/types.js";
 import type { MemberRow, PickRow, Storage } from "../storage.js";
@@ -110,6 +111,7 @@ export function createPickService(storage: Storage) {
         hasImage: find.hasImage || undefined,
         hasLink: find.hasLink || undefined,
         status: "published",
+        order: "best",
         limit: FEED_PAGE_SIZE + 1,
         offset: (page - 1) * FEED_PAGE_SIZE,
       });
@@ -120,7 +122,7 @@ export function createPickService(storage: Storage) {
     async profile(member: MemberRow, viewer: Viewer, page: number) {
       const status = viewer?.id === member.id ? undefined : ("published" as const);
       const [rows, total, ones] = await Promise.all([
-        storage.listPicks({ memberId: member.id, status, limit: FEED_PAGE_SIZE + 1, offset: (page - 1) * FEED_PAGE_SIZE }),
+        storage.listPicks({ memberId: member.id, status, order: "best", limit: FEED_PAGE_SIZE + 1, offset: (page - 1) * FEED_PAGE_SIZE }),
         storage.countPicks({ memberId: member.id, status }),
         page === 1 ? storage.listPicks({ memberId: member.id, status, myOneOnly: true, limit: 100 }) : Promise.resolve([]),
       ]);
@@ -159,6 +161,7 @@ export function createPickService(storage: Storage) {
       const data = shapePickCreate(member.id, input);
       if (data.categories) data.categories = assertCategoriesOf(data.kind, storedCategories(data.categories));
       if (data.images?.length) await assertImagesAttachable(storage, data.images, member.id);
+      data.completeness = completenessOf(data);
       return toPickDto(await storage.createPick(data));
     },
 
@@ -189,6 +192,9 @@ export function createPickService(storage: Storage) {
         }
       }
       if (Object.keys(patch).length === 0) return toPickDto(current);
+      if (patch.image_url !== undefined || patch.images !== undefined || patch.link_url !== undefined) {
+        patch.completeness = completenessOf({ ...current, ...patch });
+      }
       const before = Array.isArray(current.images) ? current.images : [];
       // null means "no photos any more" (payload.ts stores an emptied list as null).
       const nextImages = patch.images === undefined ? undefined : (patch.images ?? []);

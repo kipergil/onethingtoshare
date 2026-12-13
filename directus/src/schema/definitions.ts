@@ -6,10 +6,12 @@
 import { PICK_KINDS, PICK_KIND_LABELS, PICK_STATUSES } from "../../../shared/enums.js";
 import { ALL_CATEGORY_VALUES, MAX_CATEGORIES_PER_PICK } from "../../../shared/categories.js";
 import { MAX_IMAGES_PER_PICK } from "../../../shared/images.js";
+import { MAX_COMPLETENESS } from "../../../shared/completeness.js";
 import {
   booleanField,
   dateCreatedField,
   dateUpdatedField,
+  integerField,
   jsonField,
   longTextField,
   m2o,
@@ -99,6 +101,12 @@ export const COLLECTIONS: CollectionDef[] = [
       }),
       tagsField("my_one", [], { note: "\"My one\" slots this pick holds for its member: * (overall for the kind) and/or its category values" }),
       tagsField("former_my_one", [], { note: "Slots it held until another of the member's picks took them" }),
+      integerField("completeness", {
+        min: 0,
+        max: MAX_COMPLETENESS,
+        default: 0,
+        note: "1 for a picture + 1 for a link (shared/completeness.ts); feeds sort by it, then newest. Set by the app.",
+      }),
       selectField("status", PICK_STATUSES, { labels: statusLabels, default: "published", width: "half" }),
       dateCreatedField(),
       dateUpdatedField(),
