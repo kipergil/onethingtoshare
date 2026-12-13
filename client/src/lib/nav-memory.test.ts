@@ -42,7 +42,7 @@ describe("nav memory", () => {
   it("names the page a Back button returns to", () => {
     expect(pageName(null)).toBe("Feed");
     expect(pageName("/kind/place?category=bar")).toBe("Feed");
-    expect(pageName("/search?q=x")).toBe("Search");
+    expect(pageName("/kind/book?q=dune")).toBe("Results");
     expect(pageName("/u/ada")).toBe("Profile");
     expect(pageName("/favorites")).toBe("Favorites");
     expect(pageName("/settings")).toBe("Back");

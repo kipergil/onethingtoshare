@@ -9,9 +9,8 @@ import { useApi } from "./api";
 
 export const keys = {
   feed: (kind?: PickKind, category?: string, show?: string, flags: FeedFlags = {}) =>
-    ["feed", kind ?? "all", category ?? "all", show ?? "everything", flags.top ? "top" : "any", flags.img ? "img" : "-", flags.link ? "link" : "-"] as const,
+    ["feed", kind ?? "all", category ?? "all", show ?? "everything", flags.top ? "top" : "any", flags.img ? "img" : "-", flags.link ? "link" : "-", flags.q ?? ""] as const,
   profile: (username: string) => ["profile", username] as const,
-  search: (query: string) => ["search", query] as const,
   me: ["me"] as const,
   myPicks: ["me", "picks"] as const,
   pick: (id: string) => ["pick", id] as const,
@@ -60,6 +59,8 @@ export interface FeedFlags {
   top?: boolean;
   img?: boolean;
   link?: boolean;
+  /** Search words. */
+  q?: string;
 }
 
 export function useFeed(kind?: PickKind, category?: string, show?: string, enabled = true, flags: FeedFlags = {}) {
@@ -76,23 +77,7 @@ export function useFeed(kind?: PickKind, category?: string, show?: string, enabl
       if (flags.top) q.set("top", "1");
       if (flags.img) q.set("img", "1");
       if (flags.link) q.set("link", "1");
-      return api.get<FeedResponse>(`/feed?${q}`);
-    },
-    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
-    placeholderData: keepPreviousData,
-  });
-}
-
-/** Search results, a page at a time: the feed endpoint with words, types, tags and flags. */
-export function useSearchPicks(params: URLSearchParams) {
-  const api = useApi();
-  const query = params.toString();
-  return useInfiniteQuery({
-    queryKey: keys.search(query),
-    initialPageParam: 1,
-    queryFn: ({ pageParam }) => {
-      const q = new URLSearchParams(params);
-      q.set("page", String(pageParam));
+      if (flags.q) q.set("q", flags.q);
       return api.get<FeedResponse>(`/feed?${q}`);
     },
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
@@ -136,7 +121,6 @@ function useInvalidatePicks() {
   return () => Promise.all([
     qc.invalidateQueries({ queryKey: ["feed"] }),
     qc.invalidateQueries({ queryKey: ["profile"] }),
-    qc.invalidateQueries({ queryKey: ["search"] }),
     qc.invalidateQueries({ queryKey: keys.me }),
     qc.invalidateQueries({ queryKey: ["pick"] }),
   ]);

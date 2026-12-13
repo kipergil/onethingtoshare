@@ -13,12 +13,16 @@ export function KindTabs({
   kinds = FILTER_KIND_ORDER,
   allLabel = "Everything",
   trailing,
+  keep = "",
 }: {
   active?: PickKind;
   kinds?: readonly PickKind[];
   allLabel?: string;
   trailing?: React.ReactNode;
+  /** A query string carried over to every tab (search words and flags). */
+  keep?: string;
 }) {
+  const withKeep = (path: string) => (keep ? `${path}?${keep}` : path);
   const item = (href: string, label: React.ReactNode, on: boolean, key: string) => (
     <Link
       key={key}
@@ -34,10 +38,10 @@ export function KindTabs({
   );
   return (
     <nav aria-label="Kinds" className="flex flex-wrap gap-1 sm:gap-1.5">
-      {item("/", allLabel, !active, "all")}
+      {item(withKeep("/"), allLabel, !active, "all")}
       {(active && !kinds.includes(active) ? [...kinds, active] : kinds).map((k) =>
         item(
-          `/kind/${k}`,
+          withKeep(`/kind/${k}`),
           <>
             <KindIcon kind={k} className="h-3.5 w-3.5" strokeWidth={1.75} />
             <span className="sr-only sm:not-sr-only">{kindPlural(k)}</span>

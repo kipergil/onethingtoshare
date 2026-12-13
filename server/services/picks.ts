@@ -5,7 +5,7 @@ import { isMyOneSlot, keepMyOne, planMyOne, type MyOneHolder } from "../../share
 import { MAX_IMAGES_PER_PICK } from "../../shared/images.js";
 import { completenessOf } from "../../shared/completeness.js";
 import type { PickCreateInput, PickUpdateInput } from "../../shared/schemas.js";
-import type { MyPicksResponse, Pick as PickDto } from "../../shared/types.js";
+import type { FeedResponse, MyPicksResponse, Pick as PickDto } from "../../shared/types.js";
 import type { MemberRow, PickRow, Storage } from "../storage.js";
 import { AppError, badRequest, forbidden, notFound } from "./errors.js";
 import { shapePickCreate, shapePickUpdate } from "./payload.js";
@@ -102,7 +102,7 @@ export function createPickService(storage: Storage) {
       // A member's feed choice applies to the whole feed only; a kind's own tab shows that kind.
       const selection = !kind && show ? parseFeedFilters(show.split(",")) : {};
       const include = Object.entries(selection).map(([k, categories]) => ({ kind: k as PickKind, categories: categories! }));
-      const rows = await storage.listPicks({
+      const query = {
         kind,
         category,
         include: toFeedFilters(selection).length ? include : undefined, // "everything" needs no filter
@@ -110,12 +110,16 @@ export function createPickService(storage: Storage) {
         text: find.text || undefined,
         hasImage: find.hasImage || undefined,
         hasLink: find.hasLink || undefined,
-        status: "published",
-        order: "best",
-        limit: FEED_PAGE_SIZE + 1,
-        offset: (page - 1) * FEED_PAGE_SIZE,
-      });
-      return { picks: rows.slice(0, FEED_PAGE_SIZE).filter(hasKnownKind).map(toPickDto), page, hasMore: rows.length > FEED_PAGE_SIZE };
+        status: "published" as const,
+      };
+      // How many match in all comes with page 1 only: later pages don't repeat the count.
+      const [rows, total] = await Promise.all([
+        storage.listPicks({ ...query, order: "best", limit: FEED_PAGE_SIZE + 1, offset: (page - 1) * FEED_PAGE_SIZE }),
+        page === 1 ? storage.countPicks(query) : Promise.resolve(undefined),
+      ]);
+      const out: FeedResponse = { picks: rows.slice(0, FEED_PAGE_SIZE).filter(hasKnownKind).map(toPickDto), page, hasMore: rows.length > FEED_PAGE_SIZE };
+      if (total !== undefined) out.total = total;
+      return out;
     },
 
     /** A member's page: one page of their picks, how many in all, and (on page 1) their ones. */

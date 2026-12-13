@@ -75,8 +75,7 @@ export function resetNavMemory() {
 export function pageName(key: string | null): string {
   if (!key) return "Feed";
   const path = key.split("?")[0];
-  if (path === "/" || path.startsWith("/kind/")) return "Feed";
-  if (path === "/search") return "Search";
+  if (path === "/" || path.startsWith("/kind/")) return new URLSearchParams(key.split("?")[1] ?? "").get("q") ? "Results" : "Feed";
   if (path.startsWith("/u/")) return "Profile";
   if (path === "/favorites") return "Favorites";
   if (path === "/me") return "My picks";
