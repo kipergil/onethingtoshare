@@ -38,9 +38,7 @@
     --kind-podcast: 190 45% 26%;
     --kind-place: 150 32% 24%;
     --kind-service: 220 14% 28%;
-    --kind-activity: 14 62% 38%;
     --kind-grocery: 88 38% 28%;
-    --kind-other: 0 0% 22%;
     --kind-ink: 40 30% 96%;
 
     /* The one z-index scale */
@@ -86,9 +84,7 @@
     --kind-podcast: 190 38% 30%;
     --kind-place: 150 26% 28%;
     --kind-service: 220 12% 32%;
-    --kind-activity: 14 50% 40%;
     --kind-grocery: 88 30% 32%;
-    --kind-other: 0 0% 28%;
     --kind-ink: 40 30% 96%;
   }
 

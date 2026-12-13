@@ -4,7 +4,8 @@
  * client (which reads the share-target query string).
  */
 import { z } from "zod";
-import { PICK_KINDS, type PickKind } from "./enums.js";
+import { keepCategories } from "./categories.js";
+import { PICK_KINDS, isPickKind, type PickKind } from "./enums.js";
 import type { LinkPreview } from "./types.js";
 import { normalizeLink } from "./text.js";
 
@@ -24,10 +25,13 @@ export type ShareDraftRequest = z.infer<typeof shareDraftRequestSchema>;
 
 /** What Claude is allowed to say about a message. Links and images never come from the model. */
 export interface MessageReading {
-  kind: PickKind;
+  /** Null when the message is about something none of the kinds fit. */
+  kind: PickKind | null;
   title: string;
   creator: string | null;
   note: string | null;
+  /** Categories of `kind` only (others are dropped). */
+  categories: string[];
 }
 
 /** The pre-filled form the member reviews before anything is saved. */
@@ -38,6 +42,8 @@ export interface ShareDraft {
   note: string | null;
   link_url: string | null;
   image_url: string | null;
+  /** Suggested categories for `kind`. */
+  categories: string[];
   /** Which sources contributed: the page's metadata, Claude, or only the raw text. */
   sources: Array<"page" | "ai" | "text">;
 }
@@ -78,23 +84,33 @@ const clip = (value: string | null | undefined, max: number): string | null => {
 };
 
 /**
- * Validate what the model returned. Anything that isn't a known kind or a
- * non-empty title is thrown away, so a confused reply can only ever fill less.
+ * Validate what the model returned. A missing title or an unknown kind throws the reading
+ * away; a null kind ("none fits") is kept, and categories that don't belong to the kind are dropped — so a
+ * confused reply can only ever fill less.
  */
 export function cleanReading(raw: unknown): MessageReading | null {
   const parsed = z
     .object({
-      kind: z.string(),
+      kind: z.string().nullable(),
       title: z.string(),
       creator: z.string().nullable().optional(),
       note: z.string().nullable().optional(),
+      categories: z.array(z.string()).nullable().optional(),
     })
     .safeParse(raw);
   if (!parsed.success) return null;
-  const kind = (PICK_KINDS as readonly string[]).includes(parsed.data.kind) ? (parsed.data.kind as PickKind) : null;
+  // null means "none of the kinds fit"; any other unknown value means a garbled reply.
+  if (parsed.data.kind !== null && !isPickKind(parsed.data.kind)) return null;
+  const kind = parsed.data.kind;
   const title = clip(parsed.data.title, 200);
-  if (!kind || !title) return null;
-  return { kind, title, creator: clip(parsed.data.creator, 200), note: clip(parsed.data.note, 600) };
+  if (!title) return null;
+  return {
+    kind,
+    title,
+    creator: clip(parsed.data.creator, 200),
+    note: clip(parsed.data.note, 600),
+    categories: kind ? keepCategories(kind, parsed.data.categories) : [],
+  };
 }
 
 /**
@@ -116,13 +132,16 @@ export function buildShareDraft(input: {
   if (!preview && !reading) sources.push("text");
 
   const firstLine = words.split("\n")[0] ?? "";
+  const kind = reading?.kind ?? preview?.kind ?? null;
   return {
-    kind: reading?.kind ?? preview?.kind ?? null,
+    kind,
     title: reading?.title ?? clip(preview?.title, 200) ?? (link ? null : clip(firstLine, 200)),
     creator: reading?.creator ?? clip(preview?.creator, 200),
     note: reading ? reading.note : clip(words, 600),
     link_url: link,
     image_url: preview?.image?.startsWith("https://") ? preview.image : null,
+    // Only the reading's own kind can carry its categories.
+    categories: kind && reading?.kind === kind ? reading.categories : [],
     sources,
   };
 }

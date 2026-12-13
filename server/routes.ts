@@ -108,7 +108,7 @@ export function buildRoutes(deps: RouteDeps): Router {
     "/feed",
     wrap(async (req, res) => {
       const q = parse(feedQuerySchema, req.query);
-      res.json(await picks.feed(q.kind, q.page));
+      res.json(await picks.feed(q.kind, q.page, q.category));
     }),
   );
 

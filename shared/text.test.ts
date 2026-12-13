@@ -28,7 +28,7 @@ describe("normalizeLink", () => {
 describe("kindsHeadline", () => {
   it("reads like the card", () => {
     expect(kindsHeadline(["movie", "book"])).toBe("A film and a book");
-    expect(kindsHeadline(["movie", "book", "activity", "book"])).toBe("A film, a book and an activity");
+    expect(kindsHeadline(["movie", "book", "place", "book"])).toBe("A film, a book and a place");
   });
 });
 

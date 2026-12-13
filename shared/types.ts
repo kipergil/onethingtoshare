@@ -19,6 +19,8 @@ export interface Pick {
   image_url?: string | null;
   /** Uploaded image ids, first is the cover. Absent while the schema migration is pending. */
   images?: string[];
+  /** Category values of the pick's kind (shown as tags). Absent while the schema migration is pending. */
+  categories?: string[];
   status: PickStatus;
   date_created: string;
   date_updated: string | null;

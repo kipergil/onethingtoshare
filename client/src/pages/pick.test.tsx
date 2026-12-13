@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Pick } from "@shared/types";
+import { CategoryTags } from "@/components/category-tags";
 import { PickCard } from "@/components/pick-card";
 import { galleryOf, hostOf } from "./pick";
 
@@ -49,5 +50,19 @@ describe("PickCard", () => {
     const { container } = render(<PickCard pick={base} index={1} />);
     const shown = container.querySelector("img:not([aria-hidden])");
     expect(shown).toHaveClass("object-contain");
+  });
+});
+
+describe("category tags", () => {
+  it("show on a card as text, at most three and a count", () => {
+    render(<PickCard pick={{ ...base, categories: ["drama", "romance", "comedy", "war"] }} index={1} />);
+    expect(screen.getByText("Drama")).toBeInTheDocument();
+    expect(screen.queryByText("War")).not.toBeInTheDocument();
+    expect(screen.getByText("+1")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Drama" })).not.toBeInTheDocument();
+  });
+  it("link to the kind's feed for that category on the item page", () => {
+    render(<CategoryTags kind="movie" categories={["scifi"]} linked />);
+    expect(screen.getByRole("link", { name: "Sci-fi" })).toHaveAttribute("href", "/kind/movie?category=scifi");
   });
 });

@@ -1,4 +1,5 @@
-import { ImagePlus, Link2, Loader2, Star, X } from "lucide-react";
+import { Check, ImagePlus, Link2, Loader2, Star, X } from "lucide-react";
+import { MAX_CATEGORIES_PER_PICK, PICK_CATEGORIES, keepCategories } from "@shared/categories";
 import { useEffect, useRef, useState } from "react";
 import { PICK_KINDS, PICK_KIND_CREATOR, PICK_KIND_PROMPTS, type PickKind, type PickStatus } from "@shared/enums";
 import { imageSrc, MAX_IMAGES_PER_PICK } from "@shared/images";
@@ -24,6 +25,8 @@ export interface PickFormValues {
   link_url: string;
   image_url: string;
   images: string[];
+  /** Category values of `kind`, in the order picked. */
+  categories: string[];
   status: PickStatus;
 }
 
@@ -38,6 +41,7 @@ export function valuesFrom(pick?: Partial<Pick>, defaults: { kind?: PickKind } =
     link_url: pick?.link_url ?? "",
     image_url: pick?.image_url ?? "",
     images: pick?.images ?? [],
+    categories: pick?.categories ?? [],
     status: pick?.status ?? "published",
   };
 }
@@ -53,6 +57,7 @@ export function buildPayload(mode: "create" | "edit", initial: PickFormValues, v
     const out: Record<string, unknown> = { kind: values.kind, title: values.title, status: values.status };
     for (const f of TEXT_FIELDS) if (f !== "title" && values[f].trim()) out[f] = values[f];
     if (values.images.length) out.images = values.images;
+    if (values.categories.length) out.categories = values.categories;
     return out as PickCreateInput;
   }
   const out: Record<string, unknown> = {};
@@ -60,7 +65,79 @@ export function buildPayload(mode: "create" | "edit", initial: PickFormValues, v
   if (values.status !== initial.status) out.status = values.status;
   for (const f of TEXT_FIELDS) if (values[f] !== initial[f]) out[f] = values[f];
   if (!sameList(values.images, initial.images)) out.images = values.images;
+  if (!sameList(values.categories, initial.categories)) out.categories = values.categories;
   return out as PickUpdateInput;
+}
+
+/** A new kind keeps only the tags that also belong to it. */
+export function withKind(values: PickFormValues, kind: PickKind): PickFormValues {
+  return { ...values, kind, categories: keepCategories(kind, values.categories) };
+}
+
+/** Adds or removes one tag; adding stops at the limit. */
+export function toggleCategory(values: PickFormValues, value: string): PickFormValues {
+  if (values.categories.includes(value)) return { ...values, categories: values.categories.filter((c) => c !== value) };
+  if (values.categories.length >= MAX_CATEGORIES_PER_PICK) return values;
+  return { ...values, categories: [...values.categories, value] };
+}
+
+/** How many tags show before "Show all", when the list is long. */
+const CATEGORY_PREVIEW = 12;
+
+/** The kind's categories as toggleable tags. Long lists show the first few (and any already picked) until expanded. */
+function CategoryPicker({ values, onToggle }: { values: PickFormValues; onToggle: (value: string) => void }) {
+  const [expanded, setExpanded] = useState(false);
+  if (!values.kind) return null;
+  const options = PICK_CATEGORIES[values.kind];
+  const long = options.length > CATEGORY_PREVIEW + 2;
+  const shown = !long || expanded ? options : options.filter(([v], i) => i < CATEGORY_PREVIEW || values.categories.includes(v));
+  const full = values.categories.length >= MAX_CATEGORIES_PER_PICK;
+
+  return (
+    <fieldset>
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <legend className="label-caps text-muted-foreground">Categories</legend>
+        <span className={cn("text-xs tabular-nums", full ? "text-foreground" : "text-muted-foreground")}>
+          {values.categories.length}/{MAX_CATEGORIES_PER_PICK}
+        </span>
+      </div>
+      <ul className="flex flex-wrap gap-1.5" aria-label={`Categories for ${kindLabel(values.kind).toLowerCase()}`}>
+        {shown.map(([value, label]) => {
+          const on = values.categories.includes(value);
+          return (
+            <li key={value}>
+              <button
+                type="button"
+                aria-pressed={on}
+                disabled={!on && full}
+                onClick={() => onToggle(value)}
+                className={cn(
+                  "inline-flex min-h-8 items-center gap-1 rounded-full border px-3 text-[0.8rem] font-medium active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40",
+                  on ? "border-accent bg-accent/10 text-accent" : "border-border bg-paper text-foreground/80 hover:border-foreground/40",
+                )}
+              >
+                {on ? <Check className="h-3.5 w-3.5" aria-hidden /> : null}
+                {label}
+              </button>
+            </li>
+          );
+        })}
+        {long ? (
+          <li>
+            <button
+              type="button"
+              onClick={() => setExpanded((e) => !e)}
+              aria-expanded={expanded}
+              className="inline-flex min-h-8 items-center rounded-full px-3 text-[0.8rem] font-semibold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              {expanded ? "Show fewer" : `Show all ${options.length}`}
+            </button>
+          </li>
+        ) : null}
+      </ul>
+      <p className="mt-2 text-xs text-muted-foreground">Optional. Pick up to {MAX_CATEGORIES_PER_PICK}; they show as tags.</p>
+    </fieldset>
+  );
 }
 
 /** Fills only what the member hasn't typed themselves: a preview never overwrites their words. */
@@ -208,7 +285,7 @@ export function PickForm({
                 type="button"
                 role="radio"
                 aria-checked={selected}
-                onClick={() => set("kind", k)}
+                onClick={() => setValues((v) => withKind(v, k))}
                 className={cn(
                   "inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium",
                   selected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-paper hover:border-foreground/40",
@@ -222,6 +299,8 @@ export function PickForm({
         </div>
         {errors.kind ? <p className="mt-2 text-sm text-destructive">{errors.kind}</p> : null}
       </fieldset>
+
+      <CategoryPicker values={values} onToggle={(value) => setValues((v) => toggleCategory(v, value))} />
 
       <div className="space-y-2">
         <Label htmlFor="title">Title</Label>

@@ -5,6 +5,7 @@ import type { Pick } from "@shared/types";
 import { cardLabel, nameOf, shortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { MemberAvatar } from "./member-avatar";
+import { CategoryTags } from "./category-tags";
 import { PickCover } from "./pick-cover";
 
 /** Where a pick's own page lives. */
@@ -66,6 +67,7 @@ export function PickCard({
         </h3>
         {pick.creator ? <p className="truncate text-sm text-foreground/75">{pick.creator}</p> : null}
         {pick.note ? <p className="mt-1.5 line-clamp-2 text-sm text-foreground/90">{pick.note}</p> : null}
+        <CategoryTags kind={pick.kind} categories={pick.categories} max={3} className="mt-2" />
         <div className="mt-auto flex items-center justify-between gap-2 pt-2">
           {showMember ? (
             <Link

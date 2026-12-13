@@ -11,6 +11,7 @@ describe("a draft from a forwarded message", () => {
       note: "Best lunch of my life",
       link_url: null,
       image_url: null,
+      categories: [],
       sources: ["ai"],
     });
     expect(values).toEqual({ ...valuesFrom(), title: "Çiya Sofrası", note: "Best lunch of my life" });
@@ -24,6 +25,7 @@ describe("a draft from a forwarded message", () => {
       note: "Watch it",
       link_url: "https://letterboxd.com/film/past-lives/",
       image_url: "https://img.example.com/p.jpg",
+      categories: ["drama", "romance"],
       sources: ["page", "ai"],
     });
     expect(buildPayload("create", initial, initial)).toEqual({
@@ -33,6 +35,7 @@ describe("a draft from a forwarded message", () => {
       note: "Watch it",
       link_url: "https://letterboxd.com/film/past-lives/",
       image_url: "https://img.example.com/p.jpg",
+      categories: ["drama", "romance"],
       status: "published",
     });
   });

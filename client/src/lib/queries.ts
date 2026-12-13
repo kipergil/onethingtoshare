@@ -6,7 +6,7 @@ import type { Comment, FavoritesResponse, FeedResponse, LikeResponse, LinkPrevie
 import { useApi } from "./api";
 
 export const keys = {
-  feed: (kind?: PickKind) => ["feed", kind ?? "all"] as const,
+  feed: (kind?: PickKind, category?: string) => ["feed", kind ?? "all", category ?? "all"] as const,
   profile: (username: string) => ["profile", username] as const,
   me: ["me"] as const,
   myPicks: ["me", "picks"] as const,
@@ -15,12 +15,17 @@ export const keys = {
   favorites: ["me", "favorites"] as const,
 };
 
-export function useFeed(kind?: PickKind) {
+export function useFeed(kind?: PickKind, category?: string) {
   const api = useApi();
   return useInfiniteQuery({
-    queryKey: keys.feed(kind),
+    queryKey: keys.feed(kind, category),
     initialPageParam: 1,
-    queryFn: ({ pageParam }) => api.get<FeedResponse>(`/feed?page=${pageParam}${kind ? `&kind=${kind}` : ""}`),
+    queryFn: ({ pageParam }) => {
+      const q = new URLSearchParams({ page: String(pageParam) });
+      if (kind) q.set("kind", kind);
+      if (kind && category) q.set("category", category);
+      return api.get<FeedResponse>(`/feed?${q}`);
+    },
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
     placeholderData: keepPreviousData,
   });

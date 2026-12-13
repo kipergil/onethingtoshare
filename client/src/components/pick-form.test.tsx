@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { LinkPreview, Pick } from "@shared/types";
-import { applyPreview, buildPayload, PickForm, valuesFrom } from "./pick-form";
+import { applyPreview, buildPayload, PickForm, toggleCategory, valuesFrom, withKind, type PickFormValues } from "./pick-form";
 
 const existing: Pick = {
   id: "p1",
@@ -117,5 +117,36 @@ describe("PickForm — what an edit sends", () => {
       creator: "Christopher Nolan",
       status: "published",
     });
+  });
+});
+
+describe("categories in the form", () => {
+  it("a new kind keeps only the tags that also belong to it", () => {
+    const movie = { ...valuesFrom(), kind: "movie" as const, categories: ["comedy", "western"] };
+    expect(withKind(movie, "series").categories).toEqual(["comedy", "western"]);
+    expect(withKind(movie, "music").categories).toEqual([]);
+  });
+
+  it("toggles a tag on and off, and stops adding at the limit", () => {
+    let v: PickFormValues = { ...valuesFrom(), kind: "movie" };
+    for (const c of ["action", "comedy", "drama", "crime", "horror"]) v = toggleCategory(v, c);
+    expect(toggleCategory(v, "war").categories).toHaveLength(5);
+    expect(toggleCategory(v, "drama").categories).toEqual(["action", "comedy", "crime", "horror"]);
+  });
+
+  it("sends tags on create, and on edit only when they changed (an empty list clears them)", () => {
+    const initial = valuesFrom({ kind: "movie", title: "X", categories: ["drama"] });
+    expect(buildPayload("create", initial, initial)).toMatchObject({ categories: ["drama"] });
+    expect(buildPayload("edit", initial, initial)).toEqual({});
+    expect(buildPayload("edit", initial, { ...initial, categories: [] })).toEqual({ categories: [] });
+    expect(buildPayload("create", valuesFrom({ kind: "movie", title: "X" }), valuesFrom({ kind: "movie", title: "X" }))).not.toHaveProperty("categories");
+  });
+
+  it("offers the chosen kind's categories as tags, and none before a kind is chosen", () => {
+    const { rerender } = render(<PickForm mode="create" initial={valuesFrom()} onSubmit={() => undefined} />);
+    expect(screen.queryByRole("button", { name: "Drama" })).not.toBeInTheDocument();
+    rerender(<PickForm key="m" mode="create" initial={valuesFrom({ kind: "music" })} onSubmit={() => undefined} />);
+    expect(screen.getByRole("button", { name: "Jazz" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByRole("button", { name: "Drama" })).not.toBeInTheDocument();
   });
 });

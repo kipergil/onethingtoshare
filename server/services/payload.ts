@@ -6,7 +6,7 @@
 import type { PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "../../shared/schemas.js";
 import type { MemberPatch, PickPatch, PickWrite } from "../storage.js";
 
-const PICK_UPDATABLE = ["kind", "title", "creator", "note", "link_url", "image_url", "images", "status"] as const;
+const PICK_UPDATABLE = ["kind", "title", "creator", "note", "link_url", "image_url", "images", "categories", "status"] as const;
 const PROFILE_UPDATABLE = ["username", "display_name", "bio"] as const;
 
 function pickDefined<T extends object, K extends keyof T>(input: T, keys: readonly K[]): Partial<Pick<T, K>> {
@@ -42,5 +42,7 @@ export function shapePickCreate(memberId: string, input: PickCreateInput): PickW
   // Only sent when there are images: a pick without any must still save while the
   // `images` column is pending a migration.
   if (input.images?.length) base.images = input.images;
+  // Same for categories: only sent when there are some.
+  if (input.categories?.length) base.categories = input.categories;
   return base;
 }

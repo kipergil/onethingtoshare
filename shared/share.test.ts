@@ -26,13 +26,18 @@ describe("pickShareLink / messageWords", () => {
 });
 
 describe("cleanReading", () => {
-  it("drops replies with an unknown kind or no title, and trims long fields", () => {
+  it("drops replies with an unknown kind or no title, keeps a null kind, and trims long fields", () => {
     expect(cleanReading({ kind: "car", title: "x" })).toBeNull();
+    expect(cleanReading({ kind: null, title: "x", categories: ["drama"] })).toEqual({ kind: null, title: "x", creator: null, note: null, categories: [] });
     expect(cleanReading({ kind: "book", title: "  " })).toBeNull();
     expect(cleanReading(null)).toBeNull();
     const r = cleanReading({ kind: "book", title: "T", creator: "", note: "n".repeat(700) });
     expect(r?.creator).toBeNull();
     expect(r?.note).toHaveLength(600);
+  });
+  it("keeps only the kind's own categories", () => {
+    expect(cleanReading({ kind: "movie", title: "T", categories: ["drama", "pop", "drama", "<script>"] })?.categories).toEqual(["drama"]);
+    expect(cleanReading({ kind: "movie", title: "T" })?.categories).toEqual([]);
   });
 });
 
@@ -58,10 +63,19 @@ describe("buildShareDraft", () => {
     const d = buildShareDraft({
       link: null,
       preview: null,
-      reading: { kind: "place", title: "Café", creator: null, note: null },
+      reading: { kind: "place", title: "Café", creator: null, note: null, categories: ["cafe"] },
       words: "lol",
     });
-    expect(d).toMatchObject({ kind: "place", title: "Café", note: null, sources: ["ai"] });
+    expect(d).toMatchObject({ kind: "place", title: "Café", note: null, categories: ["cafe"], sources: ["ai"] });
+  });
+  it("falls back to the page's kind, without the reading's categories, when the reading has no kind", () => {
+    const d = buildShareDraft({
+      link: "https://x.example",
+      preview: { ...preview, kind: "book" },
+      reading: { kind: null, title: "Thing", creator: null, note: null, categories: [] },
+      words: "",
+    });
+    expect(d).toMatchObject({ kind: "book", title: "Thing", categories: [] });
   });
 });
 

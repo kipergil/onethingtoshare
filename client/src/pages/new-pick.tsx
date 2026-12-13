@@ -17,6 +17,7 @@ export function valuesFromDraft(draft: ShareDraft): PickFormValues {
     note: draft.note,
     link_url: draft.link_url,
     image_url: draft.image_url,
+    categories: draft.categories,
   });
 }
 

@@ -4,6 +4,7 @@
  * in otts_members instead of custom fields on the system users table.
  */
 import { PICK_KINDS, PICK_KIND_LABELS, PICK_STATUSES } from "../../../shared/enums.js";
+import { ALL_CATEGORY_VALUES, MAX_CATEGORIES_PER_PICK } from "../../../shared/categories.js";
 import { MAX_IMAGES_PER_PICK } from "../../../shared/images.js";
 import {
   booleanField,
@@ -13,6 +14,7 @@ import {
   longTextField,
   m2o,
   selectField,
+  tagsField,
   textField,
   uuidPk,
   type CollectionDef,
@@ -91,6 +93,9 @@ export const COLLECTIONS: CollectionDef[] = [
       textField("link_url", { maxLength: 2000 }),
       textField("image_url", { maxLength: 2000, note: "Cover image found on the linked page" }),
       jsonField("images", { note: `Uploaded image file ids (max ${MAX_IMAGES_PER_PICK}), in the onethingtoshare file folder; the first is the cover` }),
+      tagsField("categories", ALL_CATEGORY_VALUES, {
+        note: `Up to ${MAX_CATEGORIES_PER_PICK} category values for the pick's kind (shared/categories.ts), shown as tags`,
+      }),
       selectField("status", PICK_STATUSES, { labels: statusLabels, default: "published", width: "half" }),
       dateCreatedField(),
       dateUpdatedField(),
