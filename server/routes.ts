@@ -7,6 +7,7 @@ import rateLimit from "express-rate-limit";
 import { ZodError, type ZodTypeAny, type z } from "zod";
 import { IMAGE_WIDTHS, MAX_IMAGE_BYTES, sniffImageType } from "../shared/images.js";
 import {
+  commentCreateSchema,
   feedQuerySchema,
   linkPreviewRequestSchema,
   pickCreateSchema,
@@ -26,6 +27,7 @@ import type { Storage } from "./storage.js";
 import type { MessageReader } from "./lib/anthropic.js";
 import { shareDraftRequestSchema } from "../shared/share.js";
 import { draftFromShare } from "./services/share.js";
+import { createSocialService } from "./services/social.js";
 
 export interface RouteDeps {
   storage: Storage;
@@ -67,6 +69,9 @@ export function buildRoutes(deps: RouteDeps): Router {
   const writeLimiter = limiter(60_000, 30); // creating and editing picks: abuse protection, not a plan limit
   const uploadLimiter = limiter(10 * 60_000, 30); // image uploads
   const aiLimiter = limiter(10 * 60_000, 30); // reads a page AND calls a paid model
+  const likeLimiter = limiter(60_000, 60); // like / unlike taps
+  const commentLimiter = limiter(10 * 60_000, 20); // comments: spam protection
+  const social = createSocialService(storage);
 
   async function requireMember(req: Request) {
     const member = await getCurrentUser(req);
@@ -164,6 +169,67 @@ export function buildRoutes(deps: RouteDeps): Router {
   );
 
   /* ------------------------------------------------------------- picks -- */
+
+  /* ---------------------------------------------- likes and comments -- */
+
+  router.get(
+    "/me/favorites",
+    isAuthenticated,
+    wrap(async (req, res) => {
+      const member = await requireMember(req);
+      res.set("cache-control", "no-store").json(await social.favorites(member));
+    }),
+  );
+
+  router.get(
+    "/picks/:id/social",
+    wrap(async (req, res) => {
+      const viewer = await getCurrentUser(req);
+      res.set("cache-control", "no-store").json(await social.get(viewer, String(req.params.id)));
+    }),
+  );
+
+  router.put(
+    "/picks/:id/like",
+    likeLimiter,
+    isAuthenticated,
+    wrap(async (req, res) => {
+      const member = await requireMember(req);
+      res.json(await social.like(member, String(req.params.id)));
+    }),
+  );
+
+  router.delete(
+    "/picks/:id/like",
+    likeLimiter,
+    isAuthenticated,
+    wrap(async (req, res) => {
+      const member = await requireMember(req);
+      res.json(await social.unlike(member, String(req.params.id)));
+    }),
+  );
+
+  router.post(
+    "/picks/:id/comments",
+    commentLimiter,
+    isAuthenticated,
+    wrap(async (req, res) => {
+      const member = await requireMember(req);
+      const input = parse(commentCreateSchema, req.body);
+      res.status(201).json(await social.comment(member, String(req.params.id), input));
+    }),
+  );
+
+  router.delete(
+    "/comments/:id",
+    likeLimiter,
+    isAuthenticated,
+    wrap(async (req, res) => {
+      const member = await requireMember(req);
+      await social.deleteComment(member, String(req.params.id));
+      res.status(204).end();
+    }),
+  );
 
   router.post(
     "/picks",

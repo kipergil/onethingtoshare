@@ -61,6 +61,12 @@ Nothing outside this folder is created or changed. That includes `directus_users
 
 **`otts_picks`**: `id`, `member` (m2o → otts_members, cascade), `kind` (`movie`, `series`, `book`, `music`, `podcast`, `place`, `service`, `activity`, `supermarket_product`, `other`), `title`, `creator` (labelled per kind: Director, Author, Artist, Brand…), `note`, `link_url`, `image_url` (picture from the linked page), `images` (JSON list of up to 3 uploaded file ids; the first is the cover), `status` (`published`/`draft`), `date_created`, `date_updated`
 
+**`otts_likes`**: `id`, `pick` (m2o → otts_picks, cascade), `member` (m2o → otts_members, cascade), `key` (`<pick id>:<member id>`, unique, so a member likes a pick at most once), `date_created`
+
+The **My favorites** page (`/favorites`, from `GET /api/me/favorites`) lists the picks a member likes, most recently liked first; a liked pick its owner has turned back into a draft is left out.
+
+**`otts_comments`**: `id`, `pick` (m2o → otts_picks, cascade), `member` (m2o → otts_members, cascade), `body` (up to 1000 characters), `date_created`
+
 **Uploads** live in the Directus *file* folder `onethingtoshare`. Each file's description records the member who uploaded it (`otts-member:<id>`), so a member can attach only their own uploads. Removing a photo from a pick, or deleting the pick, deletes the file.
 
 Columns from earlier versions (`otts_members.tier`, `stripe_customer_id`; `otts_picks.season`, `place`) are no longer declared or used. They stay in the database because `schema:apply` never drops anything.
@@ -139,7 +145,9 @@ Because the migration is a separate step, a deploy can get ahead of it. The app 
 
 **Adding a field:** declare it in `directus/src/schema/definitions.ts` and add it to `OPTIONAL_FIELDS`. Ship. Once it is applied in every environment, remove it from `OPTIONAL_FIELDS`.
 
-The service policy is named **"One Thing to Share Service"**, never a bare "Service", so it cannot collide with another project's policy on a shared Directus. It has CRUD on `otts_members` and `otts_picks`, and can read, create and delete files **only inside the `onethingtoshare` file folder** (plus read that one folder's id). It has no admin access, no panel login, and no schema, role, policy or user access.
+**Adding a collection:** declare it, and add it to `OPTIONAL_COLLECTIONS`. Its callers ask `hasCollection` first (cached for the same 5 minutes) and degrade: likes and comments read as unavailable and their writes answer 503, while the rest of the app serves normally. The health route lists the missing collection by name.
+
+The service policy is named **"One Thing to Share Service"**, never a bare "Service", so it cannot collide with another project's policy on a shared Directus. It has CRUD on `otts_members` and `otts_picks`, read/create/delete on `otts_likes` and `otts_comments` (no updates), and can read, create and delete files **only inside the `onethingtoshare` file folder** (plus read that one folder's id). It has no admin access, no panel login, and no schema, role, policy or user access.
 
 ---
 

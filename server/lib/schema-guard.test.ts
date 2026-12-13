@@ -22,7 +22,7 @@ function miniDirectus(known: Record<string, string[]>) {
     known,
     probe: async (collection: string, field: string) => {
       probes.push(`${collection}.${field}`);
-      return known[collection].includes(field);
+      return (known[collection] ?? []).includes(field);
     },
     read: (collection: string) => async (fields: string[]) => {
       calls.push({ collection, fields: [...fields] });
@@ -45,7 +45,7 @@ const OPTIONAL = { otts_picks: ["place", "image_url"] };
 describe("SchemaGuard.run (reads and updates)", () => {
   it("prunes optional fields the schema lacks and retries exactly once", async () => {
     const d = miniDirectus({ otts_picks: ["id", "title", "image_url"] });
-    const guard = new SchemaGuard({ probe: d.probe, optionalFields: OPTIONAL });
+    const guard = new SchemaGuard({ probe: d.probe, optionalFields: OPTIONAL, optionalCollections: [] });
     const fields = ["id", "title", "place", "image_url"];
 
     const result = await guard.run("otts_picks", fields, d.read("otts_picks"));
@@ -60,7 +60,7 @@ describe("SchemaGuard.run (reads and updates)", () => {
 
   it("does not retry when the failure has nothing to do with optional fields", async () => {
     const d = miniDirectus({ otts_picks: ["id"] });
-    const guard = new SchemaGuard({ probe: d.probe, optionalFields: OPTIONAL });
+    const guard = new SchemaGuard({ probe: d.probe, optionalFields: OPTIONAL, optionalCollections: [] });
     await expect(guard.run("otts_picks", ["id", "bogus"], d.read("otts_picks"))).rejects.toBeTruthy();
     expect(d.calls).toHaveLength(1);
     expect(d.probes).toHaveLength(0);
@@ -68,14 +68,14 @@ describe("SchemaGuard.run (reads and updates)", () => {
 
   it("rethrows when every optional field exists (the failure is real)", async () => {
     const d = miniDirectus({ otts_picks: ["id", "place", "image_url"] });
-    const guard = new SchemaGuard({ probe: d.probe, optionalFields: OPTIONAL });
+    const guard = new SchemaGuard({ probe: d.probe, optionalFields: OPTIONAL, optionalCollections: [] });
     await expect(guard.run("otts_picks", ["id", "place", "bogus"], d.read("otts_picks"))).rejects.toBeTruthy();
     expect(d.calls).toHaveLength(1);
   });
 
   it("also strips missing fields from an update payload before the retry", async () => {
     const d = miniDirectus({ otts_picks: ["id", "title"] });
-    const guard = new SchemaGuard({ probe: d.probe, optionalFields: OPTIONAL });
+    const guard = new SchemaGuard({ probe: d.probe, optionalFields: OPTIONAL, optionalCollections: [] });
     const payload: Record<string, unknown> = { title: "New", place: "Paris" };
     const sent: Array<Record<string, unknown>> = [];
     await guard.run(
@@ -93,7 +93,7 @@ describe("SchemaGuard.run (reads and updates)", () => {
 
   it("uses the cached probe on later calls instead of failing first", async () => {
     const d = miniDirectus({ otts_picks: ["id"] });
-    const guard = new SchemaGuard({ probe: d.probe, optionalFields: OPTIONAL });
+    const guard = new SchemaGuard({ probe: d.probe, optionalFields: OPTIONAL, optionalCollections: [] });
     await guard.run("otts_picks", ["id", "place"], d.read("otts_picks"));
     d.calls.length = 0;
     await guard.run("otts_picks", ["id", "place"], d.read("otts_picks"));
@@ -104,7 +104,7 @@ describe("SchemaGuard.run (reads and updates)", () => {
 describe("SchemaGuard.create", () => {
   it("settles the schema BEFORE sending, so the create is sent once and never duplicated", async () => {
     const d = miniDirectus({ otts_picks: ["id", "title"] });
-    const guard = new SchemaGuard({ probe: d.probe, optionalFields: OPTIONAL });
+    const guard = new SchemaGuard({ probe: d.probe, optionalFields: OPTIONAL, optionalCollections: [] });
 
     await guard.create("otts_picks", ["id", "title", "place"], { title: "Dune", place: "Arrakis" }, d.create("otts_picks"));
 
@@ -114,7 +114,7 @@ describe("SchemaGuard.create", () => {
 
   it("never retries a create that fails", async () => {
     const d = miniDirectus({ otts_picks: ["id", "title", "place", "image_url"] });
-    const guard = new SchemaGuard({ probe: d.probe, optionalFields: OPTIONAL });
+    const guard = new SchemaGuard({ probe: d.probe, optionalFields: OPTIONAL, optionalCollections: [] });
     // projection asks for an unknown non-optional field: the row is inserted, then the response fails
     await expect(guard.create("otts_picks", ["id", "nope"], { title: "Dune" }, d.create("otts_picks"))).rejects.toBeTruthy();
     expect(d.calls).toHaveLength(1);
@@ -126,7 +126,7 @@ describe("probe cache", () => {
   it("expires, so a long-lived process notices the migration landing", async () => {
     let now = 1_000;
     const d = miniDirectus({ otts_picks: ["id"] });
-    const guard = new SchemaGuard({ probe: d.probe, optionalFields: OPTIONAL, now: () => now });
+    const guard = new SchemaGuard({ probe: d.probe, optionalFields: OPTIONAL, optionalCollections: [], now: () => now });
 
     expect(await guard.pendingMigration()).toEqual(["otts_picks.image_url", "otts_picks.place"]);
     d.known.otts_picks.push("place", "image_url"); // schema:apply lands
@@ -139,8 +139,28 @@ describe("probe cache", () => {
 
   it("probes once per TTL, not once per request", async () => {
     const d = miniDirectus({ otts_picks: ["id", "place", "image_url"] });
-    const guard = new SchemaGuard({ probe: d.probe, optionalFields: OPTIONAL });
+    const guard = new SchemaGuard({ probe: d.probe, optionalFields: OPTIONAL, optionalCollections: [] });
     for (let i = 0; i < 5; i++) await guard.create("otts_picks", ["id"], { title: "x" }, async () => ({}));
     expect(d.probes).toHaveLength(2);
+  });
+});
+
+describe("optional collections", () => {
+  it("reports a missing collection, caches the answer, and notices it landing after the TTL", async () => {
+    let now = 1_000;
+    const d = miniDirectus({ otts_picks: ["id"] });
+    const guard = new SchemaGuard({ probe: d.probe, optionalFields: {}, optionalCollections: ["otts_likes"], now: () => now });
+
+    expect(await guard.hasCollection("otts_likes")).toBe(false);
+    expect(await guard.pendingMigration()).toEqual(["otts_likes"]);
+    expect(await guard.hasCollection("otts_picks")).toBe(true); // not optional: never probed
+    expect(d.probes).toEqual(["otts_likes.id"]);
+
+    d.known.otts_likes = ["id"]; // schema:apply lands
+    now += PROBE_TTL_MS - 1;
+    expect(await guard.hasCollection("otts_likes")).toBe(false);
+    now += 2;
+    expect(await guard.hasCollection("otts_likes")).toBe(true);
+    expect(await guard.pendingMigration()).toEqual([]);
   });
 });

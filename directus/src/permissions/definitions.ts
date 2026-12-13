@@ -91,4 +91,28 @@ const COLLECTION_PERMISSIONS: PermissionDef[] = [
     validation: { _and: [{ kind: { _in: [...PICK_KINDS] } }, { status: { _in: [...PICK_STATUSES] } }] },
   }),
   P("otts_picks", "delete"),
+  P("otts_likes", "read"),
+  P("otts_likes", "create", {
+    validation: {
+      _and: [
+        { pick: { _submitted: true } },
+        { member: { _submitted: true } },
+        { key: { _submitted: true } },
+        { key: { _nempty: true } },
+      ],
+    },
+  }),
+  P("otts_likes", "delete"),
+  P("otts_comments", "read"),
+  P("otts_comments", "create", {
+    validation: {
+      _and: [
+        { pick: { _submitted: true } },
+        { member: { _submitted: true } },
+        { body: { _submitted: true } },
+        { body: { _nempty: true } },
+      ],
+    },
+  }),
+  P("otts_comments", "delete"),
 ];
