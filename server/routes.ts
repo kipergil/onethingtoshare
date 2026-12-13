@@ -173,6 +173,15 @@ export function buildRoutes(deps: RouteDeps): Router {
   /* ---------------------------------------------- likes and comments -- */
 
   router.get(
+    "/me/favorites",
+    isAuthenticated,
+    wrap(async (req, res) => {
+      const member = await requireMember(req);
+      res.set("cache-control", "no-store").json(await social.favorites(member));
+    }),
+  );
+
+  router.get(
     "/picks/:id/social",
     wrap(async (req, res) => {
       const viewer = await getCurrentUser(req);

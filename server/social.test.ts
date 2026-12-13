@@ -139,3 +139,45 @@ describe("before the migration adds likes and comments", () => {
     expect(status.body.pendingMigration).toEqual(expect.arrayContaining(["otts_comments", "otts_likes"]));
   });
 });
+
+describe("favorites", () => {
+  const like = (fake: Awaited<ReturnType<typeof boot>>["fake"], pick: string, member: string, at: string) =>
+    fake.schema.otts_likes.rows.push({ id: `${pick}-${member}`, pick, member, key: `${pick}:${member}`, date_created: at });
+
+  it("lists the member's liked picks, most recently liked first, and nobody else's", async () => {
+    const { app, fake, ada, bob, eve } = await boot();
+    fake.schema.otts_picks.rows.push(
+      { id: "p2", member: eve.id, kind: "movie", title: "Second", creator: null, note: null, link_url: null, image_url: null, images: [], status: "published", date_created: "2026-12-02T00:00:00Z", date_updated: null },
+      { id: "p3", member: ada.id, kind: "place", title: "Not liked", creator: null, note: null, link_url: null, image_url: null, images: [], status: "published", date_created: "2026-12-03T00:00:00Z", date_updated: null },
+    );
+    like(fake, "p1", bob.id, "2026-12-05T00:00:00Z");
+    like(fake, "p2", bob.id, "2026-12-06T00:00:00Z");
+    like(fake, "p3", eve.id, "2026-12-06T00:00:00Z");
+
+    const res = await request(app).get("/api/me/favorites").set(as("user_bob"));
+    expect(res.status).toBe(200);
+    expect(res.body.available).toBe(true);
+    expect(res.body.picks.map((p: { id: string }) => p.id)).toEqual(["p2", "p1"]);
+    expect(res.body.picks[0]).toMatchObject({ title: "Second", member: { id: eve.id } });
+
+    await request(app).delete("/api/picks/p2/like").set(as("user_bob"));
+    const after = await request(app).get("/api/me/favorites").set(as("user_bob"));
+    expect(after.body.picks.map((p: { id: string }) => p.id)).toEqual(["p1"]);
+  });
+
+  it("hides a liked pick its owner has since turned back into a draft", async () => {
+    const { app, fake, bob } = await boot();
+    like(fake, "p1", bob.id, "2026-12-05T00:00:00Z");
+    like(fake, "draft1", bob.id, "2026-12-06T00:00:00Z");
+    const res = await request(app).get("/api/me/favorites").set(as("user_bob"));
+    expect(res.body.picks.map((p: { id: string }) => p.id)).toEqual(["p1"]);
+  });
+
+  it("is private to a signed-in member, and empty before the migration", async () => {
+    expect((await request((await boot()).app).get("/api/me/favorites")).status).toBe(401);
+    const old = await boot(oldSchema());
+    const res = await request(old.app).get("/api/me/favorites").set(as("user_bob"));
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ available: false, picks: [] });
+  });
+});

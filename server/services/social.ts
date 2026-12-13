@@ -7,10 +7,14 @@
  * and writes answer 503 instead of failing inside Directus.
  */
 import type { CommentCreateInput } from "../../shared/schemas.js";
-import type { Comment, LikeResponse, PickSocial } from "../../shared/types.js";
+import type { Comment, FavoritesResponse, LikeResponse, PickSocial } from "../../shared/types.js";
 import { COLLECTIONS, type CommentRow, type MemberRow, type PickRow, type Storage } from "../storage.js";
 import { badRequest, forbidden, notFound, unavailable } from "./errors.js";
 import { canViewPick, isOwner, type Viewer } from "./permissions.js";
+import { toPickDto } from "./picks.js";
+
+/** At most this many favorites are listed. */
+export const MAX_FAVORITES = 200;
 
 export function canInteract(viewer: Viewer, pick: Pick<PickRow, "status">): boolean {
   return !!viewer && pick.status === "published";
@@ -69,6 +73,20 @@ export function createSocialService(storage: Storage) {
   }
 
   return {
+    /** The member's liked picks that they can still see, most recently liked first. */
+    async favorites(viewer: MemberRow): Promise<FavoritesResponse> {
+      if (!(await storage.hasCollection(COLLECTIONS.likes))) return { available: false, picks: [] };
+      const ids = [...new Set(await storage.listLikedPickIds(viewer.id, MAX_FAVORITES))];
+      if (!ids.length) return { available: true, picks: [] };
+      const rows = await storage.listPicks({ ids, limit: ids.length });
+      const byId = new Map(rows.filter((r) => canViewPick(viewer, r)).map((r) => [r.id, r]));
+      const picks = ids.flatMap((id) => {
+        const row = byId.get(id);
+        return row ? [toPickDto(row)] : [];
+      });
+      return { available: true, picks };
+    },
+
     async get(viewer: Viewer, pickId: string): Promise<PickSocial> {
       const pick = await loadVisible(viewer, pickId);
       const can_interact = canInteract(viewer, pick);

@@ -87,6 +87,8 @@ export type PickPatch = Partial<Omit<PickWrite, "member">>;
 
 export interface PickQuery {
   memberId?: string;
+  /** Only these picks. */
+  ids?: string[];
   kind?: PickKind;
   status?: PickStatus;
   limit: number;
@@ -127,6 +129,8 @@ export interface Storage {
   /** Whether a collection added by a recent migration exists yet. */
   hasCollection(collection: string): Promise<boolean>;
   listLikes(pickId: string): Promise<LikeRow[]>;
+  /** Ids of the picks a member likes, most recently liked first. */
+  listLikedPickIds(memberId: string, limit: number): Promise<string[]>;
   /** Adds the like; "exists" when this member already likes the pick (never a duplicate row). */
   createLike(pickId: string, memberId: string): Promise<"created" | "exists">;
   deleteLike(pickId: string, memberId: string): Promise<void>;
@@ -222,6 +226,7 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
   function pickFilter(q: PickQuery): Filter | undefined {
     return and(
       q.memberId ? { member: { _eq: q.memberId } } : null,
+      q.ids ? { id: { _in: q.ids } } : null,
       q.kind ? { kind: { _eq: q.kind } } : null,
       q.status ? { status: { _eq: q.status } } : null,
     );
@@ -370,6 +375,13 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
 
     async listLikes(pickId) {
       return req<LikeRow[]>(readItems(L as never, { fields: ["id", "member"], filter: { pick: { _eq: pickId } }, limit: -1 } as never));
+    },
+
+    async listLikedPickIds(memberId, limit) {
+      const rows = await req<Array<{ pick: string | null }>>(
+        readItems(L as never, { fields: ["pick"], filter: { member: { _eq: memberId } }, sort: ["-date_created"], limit } as never),
+      );
+      return rows.map((r) => r.pick).filter((id): id is string => !!id);
     },
 
     async createLike(pickId, memberId) {

@@ -63,6 +63,8 @@ Nothing outside this folder is created or changed. That includes `directus_users
 
 **`otts_likes`**: `id`, `pick` (m2o → otts_picks, cascade), `member` (m2o → otts_members, cascade), `key` (`<pick id>:<member id>`, unique, so a member likes a pick at most once), `date_created`
 
+The **My favorites** page (`/favorites`, from `GET /api/me/favorites`) lists the picks a member likes, most recently liked first; a liked pick its owner has turned back into a draft is left out.
+
 **`otts_comments`**: `id`, `pick` (m2o → otts_picks, cascade), `member` (m2o → otts_members, cascade), `body` (up to 1000 characters), `date_created`
 
 **Uploads** live in the Directus *file* folder `onethingtoshare`. Each file's description records the member who uploaded it (`otts-member:<id>`), so a member can attach only their own uploads. Removing a photo from a pick, or deleting the pick, deletes the file.

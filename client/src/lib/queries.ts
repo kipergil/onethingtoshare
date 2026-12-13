@@ -2,7 +2,7 @@ import type { ShareDraft, ShareDraftRequest } from "@shared/share";
 import { keepPreviousData, useMutation, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import type { PickKind } from "@shared/enums";
 import type { CommentCreateInput, PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "@shared/schemas";
-import type { Comment, FeedResponse, LikeResponse, LinkPreview, Me, MeResponse, Pick, PickSocial, ProfileResponse, UploadedImage } from "@shared/types";
+import type { Comment, FavoritesResponse, FeedResponse, LikeResponse, LinkPreview, Me, MeResponse, Pick, PickSocial, ProfileResponse, UploadedImage } from "@shared/types";
 import { useApi } from "./api";
 
 export const keys = {
@@ -12,6 +12,7 @@ export const keys = {
   myPicks: ["me", "picks"] as const,
   pick: (id: string) => ["pick", id] as const,
   social: (id: string) => ["social", id] as const,
+  favorites: ["me", "favorites"] as const,
 };
 
 export function useFeed(kind?: PickKind) {
@@ -99,6 +100,11 @@ export function useUploadImage() {
   return useMutation({ mutationFn: (file: Blob) => api.upload<UploadedImage>("/uploads", file) });
 }
 
+export function useFavorites() {
+  const api = useApi();
+  return useQuery({ queryKey: keys.favorites, queryFn: () => api.get<FavoritesResponse>("/me/favorites") });
+}
+
 /** Likes and comments on a pick. Re-read when who's signed in changes (liked / can_delete depend on it). */
 export function usePickSocial(id: string | undefined, viewer: string | null) {
   const api = useApi();
@@ -127,6 +133,7 @@ export function useToggleLike(id: string, viewer: string | null) {
     },
     onSuccess: (res) => {
       qc.setQueryData<PickSocial>(key, (old) => (old ? { ...old, ...res } : old));
+      void qc.invalidateQueries({ queryKey: keys.favorites });
     },
   });
 }

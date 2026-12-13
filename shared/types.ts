@@ -64,6 +64,13 @@ export interface PickSocial {
   comments: Comment[];
 }
 
+/** The picks a member likes, most recently liked first. */
+export interface FavoritesResponse {
+  /** False while the migration that adds likes is pending. */
+  available: boolean;
+  picks: Pick[];
+}
+
 export interface LikeResponse {
   likes: number;
   liked: boolean;
