@@ -90,6 +90,17 @@ export const jsonField = (field: string, o: Common = {}): FieldDef => ({
   schema: { is_nullable: !o.required },
 });
 
+/**
+ * A list of tags stored as comma-separated text (Directus "csv"), so it can be filtered
+ * with _contains — a json field can't be. `presets` are offered in the panel.
+ */
+export const tagsField = (field: string, presets: readonly string[], o: Common = {}): FieldDef => ({
+  field,
+  type: "csv",
+  meta: meta({ ...o, interface: "tags", options: { presets: [...presets], allowCustom: false }, special: ["cast-csv"] }),
+  schema: { is_nullable: !o.required },
+});
+
 /** A dropdown whose choices are generated from a shared enum. */
 export const selectField = <T extends string>(
   field: string,

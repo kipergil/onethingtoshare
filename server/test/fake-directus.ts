@@ -36,7 +36,7 @@ export interface RecordedRequest {
 const PICK_FIELDS_V1 = ["id", "member", "kind", "title", "creator", "note", "season", "link_url", "image_url", "place", "status", "date_created", "date_updated"];
 const MEMBER_FIELDS_V1 = ["id", "external_user_id", "username", "display_name", "avatar_url", "bio", "tier", "stripe_customer_id", "is_admin", "date_created", "date_updated"];
 
-/** The schema as it was BEFORE the latest migration: no picks.images, no likes or comments. */
+/** The schema as it was BEFORE the latest migrations: no picks.images or picks.categories, no likes or comments. */
 export function oldSchema(): FakeSchema {
   return {
     otts_members: { fields: [...MEMBER_FIELDS_V1], unique: ["external_user_id", "username"], rows: [] },
@@ -47,7 +47,7 @@ export function oldSchema(): FakeSchema {
 /** The current schema, matching directus/src/schema/definitions.ts. */
 export function currentSchema(): FakeSchema {
   const s = oldSchema();
-  s.otts_picks.fields.push("images");
+  s.otts_picks.fields.push("images", "categories");
   s.otts_likes = { fields: ["id", "pick", "member", "key", "date_created"], relations: { pick: "otts_picks", member: "otts_members" }, unique: ["key"], rows: [] };
   s.otts_comments = { fields: ["id", "pick", "member", "body", "date_created"], relations: { pick: "otts_picks", member: "otts_members" }, rows: [] };
   return s;
@@ -91,6 +91,8 @@ function matches(row: Record<string, unknown>, filter: unknown): boolean {
         case "_neq": return String(v) !== String(arg);
         case "_gte": return v != null && String(v) >= String(arg);
         case "_in": return (arg as unknown[]).includes(v);
+        // A csv field is stored as "a,b": _contains is a substring match on that text.
+        case "_contains": return (Array.isArray(v) ? v.join(",") : String(v ?? "")).includes(String(arg));
         case "_nnull": return v != null;
         case "_null": return arg ? v == null : v != null;
         default: throw new Error(`fake directus: unsupported operator ${op}`);

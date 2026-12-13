@@ -53,7 +53,7 @@ describe("POST /api/share/draft", () => {
   it("reads the link inside a forwarded message, and lets Claude name the thing", async () => {
     const reader: MessageReader = async (input) => {
       seenInput = input;
-      return { kind: "movie", title: "Past Lives", creator: "Celine Song", note: "It wrecked me in the best way." };
+      return { kind: "movie", title: "Past Lives", creator: "Celine Song", note: "It wrecked me in the best way.", categories: ["drama", "romance", "jazz"] };
     };
     let seenInput: Parameters<MessageReader>[0] | undefined;
     const { post, seen } = await boot({ reader });
@@ -70,6 +70,7 @@ describe("POST /api/share/draft", () => {
       note: "It wrecked me in the best way.",
       link_url: "https://letterboxd.com/film/past-lives/",
       image_url: "https://img.example.com/past-lives.jpg",
+      categories: ["drama", "romance"],
       sources: ["page", "ai"],
     });
   });

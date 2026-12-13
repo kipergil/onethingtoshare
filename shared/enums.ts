@@ -12,9 +12,7 @@ export const PICK_KINDS = [
   "podcast",
   "place",
   "service",
-  "activity",
   "supermarket_product",
-  "other",
 ] as const;
 export type PickKind = (typeof PICK_KINDS)[number];
 
@@ -27,9 +25,7 @@ export const PICK_KIND_LABELS: Record<PickKind, { label: string; plural: string;
   podcast: { label: "Podcast", plural: "Podcasts", noun: "podcast" },
   place: { label: "Place", plural: "Places", noun: "place" },
   service: { label: "Service", plural: "Services", noun: "service" },
-  activity: { label: "Activity", plural: "Activities", noun: "activity" },
   supermarket_product: { label: "Supermarket product", plural: "Supermarket products", noun: "product" },
-  other: { label: "Other", plural: "Other", noun: "thing" },
 };
 
 /** The prompt each kind asks the member. */
@@ -41,9 +37,7 @@ export const PICK_KIND_PROMPTS: Record<PickKind, string> = {
   podcast: "The one podcast you never skip",
   place: "The one place worth the trip",
   service: "The one service you'd vouch for",
-  activity: "The one thing you'd tell people to go and do",
   supermarket_product: "The one supermarket find you keep buying",
-  other: "The one thing that doesn't fit a box",
 };
 
 /** The "By" field, named for each kind: who made, wrote, hosts or sells it. */
@@ -55,9 +49,7 @@ export const PICK_KIND_CREATOR: Record<PickKind, { label: string; placeholder: s
   podcast: { label: "Host", placeholder: "Host or show" },
   place: { label: "Located in", placeholder: "City or neighbourhood" },
   service: { label: "Provider", placeholder: "Company or person" },
-  activity: { label: "Organised by", placeholder: "Club, company or person" },
   supermarket_product: { label: "Brand", placeholder: "Brand or supermarket" },
-  other: { label: "Made by", placeholder: "Maker or brand" },
 };
 
 export const PICK_STATUSES = ["published", "draft"] as const;

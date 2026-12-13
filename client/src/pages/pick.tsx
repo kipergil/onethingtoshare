@@ -9,6 +9,7 @@ import { KindIcon } from "@/components/kind-icon";
 import { MemberAvatar } from "@/components/member-avatar";
 import { PickCover } from "@/components/pick-cover";
 import { CommentsSection, LikeButton } from "@/components/pick-social";
+import { CategoryTags } from "@/components/category-tags";
 import { PickDetailSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
@@ -145,6 +146,8 @@ export default function PickPage() {
                 {p.creator}
               </p>
             ) : null}
+
+            <CategoryTags kind={p.kind} categories={p.categories} linked className="mt-4" />
 
             {p.note ? (
               <blockquote className="mt-6 whitespace-pre-line border-l-2 border-accent pl-4 font-display text-xl italic leading-snug text-foreground/90">

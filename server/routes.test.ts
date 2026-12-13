@@ -140,7 +140,7 @@ describe("images", () => {
   it("deletes an image when it is removed from a pick, and all of them with the pick", async () => {
     const { app, fake } = await boot();
     const [a, b] = [(await upload(app, "user_freda")).body.id, (await upload(app, "user_freda")).body.id];
-    const pick = await request(app).post("/api/picks").set("x-test-user", "user_freda").send({ kind: "activity", title: "Walk", images: [a, b] });
+    const pick = await request(app).post("/api/picks").set("x-test-user", "user_freda").send({ kind: "place", title: "Walk", images: [a, b] });
     const edited = await request(app).patch(`/api/picks/${pick.body.id}`).set("x-test-user", "user_freda").send({ images: [b] });
     expect(edited.body.images).toEqual([b]);
     expect([...fake.files.keys()]).toEqual([b]);

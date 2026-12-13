@@ -52,6 +52,8 @@ export interface PickRow {
   link_url: string | null;
   image_url?: string | null;
   images?: string[] | null;
+  /** Directus returns a csv field as an array; older rows may hold null or "". */
+  categories?: string[] | string | null;
   status: PickStatus;
   date_created: string;
   date_updated: string | null;
@@ -90,6 +92,8 @@ export interface PickQuery {
   /** Only these picks. */
   ids?: string[];
   kind?: PickKind;
+  /** Only picks tagged with this category value. */
+  category?: string;
   status?: PickStatus;
   limit: number;
   offset?: number;
@@ -163,6 +167,7 @@ const PICK_FIELDS = [
   "link_url",
   "image_url",
   "images",
+  "categories",
   "status",
   "date_created",
   "date_updated",
@@ -228,6 +233,9 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
       q.memberId ? { member: { _eq: q.memberId } } : null,
       q.ids ? { id: { _in: q.ids } } : null,
       q.kind ? { kind: { _eq: q.kind } } : null,
+      // A csv field is text: _contains is a substring match, which is exact because no category
+      // value contains another within a kind (shared/categories.test.ts), and kind is filtered too.
+      q.category ? { categories: { _contains: q.category } } : null,
       q.status ? { status: { _eq: q.status } } : null,
     );
   }
@@ -294,6 +302,9 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     },
 
     async listPicks(q) {
+      // Before the migration adds categories, nothing can carry one; a filter naming the
+      // field would fail the whole request.
+      if (q.category && (await guard.missingFields(P)).has("categories")) return [];
       return guard.run(P, pickFields(), (fields) =>
         req<PickRow[]>(
           readItems(P as never, {

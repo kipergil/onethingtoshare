@@ -1,4 +1,5 @@
-import type { PickKind } from "../../shared/enums.js";
+import { PICK_KIND_LABELS, isPickKind, type PickKind } from "../../shared/enums.js";
+import { categoryLabel, isCategoryOf, keepCategories } from "../../shared/categories.js";
 import { MAX_IMAGES_PER_PICK } from "../../shared/images.js";
 import type { PickCreateInput, PickUpdateInput } from "../../shared/schemas.js";
 import type { Pick as PickDto } from "../../shared/types.js";
@@ -8,6 +9,24 @@ import { shapePickCreate, shapePickUpdate } from "./payload.js";
 import { canEditPick, canViewPick, type Viewer } from "./permissions.js";
 
 export const FEED_PAGE_SIZE = 24;
+
+/** A stored csv value as a list: Directus gives an array, older rows null or "". */
+export function storedCategories(value: PickRow["categories"]): string[] {
+  if (Array.isArray(value)) return value;
+  return typeof value === "string" && value ? value.split(",") : [];
+}
+
+/** 400 unless every category belongs to `kind`. Returns them deduplicated, in the order given. */
+export function assertCategoriesOf(kind: PickKind, categories: string[]): string[] {
+  const foreign = categories.filter((c) => !isCategoryOf(kind, c));
+  if (foreign.length) {
+    throw badRequest(`${foreign.map((c) => `"${categoryLabel(kind, c)}"`).join(", ")} ${foreign.length > 1 ? "aren't categories" : "isn't a category"} for ${PICK_KIND_LABELS[kind].plural.toLowerCase()}`);
+  }
+  return [...new Set(categories)];
+}
+
+/** Rows whose kind has been retired are left out rather than sent to a client that can't show them. */
+const hasKnownKind = (row: PickRow) => isPickKind(row.kind);
 
 export function toPickDto(row: PickRow): PickDto {
   return {
@@ -19,6 +38,8 @@ export function toPickDto(row: PickRow): PickDto {
     link_url: row.link_url ?? null,
     ...(row.image_url !== undefined ? { image_url: row.image_url } : {}),
     ...(row.images !== undefined ? { images: Array.isArray(row.images) ? row.images : [] } : {}),
+    // Values no longer in the kind's list are hidden, not shown as raw slugs.
+    ...(row.categories !== undefined ? { categories: keepCategories(row.kind, storedCategories(row.categories)) } : {}),
     status: row.status,
     date_created: row.date_created,
     date_updated: row.date_updated ?? null,
@@ -61,30 +82,33 @@ export function createPickService(storage: Storage) {
   }
 
   return {
-    async feed(kind: PickKind | undefined, page: number) {
+    async feed(kind: PickKind | undefined, page: number, category?: string) {
+      if (category && (!kind || !isCategoryOf(kind, category))) throw badRequest("Unknown category");
       const rows = await storage.listPicks({
         kind,
+        category,
         status: "published",
         limit: FEED_PAGE_SIZE + 1,
         offset: (page - 1) * FEED_PAGE_SIZE,
       });
-      return { picks: rows.slice(0, FEED_PAGE_SIZE).map(toPickDto), page, hasMore: rows.length > FEED_PAGE_SIZE };
+      return { picks: rows.slice(0, FEED_PAGE_SIZE).filter(hasKnownKind).map(toPickDto), page, hasMore: rows.length > FEED_PAGE_SIZE };
     },
 
     async byMember(member: MemberRow, viewer: Viewer) {
       const own = viewer?.id === member.id;
       const rows = await storage.listPicks({ memberId: member.id, status: own ? undefined : "published", limit: 200 });
-      return rows.map(toPickDto);
+      return rows.filter(hasKnownKind).map(toPickDto);
     },
 
     async get(viewer: Viewer, id: string) {
       const pick = await storage.getPick(id);
-      if (!pick || !canViewPick(viewer, pick)) throw notFound("Pick not found");
+      if (!pick || !hasKnownKind(pick) || !canViewPick(viewer, pick)) throw notFound("Pick not found");
       return toPickDto(pick);
     },
 
     async create(member: MemberRow, input: PickCreateInput) {
       const data = shapePickCreate(member.id, input);
+      if (data.categories) data.categories = assertCategoriesOf(data.kind, storedCategories(data.categories));
       if (data.images?.length) await assertImagesAttachable(storage, data.images, member.id);
       return toPickDto(await storage.createPick(data));
     },
@@ -92,6 +116,15 @@ export function createPickService(storage: Storage) {
     async update(member: MemberRow, id: string, input: PickUpdateInput) {
       const current = await loadEditable(member, id);
       const patch = shapePickUpdate(input);
+      const kind = patch.kind ?? current.kind;
+      if (patch.categories !== undefined) {
+        patch.categories = assertCategoriesOf(kind, storedCategories(patch.categories));
+      } else if (patch.kind && patch.kind !== current.kind && current.categories !== undefined) {
+        // A new kind keeps only the tags that also belong to it (a "Comedy" movie that becomes a series stays "Comedy").
+        const before = storedCategories(current.categories);
+        const kept = keepCategories(kind, before);
+        if (kept.length !== before.length) patch.categories = kept;
+      }
       if (Object.keys(patch).length === 0) return toPickDto(current);
       const before = Array.isArray(current.images) ? current.images : [];
       if (patch.images) await assertImagesAttachable(storage, patch.images, current.member.id, before);

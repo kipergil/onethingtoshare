@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PICK_KINDS, PICK_STATUSES } from "./enums.js";
+import { MAX_CATEGORIES_PER_PICK } from "./categories.js";
 import { MAX_IMAGES_PER_PICK } from "./images.js";
 import { USERNAME_MAX, USERNAME_MIN, isValidUsername, normalizeLink } from "./text.js";
 
@@ -39,6 +40,11 @@ const images = z
   .max(MAX_IMAGES_PER_PICK, `Up to ${MAX_IMAGES_PER_PICK} images per item`)
   .refine((ids) => new Set(ids).size === ids.length, "The same image is listed twice");
 
+/** Category values (tags); whether they belong to the pick's kind is checked by the server, which knows the kind. */
+const categories = z
+  .array(z.string().trim().min(1).max(40))
+  .max(MAX_CATEGORIES_PER_PICK, `Up to ${MAX_CATEGORIES_PER_PICK} categories`);
+
 export const pickCreateSchema = z.object({
   kind: z.enum(PICK_KINDS),
   title: z.string().trim().min(1, "Give it a title").max(200),
@@ -47,6 +53,7 @@ export const pickCreateSchema = z.object({
   link_url: optionalLink,
   image_url: optionalHttpsImage,
   images: images.optional(),
+  categories: categories.optional(),
   status: z.enum(PICK_STATUSES).optional(),
 });
 export type PickCreateInput = z.infer<typeof pickCreateSchema>;
@@ -61,6 +68,7 @@ export const pickUpdateSchema = z
     link_url: optionalLink,
     image_url: optionalHttpsImage,
     images: images.optional(),
+    categories: categories.optional(),
     status: z.enum(PICK_STATUSES).optional(),
   })
   .strict();
@@ -86,6 +94,7 @@ export const linkPreviewRequestSchema = z.object({ url: z.string().min(1).max(20
 
 export const feedQuerySchema = z.object({
   kind: z.enum(PICK_KINDS).optional(),
+  category: z.string().trim().min(1).max(40).optional(),
   page: z.coerce.number().int().min(1).max(500).default(1),
 });
 
