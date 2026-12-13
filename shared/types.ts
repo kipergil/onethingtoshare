@@ -21,6 +21,10 @@ export interface Pick {
   images?: string[];
   /** Category values of the pick's kind (shown as tags). Absent while the schema migration is pending. */
   categories?: string[];
+  /** "My one" slots the pick holds: "*" (overall for its kind) and/or its tags. Absent before the migration. */
+  my_one?: string[];
+  /** Slots it held until another of the member's picks took them. */
+  former_my_one?: string[];
   status: PickStatus;
   date_created: string;
   date_updated: string | null;

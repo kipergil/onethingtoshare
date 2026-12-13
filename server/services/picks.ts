@@ -1,11 +1,12 @@
 import { PICK_KIND_LABELS, isPickKind, type PickKind } from "../../shared/enums.js";
 import { categoryLabel, isCategoryOf, keepCategories } from "../../shared/categories.js";
 import { parseFeedFilters, toFeedFilters } from "../../shared/feed.js";
+import { isMyOneSlot, keepMyOne, planMyOne, type MyOneHolder } from "../../shared/my-one.js";
 import { MAX_IMAGES_PER_PICK } from "../../shared/images.js";
 import type { PickCreateInput, PickUpdateInput } from "../../shared/schemas.js";
 import type { Pick as PickDto } from "../../shared/types.js";
 import type { MemberRow, PickRow, Storage } from "../storage.js";
-import { badRequest, forbidden, notFound } from "./errors.js";
+import { AppError, badRequest, forbidden, notFound } from "./errors.js";
 import { shapePickCreate, shapePickUpdate } from "./payload.js";
 import { canEditPick, canViewPick, type Viewer } from "./permissions.js";
 
@@ -41,6 +42,11 @@ export function toPickDto(row: PickRow): PickDto {
     ...(row.images !== undefined ? { images: Array.isArray(row.images) ? row.images : [] } : {}),
     // Values no longer in the kind's list are hidden, not shown as raw slugs.
     ...(row.categories !== undefined ? { categories: keepCategories(row.kind, storedCategories(row.categories)) } : {}),
+    // A slot whose tag the pick no longer has is not shown.
+    ...(row.my_one !== undefined ? { my_one: keepMyOne(row.kind, storedCategories(row.categories), storedCategories(row.my_one)) } : {}),
+    ...(row.former_my_one !== undefined
+      ? { former_my_one: keepMyOne(row.kind, storedCategories(row.categories), storedCategories(row.former_my_one)) }
+      : {}),
     status: row.status,
     date_created: row.date_created,
     date_updated: row.date_updated ?? null,
@@ -83,7 +89,7 @@ export function createPickService(storage: Storage) {
   }
 
   return {
-    async feed(kind: PickKind | undefined, page: number, category?: string, show?: string) {
+    async feed(kind: PickKind | undefined, page: number, category?: string, show?: string, myOneOnly = false) {
       if (category && (!kind || !isCategoryOf(kind, category))) throw badRequest("Unknown category");
       // A member's feed choice applies to the whole feed only; a kind's own tab shows that kind.
       const selection = !kind && show ? parseFeedFilters(show.split(",")) : {};
@@ -92,6 +98,7 @@ export function createPickService(storage: Storage) {
         kind,
         category,
         include: toFeedFilters(selection).length ? include : undefined, // "everything" needs no filter
+        myOneOnly: myOneOnly || undefined,
         status: "published",
         limit: FEED_PAGE_SIZE + 1,
         offset: (page - 1) * FEED_PAGE_SIZE,
@@ -130,12 +137,54 @@ export function createPickService(storage: Storage) {
         const kept = keepCategories(kind, before);
         if (kept.length !== before.length) patch.categories = kept;
       }
+      // "My one" follows the pick: a new kind or a draft gives every slot up, and a dropped tag
+      // gives up that tag's slot. Only sent when something actually changes.
+      if (current.my_one !== undefined || current.former_my_one !== undefined) {
+        const nextCategories = patch.categories !== undefined ? storedCategories(patch.categories) : storedCategories(current.categories);
+        const kindChanged = patch.kind !== undefined && patch.kind !== current.kind;
+        for (const field of ["my_one", "former_my_one"] as const) {
+          if (current[field] === undefined) continue;
+          const before = storedCategories(current[field]);
+          // A new kind starts afresh; a draft gives up its slots but keeps its history.
+          const clear = kindChanged || (field === "my_one" && patch.status === "draft");
+          const after = clear ? [] : before.filter((v) => isMyOneSlot(kind, nextCategories, v));
+          if (after.length !== before.length) patch[field] = after;
+        }
+      }
       if (Object.keys(patch).length === 0) return toPickDto(current);
       const before = Array.isArray(current.images) ? current.images : [];
       if (patch.images) await assertImagesAttachable(storage, patch.images, current.member.id, before);
       const saved = toPickDto(await storage.updatePick(id, patch));
       if (patch.images) await deleteImages(storage, before.filter((img) => !patch.images!.includes(img)));
       return saved;
+    },
+
+    /**
+     * Make a published pick its member's one for exactly `slots`. A slot another of their
+     * picks held moves here, and that pick keeps it as "previously".
+     */
+    async setMyOne(member: MemberRow, id: string, slots: string[]) {
+      if ((await storage.pendingMigration()).includes(`otts_picks.my_one`)) {
+        throw new AppError(503, "not_available", "Marking your one isn't available yet — try again shortly");
+      }
+      const current = await loadEditable(member, id);
+      if (current.status !== "published") throw badRequest("Publish it first: only shared picks can be your one");
+      const categories = storedCategories(current.categories);
+      const foreign = slots.filter((s) => !isMyOneSlot(current.kind, categories, s));
+      if (foreign.length) throw badRequest(`Not one of this pick's tags: ${foreign.join(", ")}`);
+
+      const holder = (r: PickRow): MyOneHolder => ({
+        id: r.id,
+        title: r.title,
+        my_one: storedCategories(r.my_one),
+        former_my_one: storedCategories(r.former_my_one),
+      });
+      const others = await storage.listPicks({ memberId: current.member.id, kind: current.kind, limit: 200 });
+      const plan = planMyOne(holder(current), keepMyOne(current.kind, categories, slots), others.map(holder));
+      // The others first: if a write fails midway, a slot is briefly empty rather than held twice.
+      for (const d of plan.displaced) await storage.updatePick(d.id, { my_one: d.my_one, former_my_one: d.former_my_one });
+      const saved = await storage.updatePick(id, plan.target);
+      return { pick: toPickDto(saved), replaced: plan.displaced.map((d) => ({ id: d.id, title: d.title, slots: d.lost })) };
     },
 
     async remove(member: MemberRow, id: string) {

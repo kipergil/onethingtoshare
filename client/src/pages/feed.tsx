@@ -1,11 +1,9 @@
 import { Show, useAuth } from "@clerk/react";
-import { ArrowRight, SlidersHorizontal } from "lucide-react";
-import { useState } from "react";
-import { Link, useParams, useSearch } from "wouter";
+import { ArrowRight, SlidersHorizontal, Star } from "lucide-react";
+import { Link, useLocation, useParams, useSearch } from "wouter";
 import { categoryLabel, isCategoryOf } from "@shared/categories";
 import { isPickKind, PICK_KINDS } from "@shared/enums";
 import { feedShowParam, isCustomFeed, parseFeedFilters, shownKinds } from "@shared/feed";
-import { FeedCustomizer } from "@/components/feed-customizer";
 import { CategoryFilter } from "@/components/category-tags";
 import { EmptyState } from "@/components/empty-state";
 import { KindTabs } from "@/components/kind-tabs";
@@ -13,7 +11,7 @@ import { PICK_GRID, PickCard } from "@/components/pick-card";
 import { PickListSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { kindPlural } from "@/lib/format";
-import { useFeed, useMe, useUpdateProfile } from "@/lib/queries";
+import { useFeed, useMe } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { useNewPickHref } from "@/lib/new-pick-href";
 import NotFound from "./not-found";
@@ -22,7 +20,18 @@ export default function FeedPage() {
   const params = useParams<{ kind?: string }>();
   const kind = params.kind && isPickKind(params.kind) ? params.kind : undefined;
   // An unknown ?category= is ignored rather than sent: the feed of the whole kind shows instead.
-  const wanted = new URLSearchParams(useSearch()).get("category");
+  const search = new URLSearchParams(useSearch());
+  const wanted = search.get("category");
+  // ?top=1: only picks that are someone's one.
+  const top = search.get("top") === "1";
+  const [path] = useLocation();
+  const topHref = (() => {
+    const next = new URLSearchParams(search);
+    if (top) next.delete("top");
+    else next.set("top", "1");
+    const qs = next.toString();
+    return qs ? `${path}?${qs}` : path;
+  })();
   const category = kind && wanted && isCategoryOf(kind, wanted) ? wanted : undefined;
   // A signed-in member's feed choice; until it's known, wait rather than flash everything.
   const { isSignedIn } = useAuth();
@@ -31,9 +40,7 @@ export default function FeedPage() {
   const selection = parseFeedFilters(saved);
   const custom = isCustomFeed(selection);
   const waiting = isSignedIn === true && !me.data && !me.isError;
-  const feed = useFeed(kind, category, feedShowParam(saved), !waiting);
-  const update = useUpdateProfile();
-  const [customizing, setCustomizing] = useState(false);
+  const feed = useFeed(kind, category, feedShowParam(saved), !waiting, top);
   const newPickHref = useNewPickHref();
   if (params.kind && !kind) return <NotFound />;
   const picks = feed.data?.pages.flatMap((p) => p.picks) ?? [];
@@ -81,34 +88,31 @@ export default function FeedPage() {
           allLabel={custom ? "Your feed" : "Everything"}
           trailing={
             isSignedIn ? (
-              <button
-                type="button"
-                aria-expanded={customizing}
-                onClick={() => setCustomizing((c) => !c)}
-                className={cn(
-                  "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-dashed px-3.5 py-1.5 text-sm font-medium active:scale-[0.97]",
-                  customizing ? "border-foreground/60 text-foreground" : "border-border text-foreground/70 hover:border-foreground/40 hover:text-foreground",
-                )}
+              <Link
+                href="/feed-settings"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-dashed border-border px-3.5 py-1.5 text-sm font-medium text-foreground/70 hover:border-foreground/40 hover:text-foreground active:scale-[0.97]"
               >
                 <SlidersHorizontal className="h-4 w-4" aria-hidden />
                 Customize
-              </button>
+              </Link>
             ) : null
           }
         />
-        {customizing && me.data ? (
-          <div className="mt-3">
-            <FeedCustomizer
-              saved={saved}
-              saving={update.isPending}
-              error={update.error?.message}
-              onClose={() => setCustomizing(false)}
-              onSave={(entries) => update.mutate({ feed_filters: entries }, { onSuccess: () => setCustomizing(false) })}
-            />
-          </div>
-        ) : null}
+        <div className="mt-3">
+          <Link
+            href={topHref}
+            aria-current={top ? "true" : undefined}
+            className={cn(
+              "inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-[0.8rem] font-semibold active:scale-[0.97]",
+              top ? "border-accent bg-accent text-accent-foreground" : "border-accent/40 text-accent hover:bg-accent/10",
+            )}
+          >
+            <Star className={cn("h-3.5 w-3.5", top && "fill-current")} aria-hidden />
+            Top picks only
+          </Link>
+        </div>
         {kind ? (
-          <div className="mt-3">
+          <div className="mt-2">
             <CategoryFilter kind={kind} active={category} />
           </div>
         ) : null}
@@ -126,12 +130,19 @@ export default function FeedPage() {
                 See all {kindPlural(kind).toLowerCase()}
               </Link>
             </EmptyState>
+          ) : top ? (
+            <EmptyState title="No top picks here yet">
+              Top picks are the ones people mark as their one.{" "}
+              <Link href={topHref} className="font-semibold text-accent underline-offset-4 hover:underline">
+                Show everything
+              </Link>
+            </EmptyState>
           ) : custom && !kind ? (
             <EmptyState title="Nothing in your feed yet">
               Nothing matches the types you chose.{" "}
-              <button type="button" onClick={() => setCustomizing(true)} className="font-semibold text-accent underline-offset-4 hover:underline">
+              <Link href="/feed-settings" className="font-semibold text-accent underline-offset-4 hover:underline">
                 Customize your feed
-              </button>
+              </Link>
             </EmptyState>
           ) : (
             <EmptyState title="Nothing shared here yet">

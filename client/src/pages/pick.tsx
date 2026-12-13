@@ -14,7 +14,8 @@ import { PickDetailSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { nameOf, shortDate } from "@/lib/format";
-import { useMe, usePick, usePickSocial } from "@/lib/queries";
+import { useMe, usePick, usePickSocial, useSetMyOne } from "@/lib/queries";
+import { MyOnePanel, MyOneStatement } from "@/components/my-one";
 import { cn } from "@/lib/utils";
 import NotFound from "./not-found";
 
@@ -76,6 +77,7 @@ export default function PickPage() {
   const viewer = isLoaded ? (userId ?? null) : clerkSlow ? null : undefined;
   const social = usePickSocial(viewer === undefined ? undefined : id, viewer ?? null);
   const [shown, setShown] = useState(0);
+  const setMyOne = useSetMyOne(id);
 
   if (pick.error instanceof ApiError && pick.error.status === 404) return <NotFound />;
 
@@ -148,6 +150,7 @@ export default function PickPage() {
             ) : null}
 
             <CategoryTags kind={p.kind} categories={p.categories} linked className="mt-4" />
+            <MyOneStatement pick={p} />
 
             {p.note ? (
               <blockquote className="mt-6 whitespace-pre-line border-l-2 border-accent pl-4 font-display text-xl italic leading-snug text-foreground/90">
@@ -174,6 +177,8 @@ export default function PickPage() {
                 </Button>
               ) : null}
             </div>
+
+            {own ? <MyOnePanel pick={p} saving={setMyOne.isPending} onChange={(slots) => setMyOne.mutateAsync(slots)} /> : null}
 
             <dl className="mt-10 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-3 border-t border-border pt-6 text-sm">
               <dt className="label-caps self-center whitespace-nowrap text-muted-foreground">Shared by</dt>

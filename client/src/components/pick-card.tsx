@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { CategoryTags } from "./category-tags";
 import { KindIcon } from "./kind-icon";
 import { MemberAvatar } from "./member-avatar";
+import { MyOneBadge } from "./my-one";
 import { KIND_BG, PickCover } from "./pick-cover";
 
 /** Where a pick's own page lives. */
@@ -90,7 +91,9 @@ export function PickCard({
         <PickCover kind={pick.kind} title={pick.title} creator={pick.creator} imageUrl={coverOf(pick, 640)} className="aspect-[3/2] w-full" plain />
         {pick.status === "draft" ? (
           <span className="label-caps absolute left-2 top-2 rounded-full bg-background/90 px-2 py-0.5 text-accent">Draft</span>
-        ) : null}
+        ) : (
+          <MyOneBadge pick={pick} className="absolute left-2 top-2 max-w-[calc(100%-4.5rem)]" />
+        )}
         {photos > 1 ? (
           <span
             className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium tabular-nums"

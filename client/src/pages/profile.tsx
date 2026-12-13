@@ -1,4 +1,6 @@
+import { Star } from "lucide-react";
 import { useParams } from "wouter";
+import { firstName } from "@/components/my-one";
 import { sharedHeadline } from "@shared/text";
 import { EmptyState } from "@/components/empty-state";
 import { MemberAvatar } from "@/components/member-avatar";
@@ -16,6 +18,9 @@ export default function ProfilePage() {
   if (profile.error instanceof ApiError && profile.error.status === 404) return <NotFound />;
 
   const picks = profile.data?.picks ?? [];
+  // Their ones lead the page; everything else follows.
+  const ones = picks.filter((p) => p.my_one?.length);
+  const rest = picks.filter((p) => !p.my_one?.length);
   const member = profile.data?.member;
 
   return (
@@ -48,11 +53,32 @@ export default function ProfilePage() {
             {picks.length === 0 ? (
               <EmptyState title="Nothing shared yet">When {member ? nameOf(member) : "they"} share something, it shows up here.</EmptyState>
             ) : (
-              <div className={PICK_GRID}>
-                {picks.map((p) => (
-                  <PickCard key={p.id} pick={p} showMember={false} />
-                ))}
-              </div>
+              <>
+                {ones.length ? (
+                  <section aria-labelledby="their-ones" className="mb-10">
+                    <h3 id="their-ones" className="flex items-center gap-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+                      <Star className="h-6 w-6 fill-accent text-accent" aria-hidden />
+                      {member ? `${firstName(member)}'s ones` : "Their ones"}
+                    </h3>
+                    <p className="mt-1 text-sm text-muted-foreground">The ones they'd pick above all others.</p>
+                    <div className={`mt-4 ${PICK_GRID}`}>
+                      {ones.map((p) => (
+                        <PickCard key={p.id} pick={p} showMember={false} />
+                      ))}
+                    </div>
+                  </section>
+                ) : null}
+                {rest.length ? (
+                  <section aria-label="Everything else">
+                    {ones.length ? <h3 className="mb-4 font-display text-2xl font-semibold tracking-tight">Everything else they've shared</h3> : null}
+                    <div className={PICK_GRID}>
+                      {rest.map((p) => (
+                        <PickCard key={p.id} pick={p} showMember={false} />
+                      ))}
+                    </div>
+                  </section>
+                ) : null}
+              </>
             )}
           </div>
           <p className="mt-10 text-center font-display text-lg italic text-muted-foreground">

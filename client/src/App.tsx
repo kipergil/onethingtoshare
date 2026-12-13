@@ -13,6 +13,7 @@ import MyPicksPage from "@/pages/my-picks";
 import FavoritesPage from "@/pages/favorites";
 import ShareHelpPage from "@/pages/share-help";
 import HowItWorksPage from "@/pages/how-it-works";
+import FeedSettingsPage from "@/pages/feed-settings";
 import NewPickPage from "@/pages/new-pick";
 import NotFound from "@/pages/not-found";
 import PickPage from "@/pages/pick";
@@ -83,6 +84,11 @@ function Routes() {
       <Route path="/picks/:id/edit">
         <RequireAuth>
           <EditPickPage />
+        </RequireAuth>
+      </Route>
+      <Route path="/feed-settings">
+        <RequireAuth>
+          <FeedSettingsPage />
         </RequireAuth>
       </Route>
       <Route path="/settings">

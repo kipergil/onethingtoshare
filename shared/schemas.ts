@@ -102,6 +102,8 @@ export const linkPreviewRequestSchema = z.object({ url: z.string().min(1).max(20
 export const feedQuerySchema = z.object({
   kind: z.enum(PICK_KINDS).optional(),
   category: z.string().trim().min(1).max(40).optional(),
+  /** "1": only picks that are someone's one. */
+  top: z.enum(["1"]).optional(),
   /** The member's feed choice as comma-separated entries ("movie,book:fiction"); ignored with `kind`. */
   show: z.string().trim().max(4000).optional(),
   page: z.coerce.number().int().min(1).max(500).default(1),
@@ -118,3 +120,9 @@ export const commentCreateSchema = z
   })
   .strict();
 export type CommentCreateInput = z.infer<typeof commentCreateSchema>;
+
+export const myOneUpdateSchema = z.object({
+  /** Every slot the pick should hold: "*" and/or its tags. [] gives them all up. */
+  slots: z.array(z.string().trim().min(1).max(40)).max(MAX_CATEGORIES_PER_PICK + 1),
+}).strict();
+export type MyOneUpdateInput = z.infer<typeof myOneUpdateSchema>;

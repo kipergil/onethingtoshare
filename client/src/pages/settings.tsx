@@ -1,5 +1,6 @@
-import { Loader2 } from "lucide-react";
+import { Loader2, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
+import { Link } from "wouter";
 import type { Me } from "@shared/types";
 import { Disclosure } from "@/components/disclosure";
 import { FormSkeleton } from "@/components/skeletons";
@@ -70,6 +71,16 @@ export default function SettingsPage() {
         ) : (
           <ProfileForm member={me.data.member} />
         )}
+        <Link
+          href="/feed-settings"
+          className="flex items-center justify-between gap-4 rounded-lg border border-border bg-paper px-4 py-3 hover:bg-muted/60 active:scale-[0.99]"
+        >
+          <span>
+            <span className="block text-sm font-semibold">Customize your feed</span>
+            <span className="block text-xs text-muted-foreground">Choose which types and tags your home feed shows</span>
+          </span>
+          <SlidersHorizontal className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        </Link>
       </div>
     </div>
   );

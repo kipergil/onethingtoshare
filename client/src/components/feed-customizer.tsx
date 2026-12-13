@@ -38,7 +38,9 @@ export function FeedCustomizer({
   error,
   onSave,
   onClose,
+  closeLabel = "Cancel",
 }: {
+  closeLabel?: string;
   saved: readonly string[];
   saving?: boolean;
   error?: string | null;
@@ -142,7 +144,7 @@ export function FeedCustomizer({
           {saving ? "Saving…" : "Save"}
         </Button>
         <Button type="button" variant="ghost" className="rounded-full" onClick={onClose}>
-          Cancel
+          {closeLabel}
         </Button>
         <Button
           type="button"

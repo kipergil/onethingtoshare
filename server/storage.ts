@@ -56,6 +56,10 @@ export interface PickRow {
   images?: string[] | null;
   /** Directus returns a csv field as an array; older rows may hold null or "". */
   categories?: string[] | string | null;
+  /** "My one" slots this pick holds ("*" = overall, else a category value); csv like categories. */
+  my_one?: string[] | string | null;
+  /** Slots it held until another pick took them. */
+  former_my_one?: string[] | string | null;
   status: PickStatus;
   date_created: string;
   date_updated: string | null;
@@ -98,6 +102,8 @@ export interface PickQuery {
   category?: string;
   /** A member's feed choice: picks of these kinds, each narrowed to any of its tags when some are given. */
   include?: Array<{ kind: PickKind; categories: string[] }>;
+  /** Only picks that are someone's "one" for something. */
+  myOneOnly?: boolean;
   status?: PickStatus;
   limit: number;
   offset?: number;
@@ -173,6 +179,8 @@ const PICK_FIELDS = [
   "image_url",
   "images",
   "categories",
+  "my_one",
+  "former_my_one",
   "status",
   "date_created",
   "date_updated",
@@ -242,6 +250,7 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
       // value contains another within a kind (shared/categories.test.ts), and kind is filtered too.
       q.category ? { categories: { _contains: q.category } } : null,
       q.include ? includeFilter(q.include) : null,
+      q.myOneOnly ? { my_one: { _nempty: true } } : null,
       q.status ? { status: { _eq: q.status } } : null,
     );
   }
@@ -323,6 +332,8 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     async listPicks(q) {
       // Before the migration adds categories, nothing can carry one; a filter naming the
       // field would fail the whole request.
+      // Before "my one" exists, no pick is anyone's one.
+      if (q.myOneOnly && (await guard.missingFields(P)).has("my_one")) return [];
       if ((q.category || q.include?.some((i) => i.categories.length)) && (await guard.missingFields(P)).has("categories")) {
         if (q.category) return [];
         // A feed narrowed to some tags shows those kinds whole until tags exist.
