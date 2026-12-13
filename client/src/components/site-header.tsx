@@ -1,5 +1,5 @@
 import { Show, UserButton, useClerk } from "@clerk/react";
-import { CircleHelp, Heart, Home, Layers, LayoutGrid, LogOut, Menu, Plus, Search, SlidersHorizontal, Smartphone, UserRound, X } from "lucide-react";
+import { CircleHelp, Heart, Home, Layers, LayoutGrid, LogOut, Menu, Plus, Search, Smartphone, UserRound, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -119,9 +119,6 @@ function MobileMenu() {
           <MenuLink href="/settings" icon={UserRound}>
             Profile
           </MenuLink>
-          <MenuLink href="/feed-settings" icon={SlidersHorizontal}>
-            Customize your feed
-          </MenuLink>
           <button
             type="button"
             onClick={() => void signOut({ redirectUrl: "/" })}
@@ -166,11 +163,6 @@ export function SiteHeader() {
               <UserButton>
                 <UserButton.MenuItems>
                   <UserButton.Link label="Profile" labelIcon={<UserRound className="h-4 w-4" aria-hidden />} href="/settings" />
-                  <UserButton.Link
-                    label="Customize your feed"
-                    labelIcon={<SlidersHorizontal className="h-4 w-4" aria-hidden />}
-                    href="/feed-settings"
-                  />
                   <UserButton.Link
                     label="Share from your phone"
                     labelIcon={<Smartphone className="h-4 w-4" aria-hidden />}
