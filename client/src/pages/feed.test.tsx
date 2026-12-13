@@ -6,6 +6,7 @@ import { Route, Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import type { FeedResponse, Pick } from "@shared/types";
 import FeedPage from "./feed";
+import { FEED_SUBTITLE } from "@/lib/feed-subtitle";
 
 vi.mock("@clerk/react", () => ({
   useAuth: () => ({ isSignedIn: false }),
@@ -62,5 +63,15 @@ describe("FeedPage filters", () => {
     renderAt("/kind/book?category=fiction&img=1", []);
     expect(await screen.findByText("Nothing matches these filters")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Show everything" })).toHaveAttribute("href", "/kind/book?category=fiction");
+  });
+
+  it("puts a line under the filters that follows them, and is the feed's own line with none", async () => {
+    renderAt("/kind/book?category=fiction&img=1");
+    expect(await screen.findByText(/^Books tagged “Fiction” with a picture — /)).toBeInTheDocument();
+  });
+
+  it("shows the feed's own line when nothing is chosen", async () => {
+    renderAt("/");
+    expect(await screen.findByText(FEED_SUBTITLE)).toBeInTheDocument();
   });
 });

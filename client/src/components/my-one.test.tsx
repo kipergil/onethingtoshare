@@ -25,16 +25,16 @@ const base: Pick = {
 describe("my one — what others see", () => {
   it("names the member and the slot on the card", () => {
     expect(myOneBadgeText(base)).toBeNull();
-    expect(myOneBadgeText({ ...base, my_one: ["*"] })).toBe("Freda's one");
-    expect(myOneBadgeText({ ...base, my_one: ["*", "drama", "romance"] })).toBe("Freda's one · Drama +1");
+    expect(myOneBadgeText({ ...base, my_one: ["*"] })).toBe("@freda's one");
+    expect(myOneBadgeText({ ...base, my_one: ["*", "drama", "romance"] })).toBe("@freda's one · Drama +1");
     render(<PickCard pick={{ ...base, my_one: ["drama"] }} />);
-    expect(screen.getByText("Freda's one · Drama")).toBeInTheDocument();
+    expect(screen.getByText("@freda's one · Drama")).toBeInTheDocument();
   });
 
   it("states it on the item page, with what it used to be", () => {
     render(<MyOneStatement pick={{ ...base, my_one: ["*"], former_my_one: ["drama"] }} />);
     expect(screen.getByText(/for films overall/)).toBeInTheDocument();
-    expect(screen.getByText("Previously Freda's one for Drama")).toBeInTheDocument();
+    expect(screen.getByText("Previously @freda's one for Drama")).toBeInTheDocument();
   });
 });
 

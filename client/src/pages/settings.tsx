@@ -16,6 +16,7 @@ function ProfileForm({ member }: { member: Me }) {
   const [display, setDisplay] = useState(member.display_name ?? "");
   const [username, setUsername] = useState(member.username);
   const [bio, setBio] = useState(member.bio ?? "");
+  const [email, setEmail] = useState(member.email ?? "");
   const errors = fieldErrors(update.error);
   return (
     <form
@@ -27,6 +28,7 @@ function ProfileForm({ member }: { member: Me }) {
         if (display !== (member.display_name ?? "")) patch.display_name = display;
         if (username !== member.username) patch.username = username;
         if (bio !== (member.bio ?? "")) patch.bio = bio;
+        if (email.trim() !== (member.email ?? "")) patch.email = email.trim();
         if (Object.keys(patch).length) update.mutate(patch);
       }}
     >
@@ -35,6 +37,24 @@ function ProfileForm({ member }: { member: Me }) {
         <Input id="display_name" value={display} maxLength={80} onChange={(e) => setDisplay(e.target.value)} />
         {errors.display_name ? <p className="text-sm text-destructive">{errors.display_name}</p> : null}
       </div>
+      {member.email !== undefined ? (
+        <div className="space-y-2">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            value={email}
+            maxLength={254}
+            placeholder="you@example.com"
+            aria-describedby="email-hint"
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <p id="email-hint" className="text-xs text-muted-foreground">Private — only you can see it. Leave empty to remove it.</p>
+          {errors.email ? <p className="text-sm text-destructive">{errors.email}</p> : null}
+        </div>
+      ) : null}
       <Disclosure title="Username and bio" hint={`Your profile lives at /u/${member.username}`}>
         <div className="space-y-2">
           <Label htmlFor="username">Username</Label>

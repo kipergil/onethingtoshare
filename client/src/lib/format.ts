@@ -8,8 +8,9 @@ export const kindChip = (k: PickKind) => (k === "supermarket_product" ? "Superma
 /** Card label like "01 / FILM". */
 export const cardLabel = (index: number, kind: PickKind) => `${String(index).padStart(2, "0")} / ${PICK_KIND_LABELS[kind].noun}`;
 
-export function nameOf(m: { display_name: string | null; username: string }) {
-  return m.display_name?.trim() || m.username;
+/** How a member is named everywhere they're shown: their @username, never their full name. */
+export function nameOf(m: { username: string }) {
+  return `@${m.username}`;
 }
 
 export function initials(name: string) {

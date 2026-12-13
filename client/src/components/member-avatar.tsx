@@ -1,4 +1,4 @@
-import { initials, nameOf } from "@/lib/format";
+import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function MemberAvatar({
@@ -10,7 +10,8 @@ export function MemberAvatar({
   className?: string;
   shape?: "circle" | "arch";
 }) {
-  const name = nameOf(member);
+  // Initials from the username (letters only): "uk-oburlar" → "UO".
+  const name = member.username.replace(/[^\p{L}\p{N}]+/gu, " ");
   const round = shape === "arch" ? "arch" : "rounded-full";
   return member.avatar_url ? (
     <img src={member.avatar_url} alt="" referrerPolicy="no-referrer" className={cn("object-cover", round, className)} />
