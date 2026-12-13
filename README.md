@@ -163,8 +163,12 @@ The service policy is named **"One Thing to Share Service"**, never a bare "Serv
 - **Rate limits:** `/api/me` (sign-in JIT path) 60/min, `/api/link-preview` 15/min, `/api/share/draft` 30 per 10 min, pick writes 30/min, uploads 30 per 10 min. These are abuse protection, not plan limits. The store is in-memory, so the limit applies per serverless instance.
 - **Forwarded messages:** `POST /api/share/draft` needs a signed-in member, is limited to 30 per 10 minutes, and saves nothing.
   - The message text is untrusted: the prompt says so, and the reply is schema-constrained, then validated again on the server. An unknown kind or an empty title is thrown away.
-  - Links and images in the draft come only from the shared link and its (SSRF-guarded) page, never from the model.
+  - Links and images in the draft come only from the shared link and its (SSRF-guarded) page, the member's own photo, or a catalogue cover, never from the model.
   - If the page or the model fails, the member still gets a draft built from what's left.
+- **Catalogue covers** (`server/lib/covers.ts`): when a draft or the form has a kind and title but no picture, the server looks one up in free, keyless catalogues: Wikipedia (films, series, books, music, podcasts, places), Open Library (books), Apple's search API (films, series, music, podcasts) and Open Food Facts (supermarket products). Services are never looked up.
+  - The hosts are fixed and every query value is URL-encoded, so no member-supplied address is fetched; each call times out after 4 s.
+  - A result is used only when its title matches exactly (accents, brackets and subtitles aside) and its maker or brand agrees when both are known; Wikipedia logos, flags and maps are refused. A wrong cover is worse than none, so anything less is dropped (`shared/covers.ts`).
+  - `POST /api/covers/find` (signed-in, 15/min) backs the form's **Find a cover** button and its automatic lookup.
 - **Webhooks** verify signatures over the raw body (svix for Clerk).
 
 ## Tests

@@ -1,3 +1,4 @@
+import type { Cover, CoverLookupRequest } from "@shared/covers";
 import type { ShareDraft, ShareDraftRequest } from "@shared/share";
 import { keepPreviousData, useMutation, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import type { PickKind } from "@shared/enums";
@@ -91,6 +92,14 @@ export function useUpdateProfile() {
 export function useLinkPreview() {
   const api = useApi();
   return useMutation({ mutationFn: (url: string) => api.post<LinkPreview>("/link-preview", { url }) });
+}
+
+/** A catalogue cover for what the member typed; null when nothing clearly matches. */
+export function useFindCover() {
+  const api = useApi();
+  return useMutation({
+    mutationFn: async (q: CoverLookupRequest) => (await api.post<{ cover: Cover | null }>("/covers/find", q)).cover,
+  });
 }
 
 /** Reads a forwarded message (and its link) into a draft. Nothing is saved. */

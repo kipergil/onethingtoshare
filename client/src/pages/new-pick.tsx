@@ -2,6 +2,7 @@ import { RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { isCategoryOf } from "@shared/categories";
+import type { Cover } from "@shared/covers";
 import { isPickKind, type PickKind } from "@shared/enums";
 import type { PickCreateInput } from "@shared/schemas";
 import { shareParamsFromSearch, type ShareDraft } from "@shared/share";
@@ -9,7 +10,7 @@ import { PickForm, valuesFrom, type PickFormValues } from "@/components/pick-for
 import { QuickCapture } from "@/components/quick-capture";
 import { FormSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
-import { useCreatePick, useLinkPreview, useMe, useShareDraft, useUploadImage } from "@/lib/queries";
+import { useCreatePick, useFindCover, useLinkPreview, useMe, useShareDraft, useUploadImage } from "@/lib/queries";
 
 /** A draft from a forwarded message or image, as form values. Empty fields stay empty for the member. */
 export function valuesFromDraft(draft: ShareDraft): PickFormValues {
@@ -66,18 +67,21 @@ export default function NewPickPage() {
   const preview = useLinkPreview();
   const upload = useUploadImage();
   const shareDraft = useShareDraft();
+  const findCover = useFindCover();
 
   const shared = location === "/share" ? shareParamsFromSearch(searchString) : null;
   const [start, setStart] = useState(() => startFromSearch(searchString));
   const [initial, setInitial] = useState<PickFormValues>(() => startingValues(start));
   const [stage, setStage] = useState<"capture" | "form">("capture");
   const [filledFrom, setFilledFrom] = useState<string | null>(null);
+  const [foundCover, setFoundCover] = useState<Cover | null>(null);
   const [formKey, setFormKey] = useState(0);
   const started = useRef(false);
 
   const applyDraft = (draft: ShareDraft) => {
     setInitial(draftWithStart(draft, start));
     setFilledFrom(draftSource(draft));
+    setFoundCover(draft.image_url && draft.cover_source ? { image_url: draft.image_url, source: draft.cover_source } : null);
     setStage("form");
     setFormKey((k) => k + 1); // remount the form with the new starting values
   };
@@ -85,6 +89,7 @@ export default function NewPickPage() {
   const startOver = () => {
     setInitial(startingValues(start));
     setFilledFrom(null);
+    setFoundCover(null);
     setStage("capture");
     setFormKey((k) => k + 1);
   };
@@ -141,6 +146,8 @@ export default function NewPickPage() {
               error={create.error}
               onFetchPreview={(url) => preview.mutateAsync(url)}
               onUpload={(file) => upload.mutateAsync(file)}
+              onFindCover={(q) => findCover.mutateAsync(q)}
+              initialCover={foundCover}
               onSubmit={(payload) =>
                 create.mutate(payload as PickCreateInput, {
                   onSuccess: () => navigate("/me"),

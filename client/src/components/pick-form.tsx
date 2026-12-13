@@ -1,4 +1,5 @@
-import { Check, ImagePlus, Link2, Loader2, Star, X } from "lucide-react";
+import { Check, ImagePlus, Link2, Loader2, Search, Star, X } from "lucide-react";
+import { COVER_SOURCE_LABELS, kindHasCatalog, type Cover, type CoverLookupRequest } from "@shared/covers";
 import { MAX_CATEGORIES_PER_PICK, PICK_CATEGORIES, keepCategories } from "@shared/categories";
 import { useEffect, useRef, useState } from "react";
 import { PICK_KINDS, PICK_KIND_CREATOR, PICK_KIND_PROMPTS, type PickKind, type PickStatus } from "@shared/enums";
@@ -152,6 +153,17 @@ export function applyPreview(values: PickFormValues, p: LinkPreview): PickFormVa
   };
 }
 
+/** The lookup a form's current values ask for, or null when there's nothing to look up. */
+export function coverQuery(values: PickFormValues): CoverLookupRequest | null {
+  const title = values.title.trim();
+  if (!values.kind || !kindHasCatalog(values.kind) || !title) return null;
+  return { kind: values.kind, title, creator: values.creator.trim() || null };
+}
+
+const coverKey = (q: CoverLookupRequest | null) => (q ? `${q.kind}|${q.title.toLowerCase()}|${(q.creator ?? "").toLowerCase()}` : "");
+
+type CoverState = { status: "idle" } | { status: "busy" } | { status: "none" };
+
 type PreviewState = { status: "idle" } | { status: "busy" } | { status: "done"; message: string } | { status: "error"; message: string };
 
 export function PickForm({
@@ -162,6 +174,8 @@ export function PickForm({
   onSubmit,
   onFetchPreview,
   onUpload,
+  onFindCover,
+  initialCover,
 }: {
   mode: "create" | "edit";
   initial: PickFormValues;
@@ -170,6 +184,10 @@ export function PickForm({
   onSubmit: (payload: PickCreateInput | PickUpdateInput) => void;
   onFetchPreview?: (url: string) => Promise<LinkPreview>;
   onUpload?: (file: Blob) => Promise<UploadedImage>;
+  /** Looks a cover up in public catalogues. */
+  onFindCover?: (q: CoverLookupRequest) => Promise<Cover | null>;
+  /** A catalogue cover already in `initial` (from a share draft), to credit its source. */
+  initialCover?: Cover | null;
 }) {
   const [values, setValues] = useState<PickFormValues>(initial);
   const [preview, setPreview] = useState<PreviewState>({ status: "idle" });
@@ -209,6 +227,42 @@ export function PickForm({
     }, 600);
     return () => clearTimeout(timer);
   }, [values.link_url]);
+
+  // A cover from a catalogue: looked up by hand ("Find a cover"), or by itself once the
+  // member has typed a kind and title and nothing else supplied a picture.
+  const [found, setFound] = useState<Cover | null>(initialCover ?? null);
+  const [coverState, setCoverState] = useState<CoverState>({ status: "idle" });
+  const lastCoverKey = useRef(coverKey(coverQuery(initial)));
+  const findCoverRef = useRef(onFindCover);
+  findCoverRef.current = onFindCover;
+  const needsCover = values.images.length === 0 && !values.image_url && uploading === 0;
+  const query = coverQuery(values);
+
+  async function lookUpCover(q: CoverLookupRequest, auto: boolean) {
+    if (!findCoverRef.current) return;
+    lastCoverKey.current = coverKey(q);
+    setCoverState({ status: "busy" });
+    try {
+      const cover = await findCoverRef.current(q);
+      if (lastCoverKey.current !== coverKey(q)) return; // the member typed on; a newer lookup owns the state
+      if (cover) {
+        // Never replace a picture that arrived meanwhile (a link's page, an upload).
+        setValues((v) => (v.images.length === 0 && !v.image_url ? { ...v, image_url: cover.image_url } : v));
+        setFound(cover);
+        setCoverState({ status: "idle" });
+      } else {
+        setCoverState(auto ? { status: "idle" } : { status: "none" });
+      }
+    } catch {
+      setCoverState(auto ? { status: "idle" } : { status: "none" });
+    }
+  }
+
+  useEffect(() => {
+    if (!needsCover || !query || preview.status === "busy" || coverKey(query) === lastCoverKey.current) return;
+    const timer = setTimeout(() => void lookUpCover(query, true), 1200);
+    return () => clearTimeout(timer);
+  }, [needsCover, coverKey(query), preview.status]);
 
   async function addFiles(files: FileList | null) {
     if (!files || !onUpload) return;
@@ -388,10 +442,34 @@ export function PickForm({
         {values.images.length === 0 && values.image_url ? (
           <div className="flex items-center gap-3 rounded-lg bg-muted/60 p-2 pr-3">
             <img src={values.image_url} alt="" referrerPolicy="no-referrer" className="h-14 w-11 rounded object-cover" />
-            <p className="flex-1 text-xs text-muted-foreground">Using the picture from the link as the cover. Upload a photo to use your own.</p>
+            <p className="flex-1 text-xs text-muted-foreground">
+              {found && found.image_url === values.image_url
+                ? `Cover found on ${COVER_SOURCE_LABELS[found.source]}. Upload a photo to use your own.`
+                : "Using the picture from the link as the cover. Upload a photo to use your own."}
+            </p>
             <Button type="button" variant="ghost" size="sm" onClick={() => set("image_url", "")}>
               Remove
             </Button>
+          </div>
+        ) : null}
+        {needsCover && onFindCover && query ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-full"
+              disabled={coverState.status === "busy"}
+              onClick={() => void lookUpCover(query, false)}
+            >
+              {coverState.status === "busy" ? <Loader2 className="animate-spin" aria-hidden /> : <Search aria-hidden />}
+              {coverState.status === "busy" ? "Looking for a cover…" : "Find a cover"}
+            </Button>
+            {coverState.status === "none" ? (
+              <p className="text-xs text-muted-foreground" role="status">
+                No cover found for that — add a photo instead.
+              </p>
+            ) : null}
           </div>
         ) : null}
         {uploadError || errors.images ? (

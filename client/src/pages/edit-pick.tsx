@@ -3,7 +3,7 @@ import type { PickUpdateInput } from "@shared/schemas";
 import { PickForm, valuesFrom } from "@/components/pick-form";
 import { FormSkeleton } from "@/components/skeletons";
 import { ApiError } from "@/lib/api";
-import { useLinkPreview, useMe, usePick, useUpdatePick, useUploadImage } from "@/lib/queries";
+import { useFindCover, useLinkPreview, useMe, usePick, useUpdatePick, useUploadImage } from "@/lib/queries";
 import NotFound from "./not-found";
 
 export default function EditPickPage() {
@@ -14,6 +14,7 @@ export default function EditPickPage() {
   const update = useUpdatePick(id);
   const preview = useLinkPreview();
   const upload = useUploadImage();
+  const findCover = useFindCover();
 
   if (pick.error instanceof ApiError && pick.error.status === 404) return <NotFound />;
   const forbidden = pick.data && me.data && pick.data.member.id !== me.data.member.id && !me.data.member.is_admin;
@@ -35,6 +36,7 @@ export default function EditPickPage() {
             error={update.error}
             onFetchPreview={(url) => preview.mutateAsync(url)}
             onUpload={(file) => upload.mutateAsync(file)}
+            onFindCover={(q) => findCover.mutateAsync(q)}
             onSubmit={(payload) => update.mutate(payload as PickUpdateInput, { onSuccess: () => navigate("/me") })}
           />
         )}

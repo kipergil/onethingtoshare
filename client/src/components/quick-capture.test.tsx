@@ -7,7 +7,7 @@ import { QuickCapture } from "./quick-capture";
 // Resizing needs a real canvas; here the image passes through unchanged.
 vi.mock("@/lib/images", () => ({ prepareImage: async (b: Blob) => b }));
 
-const draft: ShareDraft = { kind: "movie", title: "Past Lives", creator: null, note: null, link_url: null, image_url: null, categories: [], images: [], sources: ["ai"] };
+const draft: ShareDraft = { kind: "movie", title: "Past Lives", creator: null, note: null, link_url: null, image_url: null, cover_source: null, categories: [], images: [], sources: ["ai"] };
 
 function setup(kind?: "movie") {
   const props = {

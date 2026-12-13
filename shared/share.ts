@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import { keepCategories } from "./categories.js";
+import type { CoverSource } from "./covers.js";
 import { PICK_KINDS, isPickKind, type PickKind } from "./enums.js";
 import type { LinkPreview } from "./types.js";
 import { normalizeLink } from "./text.js";
@@ -50,12 +51,14 @@ export interface ShareDraft {
   note: string | null;
   link_url: string | null;
   image_url: string | null;
+  /** Where image_url came from when a catalogue supplied it (null: the link's own page). */
+  cover_source: CoverSource | null;
   /** Suggested categories for `kind`. */
   categories: string[];
   /** Uploaded image ids to attach (the shared photo, when it shows the thing itself). */
   images: string[];
-  /** Which sources contributed: the page's metadata, Claude, a shared image, or only the raw text. */
-  sources: Array<"page" | "ai" | "image" | "text">;
+  /** Which sources contributed: the page's metadata, Claude, a shared image, a catalogue cover, or only the raw text. */
+  sources: Array<"page" | "ai" | "image" | "catalog" | "text">;
 }
 
 // http(s) URLs, plus bare "www." links; stops at whitespace and trailing punctuation.
@@ -158,11 +161,20 @@ export function buildShareDraft(input: {
     note: reading ? reading.note : clip(words, 600),
     link_url: link,
     image_url: preview?.image?.startsWith("https://") ? preview.image : null,
+    cover_source: null,
     // Only the reading's own kind can carry its categories.
     categories: kind && reading?.kind === kind ? reading.categories : [],
     images: input.image && (!reading || reading.image_is_item) ? [input.image] : [],
     sources,
   };
+}
+
+/**
+ * Whether to look a cover up for a draft: only when it knows what the thing is and has
+ * no picture of its own (from the link's page or the member's photo).
+ */
+export function draftNeedsCover(draft: ShareDraft): draft is ShareDraft & { kind: PickKind; title: string } {
+  return Boolean(draft.kind && draft.title && !draft.image_url && draft.images.length === 0);
 }
 
 /** The query a share target or shortcut opens /share with. */
