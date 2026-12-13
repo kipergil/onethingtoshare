@@ -1,5 +1,5 @@
 import { Show, UserButton, useClerk } from "@clerk/react";
-import { CircleHelp, Heart, Home, Layers, LayoutGrid, LogOut, Menu, Plus, SlidersHorizontal, Smartphone, UserRound, X } from "lucide-react";
+import { CircleHelp, Heart, Home, Layers, LayoutGrid, LogOut, Menu, Plus, Search, SlidersHorizontal, Smartphone, UserRound, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -152,6 +152,7 @@ export function SiteHeader() {
         <nav className="ml-auto hidden items-center gap-1 sm:flex" aria-label="Main">
           <NavLink href="/">Feed</NavLink>
           <NavLink href="/how-it-works">How it works</NavLink>
+          <SearchLink />
           <Show when="signed-in">
             <NavLink href="/discover">Discover</NavLink>
             <NavLink href="/me">My picks</NavLink>
@@ -188,6 +189,7 @@ export function SiteHeader() {
 
         {/* Phones: Share (or Sign in) and the menu. */}
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:hidden">
+          <SearchLink />
           <Show when="signed-in">
             <Button asChild size="icon" className="rounded-full">
               <Link href={newPickHref} aria-label="Share something">
@@ -205,6 +207,19 @@ export function SiteHeader() {
         </div>
       </div>
     </header>
+  );
+}
+
+/** The magnifier in the top bar: opens the search page. */
+function SearchLink() {
+  const [location] = useLocation();
+  const on = location === "/search";
+  return (
+    <Button asChild size="icon" variant="ghost" className={cn("rounded-full", on && "bg-muted")}>
+      <Link href="/search" aria-label="Search" aria-current={on ? "page" : undefined}>
+        <Search className="h-5 w-5" aria-hidden />
+      </Link>
+    </Button>
   );
 }
 

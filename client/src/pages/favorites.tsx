@@ -1,6 +1,7 @@
 import { Heart } from "lucide-react";
 import { Link } from "wouter";
 import { EmptyState } from "@/components/empty-state";
+import { LoadMore } from "@/components/load-more";
 import { PICK_GRID, PickCard } from "@/components/pick-card";
 import { PickListSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,10 @@ import { useFavorites } from "@/lib/queries";
 /** /favorites — everything the signed-in member has liked, most recently liked first. */
 export default function FavoritesPage() {
   const favorites = useFavorites();
-  const picks = favorites.data?.picks ?? [];
+  const pages = favorites.data?.pages ?? [];
+  const picks = pages.flatMap((p) => p.picks);
+  const first = pages[0];
+  const total = first?.total ?? 0;
 
   return (
     <div className="container py-10 sm:py-14">
@@ -24,7 +28,7 @@ export default function FavoritesPage() {
           <PickListSkeleton count={4} />
         ) : favorites.isError ? (
           <p className="text-muted-foreground">Your favorites didn't load. Try again in a moment.</p>
-        ) : favorites.data && !favorites.data.available ? (
+        ) : first && !first.available ? (
           <EmptyState title="Favorites are on their way">Likes are being set up. Check back in a few minutes.</EmptyState>
         ) : picks.length === 0 ? (
           <EmptyState title="No favorites yet">
@@ -36,13 +40,14 @@ export default function FavoritesPage() {
         ) : (
           <>
             <p className="mb-4 text-sm text-muted-foreground tabular-nums">
-              {picks.length} {picks.length === 1 ? "item" : "items"}
+              {total.toLocaleString()} {total === 1 ? "item" : "items"}
             </p>
             <div className={PICK_GRID}>
               {picks.map((p, i) => (
                 <PickCard key={p.id} pick={p} index={i + 1} />
               ))}
             </div>
+            <LoadMore hasMore={Boolean(favorites.hasNextPage)} loading={favorites.isFetchingNextPage} onMore={() => favorites.fetchNextPage()} />
           </>
         )}
       </div>

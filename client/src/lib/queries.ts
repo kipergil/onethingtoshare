@@ -3,7 +3,7 @@ import type { ShareDraft, ShareDraftRequest } from "@shared/share";
 import { keepPreviousData, useMutation, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import type { PickKind } from "@shared/enums";
 import type { CommentCreateInput, PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "@shared/schemas";
-import type { Comment, DiscoverResponse, FavoritesResponse, FeedResponse, LikeResponse, LinkPreview, Me, MeResponse, Pick, PickSocial, ProfileResponse, UploadedImage } from "@shared/types";
+import type { Comment, DiscoverResponse, FavoritesResponse, FeedResponse, LikeResponse, LinkPreview, Me, MeResponse, MyPicksResponse, Pick, PickSocial, ProfileResponse, UploadedImage } from "@shared/types";
 import { useMemo } from "react";
 import { useApi } from "./api";
 
@@ -11,6 +11,7 @@ export const keys = {
   feed: (kind?: PickKind, category?: string, show?: string, top = false) =>
     ["feed", kind ?? "all", category ?? "all", show ?? "everything", top ? "top" : "any"] as const,
   profile: (username: string) => ["profile", username] as const,
+  search: (query: string) => ["search", query] as const,
   me: ["me"] as const,
   myPicks: ["me", "picks"] as const,
   pick: (id: string) => ["pick", id] as const,
@@ -73,9 +74,31 @@ export function useFeed(kind?: PickKind, category?: string, show?: string, enabl
   });
 }
 
+/** Search results, a page at a time: the feed endpoint with words, types, tags and flags. */
+export function useSearchPicks(params: URLSearchParams) {
+  const api = useApi();
+  const query = params.toString();
+  return useInfiniteQuery({
+    queryKey: keys.search(query),
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => {
+      const q = new URLSearchParams(params);
+      q.set("page", String(pageParam));
+      return api.get<FeedResponse>(`/feed?${q}`);
+    },
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useProfile(username: string) {
   const api = useApi();
-  return useQuery({ queryKey: keys.profile(username), queryFn: () => api.get<ProfileResponse>(`/members/${encodeURIComponent(username)}`) });
+  return useInfiniteQuery({
+    queryKey: keys.profile(username),
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => api.get<ProfileResponse>(`/members/${encodeURIComponent(username)}?page=${pageParam}`),
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+  });
 }
 
 export function useMe(enabled = true) {
@@ -85,7 +108,13 @@ export function useMe(enabled = true) {
 
 export function useMyPicks(enabled = true) {
   const api = useApi();
-  return useQuery({ queryKey: keys.myPicks, queryFn: () => api.get<Pick[]>("/me/picks"), enabled });
+  return useInfiniteQuery({
+    queryKey: keys.myPicks,
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => api.get<MyPicksResponse>(`/me/picks?page=${pageParam}`),
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+    enabled,
+  });
 }
 
 export function usePick(id: string | undefined) {
@@ -98,6 +127,7 @@ function useInvalidatePicks() {
   return () => Promise.all([
     qc.invalidateQueries({ queryKey: ["feed"] }),
     qc.invalidateQueries({ queryKey: ["profile"] }),
+    qc.invalidateQueries({ queryKey: ["search"] }),
     qc.invalidateQueries({ queryKey: keys.me }),
     qc.invalidateQueries({ queryKey: ["pick"] }),
   ]);
@@ -172,7 +202,12 @@ export function useUploadImage() {
 
 export function useFavorites() {
   const api = useApi();
-  return useQuery({ queryKey: keys.favorites, queryFn: () => api.get<FavoritesResponse>("/me/favorites") });
+  return useInfiniteQuery({
+    queryKey: keys.favorites,
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => api.get<FavoritesResponse>(`/me/favorites?page=${pageParam}`),
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+  });
 }
 
 /** Likes and comments on a pick. Re-read when who's signed in changes (liked / can_delete depend on it). */

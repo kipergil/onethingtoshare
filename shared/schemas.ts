@@ -99,6 +99,10 @@ export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;
 
 export const linkPreviewRequestSchema = z.object({ url: z.string().min(1).max(2000) });
 
+export const profileQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(500).default(1),
+});
+
 export const feedQuerySchema = z.object({
   kind: z.enum(PICK_KINDS).optional(),
   category: z.string().trim().min(1).max(40).optional(),
@@ -106,6 +110,11 @@ export const feedQuerySchema = z.object({
   top: z.enum(["1"]).optional(),
   /** The member's feed choice as comma-separated entries ("movie,book:fiction"); ignored with `kind`. */
   show: z.string().trim().max(4000).optional(),
+  /** Search words, matched in the title, maker and note. */
+  q: z.string().trim().max(80).optional(),
+  /** "1": only picks with a picture / with a link. */
+  img: z.enum(["1"]).optional(),
+  link: z.enum(["1"]).optional(),
   page: z.coerce.number().int().min(1).max(500).default(1),
 });
 

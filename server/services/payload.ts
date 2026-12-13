@@ -19,7 +19,11 @@ function pickDefined<T extends object, K extends keyof T>(input: T, keys: readon
 
 /** Build a pick update: only keys the caller sent; explicit nulls are kept (they mean "clear it"). */
 export function shapePickUpdate(input: PickUpdateInput): PickPatch {
-  return pickDefined(input, PICK_UPDATABLE) as PickPatch;
+  const patch = pickDefined(input, PICK_UPDATABLE) as PickPatch;
+  // Removing every photo stores null, not [], so "has a picture" can be filtered exactly (a JSON column
+  // allows _nnull but not _nempty).
+  if (Array.isArray(patch.images) && patch.images.length === 0) (patch as Record<string, unknown>).images = null;
+  return patch;
 }
 
 /** Build a profile update; is_admin and identity fields can never come from here. */

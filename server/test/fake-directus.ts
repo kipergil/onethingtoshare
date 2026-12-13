@@ -98,6 +98,7 @@ function matches(row: Record<string, unknown>, filter: unknown): boolean {
         // A csv field is stored as "a,b": _contains is a substring match on that text.
         case "_contains": return (Array.isArray(v) ? v.join(",") : String(v ?? "")).includes(String(arg));
         case "_nnull": return v != null;
+        case "_icontains": return String(v ?? "").toLowerCase().includes(String(arg).toLowerCase());
         case "_nempty": {
           const empty = v == null || v === "" || (Array.isArray(v) && v.length === 0);
           return arg ? !empty : empty;
@@ -221,6 +222,16 @@ export async function startFakeDirectus(schema: FakeSchema, opts: { token?: stri
         return { status: 200, body: { data: project(collection, row, fields) } };
       }
       let rows = col.rows.filter((r) => matches(r, filter));
+      // aggregate={"count":"*"} (the SDK) or aggregate[count]=* (REST): one row with the count as a string.
+      if (url.searchParams.get("aggregate[count]") || JSON.parse(url.searchParams.get("aggregate") ?? "{}").count) {
+        const by = url.searchParams.get("groupBy");
+        if (!by) return { status: 200, body: { data: [{ count: String(rows.length) }] } };
+        const bad = unknownField(collection, [by]);
+        if (bad) return forbidden(bad, collection);
+        const groups = new Map<unknown, number>();
+        for (const r of rows) groups.set(r[by], (groups.get(r[by]) ?? 0) + 1);
+        return { status: 200, body: { data: [...groups].map(([k, n]) => ({ [by]: k, count: String(n) })) } };
+      }
       const sort = url.searchParams.get("sort");
       if (sort) {
         const desc = sort.startsWith("-");

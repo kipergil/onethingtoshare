@@ -9,6 +9,7 @@ import { IMAGE_WIDTHS, MAX_IMAGE_BYTES, sniffImageType } from "../shared/images.
 import { myOneUpdateSchema,
   commentCreateSchema,
   feedQuerySchema,
+  profileQuerySchema,
   discoverQuerySchema,
   linkPreviewRequestSchema,
   pickCreateSchema,
@@ -127,7 +128,7 @@ export function buildRoutes(deps: RouteDeps): Router {
     "/feed",
     wrap(async (req, res) => {
       const q = parse(feedQuerySchema, req.query);
-      res.json(await picks.feed(q.kind, q.page, q.category, q.show, q.top === "1"));
+      res.json(await picks.feed(q.kind, q.page, q.category, q.show, q.top === "1", { text: q.q, hasImage: q.img === "1", hasLink: q.link === "1" }));
     }),
   );
 
@@ -137,7 +138,8 @@ export function buildRoutes(deps: RouteDeps): Router {
       const member = await storage.findMemberByUsername(String(req.params.username).toLowerCase());
       if (!member) throw notFound("No one by that name");
       const viewer = await getCurrentUser(req);
-      res.json({ member: toPublicMember(member), picks: await picks.byMember(member, viewer) });
+      const { page } = parse(profileQuerySchema, req.query);
+      res.json({ member: toPublicMember(member), ...(await picks.profile(member, viewer, page)) });
     }),
   );
 
@@ -183,7 +185,8 @@ export function buildRoutes(deps: RouteDeps): Router {
     isAuthenticated,
     wrap(async (req, res) => {
       const member = await requireMember(req);
-      res.json(await picks.byMember(member, member));
+      const { page } = parse(profileQuerySchema, req.query);
+      res.set("cache-control", "no-store").json(await picks.mine(member, page));
     }),
   );
 
@@ -196,7 +199,8 @@ export function buildRoutes(deps: RouteDeps): Router {
     isAuthenticated,
     wrap(async (req, res) => {
       const member = await requireMember(req);
-      res.set("cache-control", "no-store").json(await social.favorites(member));
+      const { page } = parse(profileQuerySchema, req.query);
+      res.set("cache-control", "no-store").json(await social.favorites(member, page));
     }),
   );
 

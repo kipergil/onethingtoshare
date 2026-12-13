@@ -3,7 +3,7 @@
  * Every call goes through SchemaGuard so a deploy that outruns a schema
  * migration degrades instead of failing.
  */
-import { createItem, deleteFile, deleteItem, readFile, readFolders, readItem, readItems, updateItem, uploadFiles } from "@directus/sdk";
+import { aggregate, createItem, deleteFile, deleteItem, readFile, readFolders, readItem, readItems, updateItem, uploadFiles } from "@directus/sdk";
 import type { PickKind, PickStatus } from "../shared/enums.js";
 import type { AllowedImageType } from "../shared/images.js";
 import { createDirectusClient, createFieldProbe, isDirectusResponseError, type DirectusClient } from "./lib/directus.js";
@@ -107,6 +107,12 @@ export interface PickQuery {
   /** Only picks that are someone's "one" for something. */
   myOneOnly?: boolean;
   status?: PickStatus;
+  /** Words to find in the title, maker or note (case-insensitive). */
+  text?: string;
+  /** Only picks with a picture (a link picture or an uploaded photo). */
+  hasImage?: boolean;
+  /** Only picks with a link. */
+  hasLink?: boolean;
   limit: number;
   offset?: number;
 }
@@ -131,6 +137,10 @@ export interface Storage {
   updateMember(id: string, patch: MemberPatch): Promise<MemberRow>;
   deleteMember(id: string): Promise<void>;
   listPicks(q: PickQuery): Promise<PickRow[]>;
+  /** How many picks match (only member / status / kind filters, which every schema version has). */
+  countPicks(q: Pick<PickQuery, "memberId" | "status" | "kind">): Promise<number>;
+  /** How many picks of each kind match (kinds with none are absent). */
+  countPicksByKind(q: Pick<PickQuery, "memberId" | "status">): Promise<Record<string, number>>;
   getPick(id: string): Promise<PickRow | null>;
   createPick(data: PickWrite): Promise<PickRow>;
   updatePick(id: string, patch: PickPatch): Promise<PickRow>;
@@ -243,8 +253,13 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     return rows[0] ?? null;
   }
 
-  function pickFilter(q: PickQuery): Filter | undefined {
+  function pickFilter(q: PickQuery, opts: { noImagesColumn?: boolean } = {}): Filter | undefined {
     return and(
+      q.text ? textFilter(q.text) : null,
+      q.hasLink ? { link_url: { _nempty: true } } : null,
+      // `images` is a JSON column: Directus allows _nnull on it but not _nempty, so an emptied list is
+      // stored as null (payload.ts) to keep this exact.
+      q.hasImage ? (opts.noImagesColumn ? { image_url: { _nempty: true } } : { _or: [{ image_url: { _nempty: true } }, { images: { _nnull: true } }] }) : null,
       q.memberId ? { member: { _eq: q.memberId } } : null,
       q.notMemberId ? { member: { _neq: q.notMemberId } } : null,
       q.ids ? { id: { _in: q.ids } } : null,
@@ -256,6 +271,14 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
       q.myOneOnly ? { my_one: { _nempty: true } } : null,
       q.status ? { status: { _eq: q.status } } : null,
     );
+  }
+
+  /** Every word must appear somewhere in the title, maker or note. */
+  function textFilter(text: string): Filter {
+    const words = text.trim().split(/\s+/).filter(Boolean).slice(0, 6);
+    return {
+      _and: words.map((w) => ({ _or: [{ title: { _icontains: w } }, { creator: { _icontains: w } }, { note: { _icontains: w } }] })),
+    };
   }
 
   function includeFilter(include: NonNullable<PickQuery["include"]>): Filter {
@@ -342,17 +365,30 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
         // A feed narrowed to some tags shows those kinds whole until tags exist.
         q = { ...q, include: q.include!.map((i) => ({ kind: i.kind, categories: [] })) };
       }
+      const noImagesColumn = q.hasImage ? (await guard.missingFields(P)).has("images") : false;
       return guard.run(P, pickFields(), (fields) =>
         req<PickRow[]>(
           readItems(P as never, {
             fields,
-            filter: pickFilter(q),
+            filter: pickFilter(q, { noImagesColumn }),
             sort: ["-date_created"],
             limit: q.limit,
             offset: q.offset ?? 0,
           } as never),
         ),
       );
+    },
+
+    async countPicks(q) {
+      const rows = await req<Array<{ count: string | number }>>(aggregate(P as never, { aggregate: { count: "*" }, query: { filter: pickFilter({ ...q, limit: 1 }) } } as never));
+      return Number(rows[0]?.count ?? 0);
+    },
+
+    async countPicksByKind(q) {
+      const rows = await req<Array<{ kind: string; count: string | number }>>(
+        aggregate(P as never, { aggregate: { count: "*" }, groupBy: ["kind"], query: { filter: pickFilter({ ...q, limit: 1 }) } } as never),
+      );
+      return Object.fromEntries(rows.map((r) => [r.kind, Number(r.count)]));
     },
 
     async getPick(id) {

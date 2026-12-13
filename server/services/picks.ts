@@ -4,7 +4,7 @@ import { parseFeedFilters, toFeedFilters } from "../../shared/feed.js";
 import { isMyOneSlot, keepMyOne, planMyOne, type MyOneHolder } from "../../shared/my-one.js";
 import { MAX_IMAGES_PER_PICK } from "../../shared/images.js";
 import type { PickCreateInput, PickUpdateInput } from "../../shared/schemas.js";
-import type { Pick as PickDto } from "../../shared/types.js";
+import type { MyPicksResponse, Pick as PickDto } from "../../shared/types.js";
 import type { MemberRow, PickRow, Storage } from "../storage.js";
 import { AppError, badRequest, forbidden, notFound } from "./errors.js";
 import { shapePickCreate, shapePickUpdate } from "./payload.js";
@@ -89,7 +89,14 @@ export function createPickService(storage: Storage) {
   }
 
   return {
-    async feed(kind: PickKind | undefined, page: number, category?: string, show?: string, myOneOnly = false) {
+    async feed(
+      kind: PickKind | undefined,
+      page: number,
+      category?: string,
+      show?: string,
+      myOneOnly = false,
+      find: { text?: string; hasImage?: boolean; hasLink?: boolean } = {},
+    ) {
       if (category && (!kind || !isCategoryOf(kind, category))) throw badRequest("Unknown category");
       // A member's feed choice applies to the whole feed only; a kind's own tab shows that kind.
       const selection = !kind && show ? parseFeedFilters(show.split(",")) : {};
@@ -99,6 +106,9 @@ export function createPickService(storage: Storage) {
         category,
         include: toFeedFilters(selection).length ? include : undefined, // "everything" needs no filter
         myOneOnly: myOneOnly || undefined,
+        text: find.text || undefined,
+        hasImage: find.hasImage || undefined,
+        hasLink: find.hasLink || undefined,
         status: "published",
         limit: FEED_PAGE_SIZE + 1,
         offset: (page - 1) * FEED_PAGE_SIZE,
@@ -106,10 +116,37 @@ export function createPickService(storage: Storage) {
       return { picks: rows.slice(0, FEED_PAGE_SIZE).filter(hasKnownKind).map(toPickDto), page, hasMore: rows.length > FEED_PAGE_SIZE };
     },
 
-    async byMember(member: MemberRow, viewer: Viewer) {
-      const own = viewer?.id === member.id;
-      const rows = await storage.listPicks({ memberId: member.id, status: own ? undefined : "published", limit: 200 });
-      return rows.filter(hasKnownKind).map(toPickDto);
+    /** A member's page: one page of their picks, how many in all, and (on page 1) their ones. */
+    async profile(member: MemberRow, viewer: Viewer, page: number) {
+      const status = viewer?.id === member.id ? undefined : ("published" as const);
+      const [rows, total, ones] = await Promise.all([
+        storage.listPicks({ memberId: member.id, status, limit: FEED_PAGE_SIZE + 1, offset: (page - 1) * FEED_PAGE_SIZE }),
+        storage.countPicks({ memberId: member.id, status }),
+        page === 1 ? storage.listPicks({ memberId: member.id, status, myOneOnly: true, limit: 100 }) : Promise.resolve([]),
+      ]);
+      return {
+        picks: rows.slice(0, FEED_PAGE_SIZE).filter(hasKnownKind).map(toPickDto),
+        page,
+        hasMore: rows.length > FEED_PAGE_SIZE,
+        total,
+        ones: ones.filter(hasKnownKind).map(toPickDto),
+      };
+    },
+
+    /** "My picks": one page of everything the member shared (drafts included); on page 1, how many of each kind. */
+    async mine(member: MemberRow, page: number): Promise<MyPicksResponse> {
+      const [rows, total, counts] = await Promise.all([
+        storage.listPicks({ memberId: member.id, limit: FEED_PAGE_SIZE + 1, offset: (page - 1) * FEED_PAGE_SIZE }),
+        storage.countPicks({ memberId: member.id }),
+        page === 1 ? storage.countPicksByKind({ memberId: member.id }) : Promise.resolve({}),
+      ]);
+      return {
+        picks: rows.slice(0, FEED_PAGE_SIZE).filter(hasKnownKind).map(toPickDto),
+        page,
+        hasMore: rows.length > FEED_PAGE_SIZE,
+        total,
+        counts: Object.fromEntries(Object.entries(counts).filter(([k]) => isPickKind(k))),
+      };
     },
 
     async get(viewer: Viewer, id: string) {
@@ -153,9 +190,11 @@ export function createPickService(storage: Storage) {
       }
       if (Object.keys(patch).length === 0) return toPickDto(current);
       const before = Array.isArray(current.images) ? current.images : [];
-      if (patch.images) await assertImagesAttachable(storage, patch.images, current.member.id, before);
+      // null means "no photos any more" (payload.ts stores an emptied list as null).
+      const nextImages = patch.images === undefined ? undefined : (patch.images ?? []);
+      if (nextImages?.length) await assertImagesAttachable(storage, nextImages, current.member.id, before);
       const saved = toPickDto(await storage.updatePick(id, patch));
-      if (patch.images) await deleteImages(storage, before.filter((img) => !patch.images!.includes(img)));
+      if (nextImages) await deleteImages(storage, before.filter((img) => !nextImages.includes(img)));
       return saved;
     },
 
