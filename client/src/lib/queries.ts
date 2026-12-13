@@ -7,7 +7,8 @@ import type { Comment, FavoritesResponse, FeedResponse, LikeResponse, LinkPrevie
 import { useApi } from "./api";
 
 export const keys = {
-  feed: (kind?: PickKind, category?: string, show?: string) => ["feed", kind ?? "all", category ?? "all", show ?? "everything"] as const,
+  feed: (kind?: PickKind, category?: string, show?: string, top = false) =>
+    ["feed", kind ?? "all", category ?? "all", show ?? "everything", top ? "top" : "any"] as const,
   profile: (username: string) => ["profile", username] as const,
   me: ["me"] as const,
   myPicks: ["me", "picks"] as const,
@@ -17,10 +18,10 @@ export const keys = {
 };
 
 /** `show` is the member's feed choice (shared/feed.ts), applied when no kind is chosen. */
-export function useFeed(kind?: PickKind, category?: string, show?: string, enabled = true) {
+export function useFeed(kind?: PickKind, category?: string, show?: string, enabled = true, top = false) {
   const api = useApi();
   return useInfiniteQuery({
-    queryKey: keys.feed(kind, category, kind ? undefined : show),
+    queryKey: keys.feed(kind, category, kind ? undefined : show, top),
     enabled,
     initialPageParam: 1,
     queryFn: ({ pageParam }) => {
@@ -28,6 +29,7 @@ export function useFeed(kind?: PickKind, category?: string, show?: string, enabl
       if (kind) q.set("kind", kind);
       if (kind && category) q.set("category", category);
       if (!kind && show) q.set("show", show);
+      if (top) q.set("top", "1");
       return api.get<FeedResponse>(`/feed?${q}`);
     },
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
@@ -63,6 +65,21 @@ function useInvalidatePicks() {
     qc.invalidateQueries({ queryKey: keys.me }),
     qc.invalidateQueries({ queryKey: ["pick"] }),
   ]);
+}
+
+/** Mark a pick as its member's one for exactly these slots ("*" and/or its tags). */
+export function useSetMyOne(id: string) {
+  const api = useApi();
+  const invalidate = useInvalidatePicks();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (slots: string[]) =>
+      api.put<{ pick: Pick; replaced: Array<{ id: string; title: string; slots: string[] }> }>(`/picks/${id}/my-one`, { slots }),
+    onSuccess: (res) => {
+      qc.setQueryData(keys.pick(id), res.pick);
+      return Promise.all([invalidate(), qc.invalidateQueries({ queryKey: keys.myPicks })]);
+    },
+  });
 }
 
 export function useCreatePick() {

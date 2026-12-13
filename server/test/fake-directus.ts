@@ -47,7 +47,7 @@ export function oldSchema(): FakeSchema {
 /** The current schema, matching directus/src/schema/definitions.ts. */
 export function currentSchema(): FakeSchema {
   const s = oldSchema();
-  s.otts_picks.fields.push("images", "categories");
+  s.otts_picks.fields.push("images", "categories", "my_one", "former_my_one");
   s.otts_members.fields.push("feed_filters");
   s.otts_likes = { fields: ["id", "pick", "member", "key", "date_created"], relations: { pick: "otts_picks", member: "otts_members" }, unique: ["key"], rows: [] };
   s.otts_comments = { fields: ["id", "pick", "member", "body", "date_created"], relations: { pick: "otts_picks", member: "otts_members" }, rows: [] };
@@ -89,12 +89,19 @@ function matches(row: Record<string, unknown>, filter: unknown): boolean {
     return Object.entries(ops).every(([op, arg]) => {
       switch (op) {
         case "_eq": return v === arg || (v != null && arg != null && String(v) === String(arg));
-        case "_neq": return String(v) !== String(arg);
+        case "_neq":
+          // Real Directus refuses this outright ("Use _empty or _nempty instead").
+          if (arg === "") throw new Error('Invalid query. You can\'t filter for an empty string in "_neq".');
+          return String(v) !== String(arg);
         case "_gte": return v != null && String(v) >= String(arg);
         case "_in": return (arg as unknown[]).includes(v);
         // A csv field is stored as "a,b": _contains is a substring match on that text.
         case "_contains": return (Array.isArray(v) ? v.join(",") : String(v ?? "")).includes(String(arg));
         case "_nnull": return v != null;
+        case "_nempty": {
+          const empty = v == null || v === "" || (Array.isArray(v) && v.length === 0);
+          return arg ? !empty : empty;
+        }
         case "_null": return arg ? v == null : v != null;
         default: throw new Error(`fake directus: unsupported operator ${op}`);
       }

@@ -6,7 +6,7 @@ import express, { type NextFunction, type Request, type Response, type Router } 
 import rateLimit from "express-rate-limit";
 import { ZodError, type ZodTypeAny, type z } from "zod";
 import { IMAGE_WIDTHS, MAX_IMAGE_BYTES, sniffImageType } from "../shared/images.js";
-import {
+import { myOneUpdateSchema,
   commentCreateSchema,
   feedQuerySchema,
   linkPreviewRequestSchema,
@@ -126,7 +126,7 @@ export function buildRoutes(deps: RouteDeps): Router {
     "/feed",
     wrap(async (req, res) => {
       const q = parse(feedQuerySchema, req.query);
-      res.json(await picks.feed(q.kind, q.page, q.category, q.show));
+      res.json(await picks.feed(q.kind, q.page, q.category, q.show, q.top === "1"));
     }),
   );
 
@@ -257,6 +257,17 @@ export function buildRoutes(deps: RouteDeps): Router {
       const member = await requireMember(req);
       const input = parse(pickCreateSchema, req.body);
       res.status(201).json(await picks.create(member, input));
+    }),
+  );
+
+  router.put(
+    "/picks/:id/my-one",
+    writeLimiter,
+    isAuthenticated,
+    wrap(async (req, res) => {
+      const member = await requireMember(req);
+      const input = parse(myOneUpdateSchema, req.body);
+      res.json(await picks.setMyOne(member, String(req.params.id), input.slots));
     }),
   );
 

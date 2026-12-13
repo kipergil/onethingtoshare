@@ -97,6 +97,8 @@ export const COLLECTIONS: CollectionDef[] = [
       tagsField("categories", ALL_CATEGORY_VALUES, {
         note: `Up to ${MAX_CATEGORIES_PER_PICK} category values for the pick's kind (shared/categories.ts), shown as tags`,
       }),
+      tagsField("my_one", [], { note: "\"My one\" slots this pick holds for its member: * (overall for the kind) and/or its category values" }),
+      tagsField("former_my_one", [], { note: "Slots it held until another of the member's picks took them" }),
       selectField("status", PICK_STATUSES, { labels: statusLabels, default: "published", width: "half" }),
       dateCreatedField(),
       dateUpdatedField(),

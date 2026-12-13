@@ -59,9 +59,15 @@ Nothing outside this folder is created or changed. That includes `directus_users
 
 **`otts_members`**: `id`, `external_user_id` (unique, Clerk id), `username` (unique), `display_name`, `avatar_url`, `bio`, `is_admin`, `feed_filters` (csv: the kinds the home feed shows, e.g. `movie`, optionally narrowed to tags, e.g. `book:fiction`; empty shows everything), `date_created`, `date_updated`
 
-**`otts_picks`**: `id`, `member` (m2o → otts_members, cascade), `kind` (`movie`, `series`, `book`, `music`, `podcast`, `place`, `service`, `supermarket_product`, `clothing`, `recipe`, `electronics`), `title`, `creator` (labelled per kind: Director, Author, Artist, Brand…), `note`, `link_url`, `image_url` (picture from the linked page), `images` (JSON list of up to 3 uploaded file ids; the first is the cover), `categories` (csv list of up to 5 category values for the kind, shown as tags), `status` (`published`/`draft`), `date_created`, `date_updated`
+**`otts_picks`**: `id`, `member` (m2o → otts_members, cascade), `kind` (`movie`, `series`, `book`, `music`, `podcast`, `place`, `service`, `supermarket_product`, `clothing`, `recipe`, `electronics`), `title`, `creator` (labelled per kind: Director, Author, Artist, Brand…), `note`, `link_url`, `image_url` (picture from the linked page), `images` (JSON list of up to 3 uploaded file ids; the first is the cover), `categories` (csv list of up to 5 category values for the kind, shown as tags), `my_one` (csv of the slots this pick is its member's "one" for: `*` for the kind overall, or a category value), `former_my_one` (csv of slots it held before being replaced), `status` (`published`/`draft`), `date_created`, `date_updated`
 
 **`otts_likes`**: `id`, `pick` (m2o → otts_picks, cascade), `member` (m2o → otts_members, cascade), `key` (`<pick id>:<member id>`, unique, so a member likes a pick at most once), `date_created`
+
+**My one**: a member marks a published pick as their one for its kind overall and/or for any of its categories (`PUT /api/picks/:id/my-one`). Each slot is held by at most one of a member's picks of that kind: taking a slot moves it from the previous holder into that pick's `former_my_one` (shown as "Previously …'s one"). Editing a pick keeps only the slots that still match its categories; changing its kind clears both lists, and turning it back into a draft clears `my_one`. Profiles show a member's ones first, and the feed's **Top picks only** chip (`?top=1`) shows only picks that are someone's one.
+
+**Feed settings** (`/feed-settings`, linked from the profile menu, the phone menu, Settings and the feed's Customize chip) is where a member chooses which kinds, and which tags of a kind, their home feed shows.
+
+**Feed paging**: `GET /api/feed?page=N` returns 24 picks per page, newest first, with `hasMore`; the server asks Directus for 25 to know whether another page exists. Filters (kind, category, the member's feed choice, top picks) apply before paging. The client loads further pages with a **Show more** button. Profiles and favorites aren't paged (up to 200 each).
 
 The **My favorites** page (`/favorites`, from `GET /api/me/favorites`) lists the picks a member likes, most recently liked first; a liked pick its owner has turned back into a draft is left out.
 
