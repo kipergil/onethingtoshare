@@ -1,5 +1,6 @@
 import { useAuth } from "@clerk/react";
-import { ArrowLeft, Check, ExternalLink, Link2, Pencil } from "lucide-react";
+import { ArrowLeft, Check, ExternalLink, Film, Link2, MapPin, Pencil, Search, ShoppingCart } from "lucide-react";
+import { quickLinkFor, type QuickLink } from "@shared/quick-links";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "wouter";
 import { PICK_KIND_CREATOR, PICK_KIND_LABELS } from "@shared/enums";
@@ -60,6 +61,39 @@ function CopyLinkButton() {
 }
 
 /** /p/:id — one pick with everything it carries, and the way out to the original. */
+const QUICK_ICONS: Record<QuickLink["id"], typeof Film> = { imdb: Film, maps: MapPin, amazon: ShoppingCart, google: Search };
+
+/** "Find it": the item's own link, then a quick search for its kind (IMDb, Google Maps, Amazon or Google). */
+export function FindIt({ pick }: { pick: Pick }) {
+  const quick = quickLinkFor(pick);
+  if (!pick.link_url && !quick) return null;
+  const Icon = quick ? QUICK_ICONS[quick.id] : null;
+  return (
+    <section aria-labelledby="find-it" className="mt-6 rounded-xl border border-border bg-paper p-4">
+      <h2 id="find-it" className="label-caps text-muted-foreground">
+        Find it
+      </h2>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {pick.link_url ? (
+          <Button asChild className="max-w-full rounded-full">
+            <a href={pick.link_url} target="_blank" rel="noopener noreferrer nofollow ugc">
+              <ExternalLink aria-hidden /> Open Original
+              <span className="min-w-0 max-w-[12rem] truncate font-normal opacity-75">· {hostOf(pick.link_url)}</span>
+            </a>
+          </Button>
+        ) : null}
+        {quick && Icon ? (
+          <Button asChild variant="outline" className="rounded-full">
+            <a href={quick.href} target="_blank" rel="noopener noreferrer nofollow">
+              <Icon aria-hidden /> {quick.label}
+            </a>
+          </Button>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 export default function PickPage() {
   const { id } = useParams<{ id: string }>();
   const pick = usePick(id);
@@ -159,14 +193,6 @@ export default function PickPage() {
             ) : null}
 
             <div className="mt-8 flex flex-wrap gap-2">
-              {p.link_url ? (
-                <Button asChild className="rounded-full">
-                  <a href={p.link_url} target="_blank" rel="noopener noreferrer nofollow ugc">
-                    <ExternalLink aria-hidden /> Open original
-                    <span className="max-w-[12rem] truncate font-normal opacity-75">· {hostOf(p.link_url)}</span>
-                  </a>
-                </Button>
-              ) : null}
               <LikeButton pickId={p.id} viewer={viewer ?? null} social={social.data} signedIn={!!isSignedIn} />
               <CopyLinkButton />
               {own ? (
@@ -177,6 +203,8 @@ export default function PickPage() {
                 </Button>
               ) : null}
             </div>
+
+            <FindIt pick={p} />
 
             {own ? <MyOnePanel pick={p} saving={setMyOne.isPending} onChange={(slots) => setMyOne.mutateAsync(slots)} /> : null}
 
