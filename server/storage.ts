@@ -107,6 +107,12 @@ export interface PickQuery {
   /** Only picks that are someone's "one" for something. */
   myOneOnly?: boolean;
   status?: PickStatus;
+  /** Words to find in the title, maker or note (case-insensitive). */
+  text?: string;
+  /** Only picks with a picture (a link picture or an uploaded photo). */
+  hasImage?: boolean;
+  /** Only picks with a link. */
+  hasLink?: boolean;
   limit: number;
   offset?: number;
 }
@@ -245,8 +251,13 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     return rows[0] ?? null;
   }
 
-  function pickFilter(q: PickQuery): Filter | undefined {
+  function pickFilter(q: PickQuery, opts: { noImagesColumn?: boolean } = {}): Filter | undefined {
     return and(
+      q.text ? textFilter(q.text) : null,
+      q.hasLink ? { link_url: { _nempty: true } } : null,
+      // `images` is a JSON column: Directus allows _nnull on it but not _nempty, so an emptied list is
+      // stored as null (payload.ts) to keep this exact.
+      q.hasImage ? (opts.noImagesColumn ? { image_url: { _nempty: true } } : { _or: [{ image_url: { _nempty: true } }, { images: { _nnull: true } }] }) : null,
       q.memberId ? { member: { _eq: q.memberId } } : null,
       q.notMemberId ? { member: { _neq: q.notMemberId } } : null,
       q.ids ? { id: { _in: q.ids } } : null,
@@ -258,6 +269,14 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
       q.myOneOnly ? { my_one: { _nempty: true } } : null,
       q.status ? { status: { _eq: q.status } } : null,
     );
+  }
+
+  /** Every word must appear somewhere in the title, maker or note. */
+  function textFilter(text: string): Filter {
+    const words = text.trim().split(/\s+/).filter(Boolean).slice(0, 6);
+    return {
+      _and: words.map((w) => ({ _or: [{ title: { _icontains: w } }, { creator: { _icontains: w } }, { note: { _icontains: w } }] })),
+    };
   }
 
   function includeFilter(include: NonNullable<PickQuery["include"]>): Filter {
@@ -344,11 +363,12 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
         // A feed narrowed to some tags shows those kinds whole until tags exist.
         q = { ...q, include: q.include!.map((i) => ({ kind: i.kind, categories: [] })) };
       }
+      const noImagesColumn = q.hasImage ? (await guard.missingFields(P)).has("images") : false;
       return guard.run(P, pickFields(), (fields) =>
         req<PickRow[]>(
           readItems(P as never, {
             fields,
-            filter: pickFilter(q),
+            filter: pickFilter(q, { noImagesColumn }),
             sort: ["-date_created"],
             limit: q.limit,
             offset: q.offset ?? 0,

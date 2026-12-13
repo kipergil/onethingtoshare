@@ -11,6 +11,7 @@ export const keys = {
   feed: (kind?: PickKind, category?: string, show?: string, top = false) =>
     ["feed", kind ?? "all", category ?? "all", show ?? "everything", top ? "top" : "any"] as const,
   profile: (username: string) => ["profile", username] as const,
+  search: (query: string) => ["search", query] as const,
   me: ["me"] as const,
   myPicks: ["me", "picks"] as const,
   pick: (id: string) => ["pick", id] as const,
@@ -73,6 +74,23 @@ export function useFeed(kind?: PickKind, category?: string, show?: string, enabl
   });
 }
 
+/** Search results, a page at a time: the feed endpoint with words, types, tags and flags. */
+export function useSearchPicks(params: URLSearchParams) {
+  const api = useApi();
+  const query = params.toString();
+  return useInfiniteQuery({
+    queryKey: keys.search(query),
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => {
+      const q = new URLSearchParams(params);
+      q.set("page", String(pageParam));
+      return api.get<FeedResponse>(`/feed?${q}`);
+    },
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useProfile(username: string) {
   const api = useApi();
   return useInfiniteQuery({
@@ -103,6 +121,7 @@ function useInvalidatePicks() {
   return () => Promise.all([
     qc.invalidateQueries({ queryKey: ["feed"] }),
     qc.invalidateQueries({ queryKey: ["profile"] }),
+    qc.invalidateQueries({ queryKey: ["search"] }),
     qc.invalidateQueries({ queryKey: keys.me }),
     qc.invalidateQueries({ queryKey: ["pick"] }),
   ]);

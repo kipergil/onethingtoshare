@@ -98,6 +98,7 @@ function matches(row: Record<string, unknown>, filter: unknown): boolean {
         // A csv field is stored as "a,b": _contains is a substring match on that text.
         case "_contains": return (Array.isArray(v) ? v.join(",") : String(v ?? "")).includes(String(arg));
         case "_nnull": return v != null;
+        case "_icontains": return String(v ?? "").toLowerCase().includes(String(arg).toLowerCase());
         case "_nempty": {
           const empty = v == null || v === "" || (Array.isArray(v) && v.length === 0);
           return arg ? !empty : empty;

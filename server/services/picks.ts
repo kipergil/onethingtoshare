@@ -89,7 +89,14 @@ export function createPickService(storage: Storage) {
   }
 
   return {
-    async feed(kind: PickKind | undefined, page: number, category?: string, show?: string, myOneOnly = false) {
+    async feed(
+      kind: PickKind | undefined,
+      page: number,
+      category?: string,
+      show?: string,
+      myOneOnly = false,
+      find: { text?: string; hasImage?: boolean; hasLink?: boolean } = {},
+    ) {
       if (category && (!kind || !isCategoryOf(kind, category))) throw badRequest("Unknown category");
       // A member's feed choice applies to the whole feed only; a kind's own tab shows that kind.
       const selection = !kind && show ? parseFeedFilters(show.split(",")) : {};
@@ -99,6 +106,9 @@ export function createPickService(storage: Storage) {
         category,
         include: toFeedFilters(selection).length ? include : undefined, // "everything" needs no filter
         myOneOnly: myOneOnly || undefined,
+        text: find.text || undefined,
+        hasImage: find.hasImage || undefined,
+        hasLink: find.hasLink || undefined,
         status: "published",
         limit: FEED_PAGE_SIZE + 1,
         offset: (page - 1) * FEED_PAGE_SIZE,
@@ -170,9 +180,11 @@ export function createPickService(storage: Storage) {
       }
       if (Object.keys(patch).length === 0) return toPickDto(current);
       const before = Array.isArray(current.images) ? current.images : [];
-      if (patch.images) await assertImagesAttachable(storage, patch.images, current.member.id, before);
+      // null means "no photos any more" (payload.ts stores an emptied list as null).
+      const nextImages = patch.images === undefined ? undefined : (patch.images ?? []);
+      if (nextImages?.length) await assertImagesAttachable(storage, nextImages, current.member.id, before);
       const saved = toPickDto(await storage.updatePick(id, patch));
-      if (patch.images) await deleteImages(storage, before.filter((img) => !patch.images!.includes(img)));
+      if (nextImages) await deleteImages(storage, before.filter((img) => !nextImages.includes(img)));
       return saved;
     },
 

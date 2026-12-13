@@ -147,6 +147,17 @@ describe("images", () => {
     expect((await request(app).delete(`/api/picks/${pick.body.id}`).set("x-test-user", "user_freda")).status).toBe(204);
     expect(fake.files.size).toBe(0);
   });
+
+  it("removing every photo deletes their files and stores no list, so the pick no longer counts as having a picture", async () => {
+    const { app, fake } = await boot();
+    const a = (await upload(app, "user_freda")).body.id;
+    const pick = await request(app).post("/api/picks").set("x-test-user", "user_freda").send({ kind: "place", title: "Walk", images: [a] });
+    const edited = await request(app).patch(`/api/picks/${pick.body.id}`).set("x-test-user", "user_freda").send({ images: [] });
+    expect(edited.body.images).toEqual([]);
+    expect(fake.files.size).toBe(0);
+    expect(fake.schema.otts_picks.rows[0].images).toBeNull();
+    expect((await request(app).get("/api/feed?img=1")).body.picks).toEqual([]);
+  });
 });
 
 describe("ownership over HTTP", () => {
