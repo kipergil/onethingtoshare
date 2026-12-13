@@ -14,7 +14,8 @@
     "directus:schema:apply": "npm --prefix directus run schema:apply --",
     "directus:permissions:apply": "npm --prefix directus run permissions:apply --",
     "directus:flows:apply": "npm --prefix directus run flows:apply --",
-    "directus:seed:sample-data": "npm --prefix directus run seed:sample-data --"
+    "directus:seed:sample-data": "npm --prefix directus run seed:sample-data --",
+    "directus:import:picks": "npm --prefix directus run import:picks --"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

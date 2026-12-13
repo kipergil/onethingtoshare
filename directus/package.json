@@ -9,6 +9,7 @@
     "permissions:apply": "tsx src/permissions/apply.ts",
     "flows:apply": "tsx src/flows/apply.ts",
     "seed:sample-data": "tsx src/seeds/sample-data.ts",
+    "import:picks": "tsx src/seeds/import-picks.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
