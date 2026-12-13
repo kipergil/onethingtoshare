@@ -49,7 +49,10 @@ export function useApi() {
       get: <T,>(path: string) => request<T>(getToken, "GET", path),
       post: <T,>(path: string, body?: unknown) => request<T>(getToken, "POST", path, body ?? {}),
       patch: <T,>(path: string, body: unknown) => request<T>(getToken, "PATCH", path, body),
+      put: <T,>(path: string, body?: unknown) => request<T>(getToken, "PUT", path, body ?? {}),
       del: (path: string) => request<void>(getToken, "DELETE", path),
+      /** A DELETE whose response carries a body (e.g. the like count after unliking). */
+      delWith: <T,>(path: string) => request<T>(getToken, "DELETE", path),
       upload: <T,>(path: string, file: Blob) => request<T>(getToken, "POST", path, file),
     }),
     [getToken],

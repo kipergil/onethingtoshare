@@ -35,6 +35,10 @@ const kindLabels = Object.fromEntries(PICK_KINDS.map((k) => [k, PICK_KIND_LABELS
 const statusLabels = { published: "Published", draft: "Draft" } as const;
 
 const pickMember = m2o("member", "otts_members", { required: true, onDelete: "CASCADE", template: "{{username}}", note: "Who shared it" });
+const likePick = m2o("pick", "otts_picks", { required: true, onDelete: "CASCADE", template: "{{title}}", width: "half" });
+const likeMember = m2o("member", "otts_members", { required: true, onDelete: "CASCADE", template: "{{username}}", width: "half" });
+const commentPick = m2o("pick", "otts_picks", { required: true, onDelete: "CASCADE", template: "{{title}}", width: "half" });
+const commentMember = m2o("member", "otts_members", { required: true, onDelete: "CASCADE", template: "{{username}}", width: "half", note: "Who wrote it" });
 
 export const COLLECTIONS: CollectionDef[] = [
   {
@@ -92,5 +96,45 @@ export const COLLECTIONS: CollectionDef[] = [
       dateUpdatedField(),
     ],
     relations: [pickMember.relation("otts_picks")],
+  },
+  {
+    collection: "otts_likes",
+    schema: {},
+    meta: {
+      group: FOLDER,
+      sort: 3,
+      icon: "favorite",
+      note: "A member liking a pick. `key` (pick:member) is unique, so a member likes a pick at most once.",
+      display_template: "{{member.username}} ♥ {{pick.title}}",
+      hidden: false,
+    },
+    fields: [
+      uuidPk(),
+      likePick.def,
+      likeMember.def,
+      textField("key", { required: true, unique: true, readonly: true, maxLength: 80, note: "pick id:member id" }),
+      dateCreatedField(),
+    ],
+    relations: [likePick.relation("otts_likes"), likeMember.relation("otts_likes")],
+  },
+  {
+    collection: "otts_comments",
+    schema: {},
+    meta: {
+      group: FOLDER,
+      sort: 4,
+      icon: "chat_bubble",
+      note: "A member's comment on a pick",
+      display_template: "{{member.username}}: {{body}}",
+      hidden: false,
+    },
+    fields: [
+      uuidPk(),
+      commentPick.def,
+      commentMember.def,
+      longTextField("body", { required: true }),
+      dateCreatedField(),
+    ],
+    relations: [commentPick.relation("otts_comments"), commentMember.relation("otts_comments")],
   },
 ];

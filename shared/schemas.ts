@@ -88,3 +88,15 @@ export const feedQuerySchema = z.object({
   kind: z.enum(PICK_KINDS).optional(),
   page: z.coerce.number().int().min(1).max(500).default(1),
 });
+
+export const MAX_COMMENT_LENGTH = 1000;
+
+export const commentCreateSchema = z
+  .object({
+    body: z
+      .string()
+      .transform((s) => s.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim())
+      .pipe(z.string().min(1, "Write something first").max(MAX_COMMENT_LENGTH, `Keep it under ${MAX_COMMENT_LENGTH} characters`)),
+  })
+  .strict();
+export type CommentCreateInput = z.infer<typeof commentCreateSchema>;

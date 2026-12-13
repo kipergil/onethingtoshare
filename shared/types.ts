@@ -44,6 +44,31 @@ export interface ProfileResponse {
   picks: Pick[];
 }
 
+export interface Comment {
+  id: string;
+  body: string;
+  date_created: string;
+  member: PublicMember;
+  /** Whether the viewer may delete it: its author, the pick's owner, or an admin. */
+  can_delete: boolean;
+}
+
+/** Likes and comments on one pick, as the viewer sees them. */
+export interface PickSocial {
+  /** False while the migration that adds likes and comments is pending. */
+  available: boolean;
+  likes: number;
+  liked: boolean;
+  /** Whether the viewer may like and comment (signed in, and the pick is published). */
+  can_interact: boolean;
+  comments: Comment[];
+}
+
+export interface LikeResponse {
+  likes: number;
+  liked: boolean;
+}
+
 export interface LinkPreview {
   url: string;
   title: string | null;

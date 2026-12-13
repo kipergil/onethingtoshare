@@ -1,0 +1,112 @@
+/**
+ * Likes and comments. Authorization lives here, in front of Directus:
+ *  - only a pick the viewer may see has likes and comments visible to them;
+ *  - only signed-in members may like or comment, and only on a published pick;
+ *  - a comment may be deleted by its author, the pick's owner, or an admin.
+ * While the migration that adds the collections is pending, reads say `available: false`
+ * and writes answer 503 instead of failing inside Directus.
+ */
+import type { CommentCreateInput } from "../../shared/schemas.js";
+import type { Comment, LikeResponse, PickSocial } from "../../shared/types.js";
+import { COLLECTIONS, type CommentRow, type MemberRow, type PickRow, type Storage } from "../storage.js";
+import { badRequest, forbidden, notFound, unavailable } from "./errors.js";
+import { canViewPick, isOwner, type Viewer } from "./permissions.js";
+
+export function canInteract(viewer: Viewer, pick: Pick<PickRow, "status">): boolean {
+  return !!viewer && pick.status === "published";
+}
+
+export function canDeleteComment(viewer: Viewer, comment: Pick<CommentRow, "member">, pick: Pick<PickRow, "member">): boolean {
+  if (!viewer) return false;
+  return comment.member?.id === viewer.id || isOwner(viewer, pick) || viewer.is_admin === true;
+}
+
+export function toCommentDto(row: CommentRow, viewer: Viewer, pick: Pick<PickRow, "member">): Comment {
+  return {
+    id: row.id,
+    body: row.body,
+    date_created: row.date_created,
+    member: {
+      id: row.member.id,
+      username: row.member.username,
+      display_name: row.member.display_name ?? null,
+      avatar_url: row.member.avatar_url ?? null,
+    },
+    can_delete: canDeleteComment(viewer, row, pick),
+  };
+}
+
+export function createSocialService(storage: Storage) {
+  async function available(): Promise<boolean> {
+    const [likes, comments] = await Promise.all([
+      storage.hasCollection(COLLECTIONS.likes),
+      storage.hasCollection(COLLECTIONS.comments),
+    ]);
+    return likes && comments;
+  }
+
+  async function requireAvailable() {
+    if (!(await available())) throw unavailable("Likes and comments are being set up — try again in a few minutes");
+  }
+
+  async function loadVisible(viewer: Viewer, pickId: string): Promise<PickRow> {
+    const pick = await storage.getPick(pickId);
+    if (!pick || !canViewPick(viewer, pick)) throw notFound("Pick not found");
+    return pick;
+  }
+
+  async function loadInteractable(viewer: MemberRow, pickId: string): Promise<PickRow> {
+    const pick = await loadVisible(viewer, pickId);
+    if (!canInteract(viewer, pick)) throw forbidden("Drafts can't be liked or commented on");
+    return pick;
+  }
+
+  async function likeState(pickId: string, viewer: Viewer): Promise<LikeResponse> {
+    const likes = await storage.listLikes(pickId);
+    // Count members, not rows: even if a duplicate slipped in, one member is one like.
+    const members = new Set(likes.map((l) => l.member));
+    return { likes: members.size, liked: !!viewer && members.has(viewer.id) };
+  }
+
+  return {
+    async get(viewer: Viewer, pickId: string): Promise<PickSocial> {
+      const pick = await loadVisible(viewer, pickId);
+      const can_interact = canInteract(viewer, pick);
+      if (!(await available())) return { available: false, likes: 0, liked: false, can_interact: false, comments: [] };
+      const [likes, comments] = await Promise.all([likeState(pick.id, viewer), storage.listComments(pick.id)]);
+      return { available: true, ...likes, can_interact, comments: comments.map((c) => toCommentDto(c, viewer, pick)) };
+    },
+
+    async like(viewer: MemberRow, pickId: string): Promise<LikeResponse> {
+      await requireAvailable();
+      const pick = await loadInteractable(viewer, pickId);
+      await storage.createLike(pick.id, viewer.id);
+      return likeState(pick.id, viewer);
+    },
+
+    async unlike(viewer: MemberRow, pickId: string): Promise<LikeResponse> {
+      await requireAvailable();
+      const pick = await loadVisible(viewer, pickId);
+      await storage.deleteLike(pick.id, viewer.id);
+      return likeState(pick.id, viewer);
+    },
+
+    async comment(viewer: MemberRow, pickId: string, input: CommentCreateInput): Promise<Comment> {
+      await requireAvailable();
+      const pick = await loadInteractable(viewer, pickId);
+      if (!input.body) throw badRequest("Write something first");
+      const row = await storage.createComment({ pick: pick.id, member: viewer.id, body: input.body });
+      return toCommentDto(row, viewer, pick);
+    },
+
+    async deleteComment(viewer: MemberRow, commentId: string): Promise<void> {
+      await requireAvailable();
+      const comment = await storage.getComment(commentId);
+      if (!comment) throw notFound("Comment not found");
+      const pick = await storage.getPick(comment.pick);
+      if (!pick || !canViewPick(viewer, pick)) throw notFound("Comment not found");
+      if (!canDeleteComment(viewer, comment, pick)) throw forbidden("Only its author or the pick's owner can delete this");
+      await storage.deleteComment(comment.id);
+    },
+  };
+}

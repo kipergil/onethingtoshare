@@ -1,8 +1,8 @@
 import type { ShareDraft, ShareDraftRequest } from "@shared/share";
 import { keepPreviousData, useMutation, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import type { PickKind } from "@shared/enums";
-import type { PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "@shared/schemas";
-import type { FeedResponse, LinkPreview, Me, MeResponse, Pick, ProfileResponse, UploadedImage } from "@shared/types";
+import type { CommentCreateInput, PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "@shared/schemas";
+import type { Comment, FeedResponse, LikeResponse, LinkPreview, Me, MeResponse, Pick, PickSocial, ProfileResponse, UploadedImage } from "@shared/types";
 import { useApi } from "./api";
 
 export const keys = {
@@ -11,6 +11,7 @@ export const keys = {
   me: ["me"] as const,
   myPicks: ["me", "picks"] as const,
   pick: (id: string) => ["pick", id] as const,
+  social: (id: string) => ["social", id] as const,
 };
 
 export function useFeed(kind?: PickKind) {
@@ -96,4 +97,62 @@ export function useShareDraft() {
 export function useUploadImage() {
   const api = useApi();
   return useMutation({ mutationFn: (file: Blob) => api.upload<UploadedImage>("/uploads", file) });
+}
+
+/** Likes and comments on a pick. Re-read when who's signed in changes (liked / can_delete depend on it). */
+export function usePickSocial(id: string | undefined, viewer: string | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...keys.social(id ?? ""), viewer ?? "anon"],
+    queryFn: () => api.get<PickSocial>(`/picks/${id}/social`),
+    enabled: !!id,
+  });
+}
+
+/** Like or unlike, shown at once and rolled back if the server says no. */
+export function useToggleLike(id: string, viewer: string | null) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const key = [...keys.social(id), viewer ?? "anon"];
+  return useMutation({
+    mutationFn: (like: boolean) => (like ? api.put<LikeResponse>(`/picks/${id}/like`) : api.delWith<LikeResponse>(`/picks/${id}/like`)),
+    onMutate: async (like) => {
+      await qc.cancelQueries({ queryKey: key });
+      const before = qc.getQueryData<PickSocial>(key);
+      if (before && before.liked !== like) qc.setQueryData<PickSocial>(key, { ...before, liked: like, likes: Math.max(0, before.likes + (like ? 1 : -1)) });
+      return { before };
+    },
+    onError: (_err, _like, ctx) => {
+      if (ctx?.before) qc.setQueryData(key, ctx.before);
+    },
+    onSuccess: (res) => {
+      qc.setQueryData<PickSocial>(key, (old) => (old ? { ...old, ...res } : old));
+    },
+  });
+}
+
+export function useAddComment(id: string, viewer: string | null) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const key = [...keys.social(id), viewer ?? "anon"];
+  return useMutation({
+    mutationFn: (input: CommentCreateInput) => api.post<Comment>(`/picks/${id}/comments`, input),
+    onSuccess: (comment) => {
+      qc.setQueryData<PickSocial>(key, (old) => (old ? { ...old, comments: [...old.comments, comment] } : old));
+      void qc.invalidateQueries({ queryKey: keys.social(id) });
+    },
+  });
+}
+
+export function useDeleteComment(id: string, viewer: string | null) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const key = [...keys.social(id), viewer ?? "anon"];
+  return useMutation({
+    mutationFn: (commentId: string) => api.del(`/comments/${commentId}`),
+    onSuccess: (_res, commentId) => {
+      qc.setQueryData<PickSocial>(key, (old) => (old ? { ...old, comments: old.comments.filter((c) => c.id !== commentId) } : old));
+      void qc.invalidateQueries({ queryKey: keys.social(id) });
+    },
+  });
 }

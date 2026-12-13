@@ -9,7 +9,15 @@ import type { AllowedImageType } from "../shared/images.js";
 import { createDirectusClient, createFieldProbe, isDirectusResponseError, type DirectusClient } from "./lib/directus.js";
 import { SchemaGuard } from "./lib/schema-guard.js";
 
-export const COLLECTIONS = { members: "otts_members", picks: "otts_picks" } as const;
+export const COLLECTIONS = {
+  members: "otts_members",
+  picks: "otts_picks",
+  likes: "otts_likes",
+  comments: "otts_comments",
+} as const;
+
+/** The like's unique key: one like per member per pick, enforced by the database. */
+export const likeKey = (pickId: string, memberId: string) => `${pickId}:${memberId}`;
 
 /** The Directus file folder holding this app's uploads (created by schema:apply). */
 export const FILE_FOLDER_NAME = "onethingtoshare";
@@ -47,6 +55,27 @@ export interface PickRow {
   status: PickStatus;
   date_created: string;
   date_updated: string | null;
+}
+
+export interface LikeRow {
+  id: string;
+  /** The liking member's id. */
+  member: string;
+}
+
+export interface CommentRow {
+  id: string;
+  /** The commented pick's id. */
+  pick: string;
+  body: string;
+  date_created: string;
+  member: PickMemberRef;
+}
+
+export interface CommentWrite {
+  pick: string;
+  member: string;
+  body: string;
 }
 
 export type MemberCreate = Pick<MemberRow, "external_user_id" | "username"> &
@@ -95,7 +124,17 @@ export interface Storage {
   /** The image bytes, resized to `width` when given. Null when it isn't the app's file. */
   readImage(id: string, width?: number): Promise<ImageStream | null>;
   deleteImage(id: string): Promise<void>;
-  /** "collection.field" for each optional field the live schema lacks. */
+  /** Whether a collection added by a recent migration exists yet. */
+  hasCollection(collection: string): Promise<boolean>;
+  listLikes(pickId: string): Promise<LikeRow[]>;
+  /** Adds the like; "exists" when this member already likes the pick (never a duplicate row). */
+  createLike(pickId: string, memberId: string): Promise<"created" | "exists">;
+  deleteLike(pickId: string, memberId: string): Promise<void>;
+  listComments(pickId: string): Promise<CommentRow[]>;
+  getComment(id: string): Promise<CommentRow | null>;
+  createComment(data: CommentWrite): Promise<CommentRow>;
+  deleteComment(id: string): Promise<void>;
+  /** "collection.field" for each optional field the live schema lacks, and each missing collection. */
   pendingMigration(): Promise<string[]>;
   /** Throws when Directus cannot be reached. */
   ping(): Promise<void>;
@@ -129,6 +168,11 @@ const PICK_FIELDS = [
   "member.avatar_url",
 ] as const;
 
+const COMMENT_FIELDS = ["id", "pick", "body", "date_created", "member.id", "member.username", "member.display_name", "member.avatar_url"] as const;
+
+/** At most this many comments are read per pick. */
+export const MAX_COMMENTS_READ = 200;
+
 /** A fresh, mutable copy per call — the guard prunes in place. */
 const memberFields = () => [...MEMBER_FIELDS] as string[];
 const pickFields = () => [...PICK_FIELDS] as string[];
@@ -138,6 +182,11 @@ const and = (...parts: Array<Filter | null | undefined | false>): Filter | undef
   const kept = parts.filter(Boolean) as Filter[];
   return kept.length ? { _and: kept } : undefined;
 };
+
+function isNotUnique(err: unknown): boolean {
+  const errors = (err as { errors?: Array<{ extensions?: { code?: string } }> }).errors;
+  return isDirectusResponseError(err) && !!errors?.some((e) => e.extensions?.code === "RECORD_NOT_UNIQUE");
+}
 
 function isNotFound(err: unknown): boolean {
   if (!isDirectusResponseError(err)) return false;
@@ -153,6 +202,15 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
 
   const M = COLLECTIONS.members;
   const P = COLLECTIONS.picks;
+  const L = COLLECTIONS.likes;
+  const C = COLLECTIONS.comments;
+
+  async function findLike(pickId: string, memberId: string): Promise<LikeRow | null> {
+    const rows = await req<LikeRow[]>(
+      readItems(L as never, { fields: ["id", "member"], filter: { key: { _eq: likeKey(pickId, memberId) } }, limit: 1 } as never),
+    );
+    return rows[0] ?? null;
+  }
 
   async function findOneMember(filter: Filter): Promise<MemberRow | null> {
     const rows = await guard.run(M, memberFields(), (fields) =>
@@ -303,6 +361,65 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     async deleteImage(id) {
       try {
         await req(deleteFile(id));
+      } catch (err) {
+        if (!isNotFound(err)) throw err;
+      }
+    },
+
+    hasCollection: (collection) => guard.hasCollection(collection),
+
+    async listLikes(pickId) {
+      return req<LikeRow[]>(readItems(L as never, { fields: ["id", "member"], filter: { pick: { _eq: pickId } }, limit: -1 } as never));
+    },
+
+    async createLike(pickId, memberId) {
+      // Sent once, never retried. The unique key makes a double tap (or a race) a no-op, not a second like.
+      try {
+        await req(createItem(L as never, { pick: pickId, member: memberId, key: likeKey(pickId, memberId) } as never, { fields: ["id"] } as never));
+        return "created";
+      } catch (err) {
+        if (isNotUnique(err)) return "exists";
+        throw err;
+      }
+    },
+
+    async deleteLike(pickId, memberId) {
+      const like = await findLike(pickId, memberId);
+      if (!like) return;
+      try {
+        await req(deleteItem(L as never, like.id));
+      } catch (err) {
+        if (!isNotFound(err)) throw err;
+      }
+    },
+
+    async listComments(pickId) {
+      return req<CommentRow[]>(
+        readItems(C as never, {
+          fields: [...COMMENT_FIELDS],
+          filter: { pick: { _eq: pickId } },
+          sort: ["date_created"],
+          limit: MAX_COMMENTS_READ,
+        } as never),
+      );
+    },
+
+    async getComment(id) {
+      try {
+        return await req<CommentRow>(readItem(C as never, id, { fields: [...COMMENT_FIELDS] } as never));
+      } catch (err) {
+        if (isNotFound(err)) return null;
+        throw err;
+      }
+    },
+
+    async createComment(data) {
+      return req<CommentRow>(createItem(C as never, { ...data } as never, { fields: [...COMMENT_FIELDS] } as never));
+    },
+
+    async deleteComment(id) {
+      try {
+        await req(deleteItem(C as never, id));
       } catch (err) {
         if (!isNotFound(err)) throw err;
       }

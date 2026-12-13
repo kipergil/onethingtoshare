@@ -36,7 +36,7 @@ export interface RecordedRequest {
 const PICK_FIELDS_V1 = ["id", "member", "kind", "title", "creator", "note", "season", "link_url", "image_url", "place", "status", "date_created", "date_updated"];
 const MEMBER_FIELDS_V1 = ["id", "external_user_id", "username", "display_name", "avatar_url", "bio", "tier", "stripe_customer_id", "is_admin", "date_created", "date_updated"];
 
-/** The schema as it was BEFORE the latest migration: no picks.images. */
+/** The schema as it was BEFORE the latest migration: no picks.images, no likes or comments. */
 export function oldSchema(): FakeSchema {
   return {
     otts_members: { fields: [...MEMBER_FIELDS_V1], unique: ["external_user_id", "username"], rows: [] },
@@ -48,6 +48,8 @@ export function oldSchema(): FakeSchema {
 export function currentSchema(): FakeSchema {
   const s = oldSchema();
   s.otts_picks.fields.push("images");
+  s.otts_likes = { fields: ["id", "pick", "member", "key", "date_created"], relations: { pick: "otts_picks", member: "otts_members" }, unique: ["key"], rows: [] };
+  s.otts_comments = { fields: ["id", "pick", "member", "body", "date_created"], relations: { pick: "otts_picks", member: "otts_members" }, rows: [] };
   return s;
 }
 
@@ -252,6 +254,12 @@ export async function startFakeDirectus(schema: FakeSchema, opts: { token?: stri
       const i = col.rows.findIndex((r) => r.id === id);
       if (i === -1) return forbidden("id", collection);
       col.rows.splice(i, 1);
+      // ON DELETE CASCADE: rows pointing at the deleted one go with it.
+      for (const other of Object.values(schema)) {
+        for (const [field, rel] of Object.entries(other.relations ?? {})) {
+          if (rel === collection) other.rows = other.rows.filter((r) => r[field] !== id);
+        }
+      }
       return { status: 204 };
     }
     return { status: 405, body: { errors: [{ message: "Method not allowed" }] } };
@@ -315,6 +323,10 @@ export async function startFakeDirectus(schema: FakeSchema, opts: { token?: stri
     /** Simulate `schema:apply` landing while the app is running. */
     migrate(collection: string, field: string) {
       if (!schema[collection].fields.includes(field)) schema[collection].fields.push(field);
+    },
+    /** Simulate `schema:apply` creating a collection while the app is running. */
+    addCollection(collection: string, def: FakeCollection) {
+      schema[collection] ??= def;
     },
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };

@@ -1,6 +1,6 @@
 import { useAuth } from "@clerk/react";
 import { ArrowLeft, Check, ExternalLink, Link2, Pencil } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "wouter";
 import { PICK_KIND_CREATOR, PICK_KIND_LABELS } from "@shared/enums";
 import { imageSrc } from "@shared/images";
@@ -8,11 +8,12 @@ import type { Pick } from "@shared/types";
 import { KindIcon } from "@/components/kind-icon";
 import { MemberAvatar } from "@/components/member-avatar";
 import { PickCover } from "@/components/pick-cover";
+import { CommentsSection, LikeButton } from "@/components/pick-social";
 import { PickDetailSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { nameOf, shortDate } from "@/lib/format";
-import { useMe, usePick } from "@/lib/queries";
+import { useMe, usePick, usePickSocial } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import NotFound from "./not-found";
 
@@ -60,9 +61,19 @@ function CopyLinkButton() {
 export default function PickPage() {
   const { id } = useParams<{ id: string }>();
   const pick = usePick(id);
-  const { isSignedIn } = useAuth();
+  const { isSignedIn, isLoaded, userId } = useAuth();
   // Only ask who's looking when someone is signed in: the page is public.
   const me = useMe(!!isSignedIn);
+  // Likes and comments depend on who's looking; wait until Clerk knows, so a signed-in
+  // viewer isn't first shown the signed-out answer — but never for long: public reads
+  // must not hang on Clerk.
+  const [clerkSlow, setClerkSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setClerkSlow(true), 2500);
+    return () => clearTimeout(t);
+  }, []);
+  const viewer = isLoaded ? (userId ?? null) : clerkSlow ? null : undefined;
+  const social = usePickSocial(viewer === undefined ? undefined : id, viewer ?? null);
   const [shown, setShown] = useState(0);
 
   if (pick.error instanceof ApiError && pick.error.status === 404) return <NotFound />;
@@ -150,6 +161,7 @@ export default function PickPage() {
                   </a>
                 </Button>
               ) : null}
+              <LikeButton pickId={p.id} viewer={viewer ?? null} social={social.data} signedIn={!!isSignedIn} />
               <CopyLinkButton />
               {own ? (
                 <Button asChild variant="ghost" className="rounded-full">
@@ -197,6 +209,7 @@ export default function PickPage() {
           </div>
         </article>
       )}
+      {p ? <CommentsSection pickId={p.id} viewer={viewer ?? null} social={social.data} signedIn={!!isSignedIn} failed={social.isError} /> : null}
     </div>
   );
 }

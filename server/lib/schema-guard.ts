@@ -13,12 +13,19 @@
  *    schema question BEFORE they are sent;
  *  - caches probe results for a limited time (default 5 minutes) so a long-lived
  *    process notices when the migration lands, without probing on every request.
+ *
+ * Whole collections can be newer than the live schema too (OPTIONAL_COLLECTIONS).
+ * Their callers ask `hasCollection` first and degrade (empty reads, a 503 on writes)
+ * instead of sending a request Directus would refuse.
  */
 
 /** Fields added since the last applied migration, per collection (top-level names only). */
 export const OPTIONAL_FIELDS: Record<string, readonly string[]> = {
   otts_picks: ["images"],
 };
+
+/** Collections added since the last applied migration. */
+export const OPTIONAL_COLLECTIONS: readonly string[] = ["otts_likes", "otts_comments"];
 
 export const PROBE_TTL_MS = 5 * 60 * 1000;
 
@@ -33,6 +40,7 @@ interface CacheEntry {
 export interface SchemaGuardOptions {
   probe: FieldProbe;
   optionalFields?: Record<string, readonly string[]>;
+  optionalCollections?: readonly string[];
   ttlMs?: number;
   now?: () => number;
 }
@@ -66,6 +74,8 @@ export function prunePayload(payload: Record<string, unknown>, missing: Set<stri
 export class SchemaGuard {
   private readonly probe: FieldProbe;
   private readonly optional: Record<string, readonly string[]>;
+  private readonly optionalCollections: readonly string[];
+  private readonly collections = new Map<string, { exists: boolean; at: number }>();
   private readonly ttlMs: number;
   private readonly now: () => number;
   private readonly cache = new Map<string, CacheEntry>();
@@ -74,6 +84,7 @@ export class SchemaGuard {
   constructor(opts: SchemaGuardOptions) {
     this.probe = opts.probe;
     this.optional = opts.optionalFields ?? OPTIONAL_FIELDS;
+    this.optionalCollections = opts.optionalCollections ?? OPTIONAL_COLLECTIONS;
     this.ttlMs = opts.ttlMs ?? PROBE_TTL_MS;
     this.now = opts.now ?? Date.now;
   }
@@ -117,9 +128,26 @@ export class SchemaGuard {
     }
   }
 
-  /** "collection.field" for every optional field currently missing — for the health route. */
+  /**
+   * Whether a collection exists. Only optional collections are probed (by reading `id`);
+   * every other collection is assumed present. The answer is cached for the probe TTL,
+   * so a migration landing is noticed without probing on every request.
+   */
+  async hasCollection(collection: string): Promise<boolean> {
+    if (!this.optionalCollections.includes(collection)) return true;
+    const cached = this.collections.get(collection);
+    if (cached && this.now() - cached.at <= this.ttlMs) return cached.exists;
+    const exists = await this.probe(collection, "id");
+    this.collections.set(collection, { exists, at: this.now() });
+    return exists;
+  }
+
+  /** "collection.field" for every optional field currently missing, and the name of every missing collection — for the health route. */
   async pendingMigration(): Promise<string[]> {
     const out: string[] = [];
+    for (const collection of this.optionalCollections) {
+      if (!(await this.hasCollection(collection))) out.push(collection);
+    }
     for (const collection of Object.keys(this.optional)) {
       for (const field of await this.missingFields(collection)) out.push(`${collection}.${field}`);
     }

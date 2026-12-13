@@ -1,6 +1,6 @@
 /**
  * The deploy outran the migration: Directus still holds the OLD schema
- * (no picks.images). The app must keep serving,
+ * (no picks.images, no likes or comments). The app must keep serving,
  * create exactly one row per request, and say so on the health route.
  */
 import request from "supertest";
@@ -26,7 +26,7 @@ describe("serving on the old schema", () => {
     const res = await request(app).get("/api/app-status");
     expect(res.status).toBe(200);
     expect(res.body.status).toBe("degraded");
-    expect(res.body.pendingMigration).toEqual(["otts_picks.images"]);
+    expect(res.body.pendingMigration).toEqual(["otts_comments", "otts_likes", "otts_picks.images"]);
   });
 
   it("reports healthy on the current schema", async () => {
