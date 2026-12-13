@@ -29,6 +29,8 @@ export interface RecordedRequest {
   id?: string;
   fields: string[];
   status: number;
+  /** A copy of the JSON body sent, if any. */
+  body?: unknown;
 }
 
 // Columns that exist in the live database. season/place/tier/stripe_customer_id are no longer
@@ -47,7 +49,7 @@ export function oldSchema(): FakeSchema {
 /** The current schema, matching directus/src/schema/definitions.ts. */
 export function currentSchema(): FakeSchema {
   const s = oldSchema();
-  s.otts_picks.fields.push("images", "categories", "my_one", "former_my_one");
+  s.otts_picks.fields.push("images", "categories", "my_one", "former_my_one", "completeness");
   s.otts_members.fields.push("feed_filters");
   s.otts_likes = { fields: ["id", "pick", "member", "key", "date_created"], relations: { pick: "otts_picks", member: "otts_members" }, unique: ["key"], rows: [] };
   s.otts_comments = { fields: ["id", "pick", "member", "body", "date_created"], relations: { pick: "otts_picks", member: "otts_members" }, rows: [] };
@@ -234,9 +236,22 @@ export async function startFakeDirectus(schema: FakeSchema, opts: { token?: stri
       }
       const sort = url.searchParams.get("sort");
       if (sort) {
-        const desc = sort.startsWith("-");
-        const key = sort.replace(/^-/, "");
-        rows = [...rows].sort((a, b) => (String(a[key]) < String(b[key]) ? -1 : 1) * (desc ? -1 : 1));
+        // Like Directus: each key in turn; an unknown key fails the whole read.
+        const keys = sort.split(",").map((k) => ({ desc: k.startsWith("-"), key: k.replace(/^-/, "") }));
+        const bad = unknownField(collection, keys.map((k) => k.key));
+        if (bad) return forbidden(bad, collection);
+        const cmp = (x: unknown, y: unknown) => {
+          if (x == null || y == null) return x == null ? (y == null ? 0 : -1) : 1;
+          if (typeof x === "number" && typeof y === "number") return x - y;
+          return String(x) < String(y) ? -1 : String(x) > String(y) ? 1 : 0;
+        };
+        rows = [...rows].sort((a, b) => {
+          for (const k of keys) {
+            const c = cmp(a[k.key], b[k.key]);
+            if (c) return k.desc ? -c : c;
+          }
+          return 0;
+        });
       }
       const offset = Number(url.searchParams.get("offset") ?? 0);
       const limit = Number(url.searchParams.get("limit") ?? 100);
@@ -323,6 +338,7 @@ export async function startFakeDirectus(schema: FakeSchema, opts: { token?: stri
         id: m?.[2],
         fields: (url.searchParams.get("fields") ?? "").split(",").filter(Boolean),
         status: result.status,
+        body: raw ? JSON.parse(raw) : undefined,
       });
       if (result.body === undefined) {
         res.writeHead(result.status);

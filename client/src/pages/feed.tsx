@@ -1,5 +1,5 @@
 import { Show, useAuth } from "@clerk/react";
-import { ArrowRight, Layers, SlidersHorizontal, Star } from "lucide-react";
+import { ArrowRight, Image as ImageIcon, Link2, SlidersHorizontal } from "lucide-react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
 import { categoryLabel, isCategoryOf } from "@shared/categories";
 import { isPickKind, PICK_KINDS } from "@shared/enums";
@@ -23,13 +23,19 @@ export default function FeedPage() {
   // An unknown ?category= is ignored rather than sent: the feed of the whole kind shows instead.
   const search = new URLSearchParams(useSearch());
   const wanted = search.get("category");
-  // ?top=1: only picks that are someone's one.
-  const top = search.get("top") === "1";
+  // ?img=1 / ?link=1: only picks with a picture / a link. (?top=1, top picks only, still works from old links.)
+  const flags = { top: search.get("top") === "1", img: search.get("img") === "1", link: search.get("link") === "1" };
   const [path] = useLocation();
-  const topHref = (() => {
+  const toggleHref = (name: "img" | "link") => {
     const next = new URLSearchParams(search);
-    if (top) next.delete("top");
-    else next.set("top", "1");
+    if (flags[name]) next.delete(name);
+    else next.set(name, "1");
+    const qs = next.toString();
+    return qs ? `${path}?${qs}` : path;
+  };
+  const clearFlagsHref = (() => {
+    const next = new URLSearchParams(search);
+    for (const f of ["top", "img", "link"]) next.delete(f);
     const qs = next.toString();
     return qs ? `${path}?${qs}` : path;
   })();
@@ -41,7 +47,7 @@ export default function FeedPage() {
   const selection = parseFeedFilters(saved);
   const custom = isCustomFeed(selection);
   const waiting = isSignedIn === true && !me.data && !me.isError;
-  const feed = useFeed(kind, category, feedShowParam(saved), !waiting, top);
+  const feed = useFeed(kind, category, feedShowParam(saved), !waiting, flags);
   const newPickHref = useNewPickHref();
   if (params.kind && !kind) return <NotFound />;
   const picks = feed.data?.pages.flatMap((p) => p.picks) ?? [];
@@ -54,12 +60,12 @@ export default function FeedPage() {
           {kind && category ? ` · ${categoryLabel(kind, category)}` : ""}
         </p>
         <h1 className="mt-3 font-display text-5xl font-semibold leading-[0.95] tracking-tight sm:text-7xl">
-          {kind ? "The ones people swear by." : "What's the one thing you'd tell a friend about?"}
+          {kind ? "The ones people swear by." : "Share what you'd recommend."}
         </h1>
         <p className="mt-4 max-w-xl text-lg text-foreground/80">
           {kind
             ? "The ones people here genuinely rate — each shared with a reason. Got one of your own? Add it."
-            : "Everyone has a few things they can't stop recommending. Share yours with a line on why, and find your next favourite in what others pass on."}
+            : "One pick, one line on why. Find your next favourite in what others pass on."}
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-2">
           <Show when="signed-out">
@@ -100,24 +106,25 @@ export default function FeedPage() {
           }
         />
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <Link
-            href={kind ? `/discover?kind=${kind}` : "/discover"}
-            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full bg-foreground px-3 text-[0.8rem] font-semibold text-background hover:bg-foreground/85 active:scale-[0.97]"
-          >
-            <Layers className="h-3.5 w-3.5" aria-hidden />
-            Discover mode
-          </Link>
-          <Link
-            href={topHref}
-            aria-current={top ? "true" : undefined}
-            className={cn(
-              "inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-[0.8rem] font-semibold active:scale-[0.97]",
-              top ? "border-accent bg-accent text-accent-foreground" : "border-accent/40 text-accent hover:bg-accent/10",
-            )}
-          >
-            <Star className={cn("h-3.5 w-3.5", top && "fill-current")} aria-hidden />
-            Top picks only
-          </Link>
+          {(
+            [
+              ["img", ImageIcon, "With a picture"],
+              ["link", Link2, "With a link"],
+            ] as const
+          ).map(([name, Icon, label]) => (
+            <Link
+              key={name}
+              href={toggleHref(name)}
+              aria-pressed={flags[name]}
+              className={cn(
+                "inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-[0.8rem] font-semibold active:scale-[0.97]",
+                flags[name] ? "border-primary bg-primary text-primary-foreground" : "border-border bg-paper text-foreground/80 hover:border-foreground/40",
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" aria-hidden />
+              {label}
+            </Link>
+          ))}
         </div>
         {kind ? (
           <div className="mt-2">
@@ -132,17 +139,16 @@ export default function FeedPage() {
         ) : feed.isError ? (
           <EmptyState title="The feed didn't load">Try again in a moment.</EmptyState>
         ) : picks.length === 0 ? (
-          category && kind ? (
+          flags.top || flags.img || flags.link ? (
+            <EmptyState title="Nothing matches these filters">
+              <Link href={clearFlagsHref} className="font-semibold text-accent underline-offset-4 hover:underline">
+                Show everything
+              </Link>
+            </EmptyState>
+          ) : category && kind ? (
             <EmptyState title={`Nothing in ${categoryLabel(kind, category)} yet`}>
               <Link href={`/kind/${kind}`} className="font-semibold text-accent underline-offset-4 hover:underline">
                 See all {kindPlural(kind).toLowerCase()}
-              </Link>
-            </EmptyState>
-          ) : top ? (
-            <EmptyState title="No top picks here yet">
-              Top picks are the ones people mark as their one.{" "}
-              <Link href={topHref} className="font-semibold text-accent underline-offset-4 hover:underline">
-                Show everything
               </Link>
             </EmptyState>
           ) : custom && !kind ? (

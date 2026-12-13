@@ -1,10 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Pick } from "@shared/types";
 import { CategoryTags } from "@/components/category-tags";
 import { PickCard } from "@/components/pick-card";
-import { galleryOf, hostOf } from "./pick";
+import { FindIt, galleryOf, hostOf } from "./pick";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const ID2 = "22222222-2222-4222-8222-222222222222";
@@ -135,5 +135,29 @@ describe("category tags", () => {
   it("link to the kind's feed for that category on the item page", () => {
     render(<CategoryTags kind="movie" categories={["scifi"]} linked />);
     expect(screen.getByRole("link", { name: "Sci-fi" })).toHaveAttribute("href", "/kind/movie?category=scifi");
+  });
+});
+
+describe("FindIt", () => {
+  it("groups Open Original with the kind's quick search, both opening in a new tab", () => {
+    render(<FindIt pick={base} />);
+    const section = screen.getByRole("region", { name: "Find it" });
+    expect(within(section).getByRole("link", { name: /Open Original/ })).toHaveAttribute("href", base.link_url);
+    const imdb = within(section).getByRole("link", { name: "IMDb" });
+    expect(imdb).toHaveAttribute("href", "https://www.imdb.com/find/?q=Past%20Lives&s=tt");
+    expect(imdb).toHaveAttribute("target", "_blank");
+  });
+
+  it("shows just the quick search when there's no link, and nothing when both would go to the same place", () => {
+    render(<FindIt pick={{ ...base, kind: "place", title: "Çiya", creator: "Kadıköy", link_url: null }} />);
+    expect(screen.queryByRole("link", { name: /Open Original/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "Google Maps" })).toBeInTheDocument();
+    cleanup();
+    const { container } = render(<FindIt pick={{ ...base, link_url: null, kind: "movie" }} />);
+    expect(container).not.toBeEmptyDOMElement();
+    cleanup();
+    render(<FindIt pick={{ ...base, link_url: "https://www.imdb.com/title/tt1/" }} />);
+    expect(screen.getByRole("link", { name: /Open Original/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "IMDb" })).toBeNull();
   });
 });

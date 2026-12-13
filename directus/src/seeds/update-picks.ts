@@ -6,11 +6,13 @@
  * File: [{ "id": "<pick uuid>", "link_url": "https://…", "image_url": "https://…" }, …]
  * - Only link_url and image_url can be set, each checked with the API's own rules (pickUpdateSchema);
  *   a field left out of an entry is left untouched (never sent as null).
+ * - Keeps the feed-order score (completeness) in step with what it sets.
  * - Only fills gaps: a pick that already has a link keeps it, and image_url is only set on a pick with no
  *   cover at all, so nothing a member chose is overwritten. Re-running it changes nothing.
  */
 import fs from "node:fs";
 import { readItems, updateItem } from "@directus/sdk";
+import { completenessOf } from "../../../shared/completeness.js";
 import { pickUpdateSchema } from "../../../shared/schemas.js";
 import { adminClient, call, describeError, DRY_RUN } from "../lib/client.js";
 
@@ -40,15 +42,18 @@ async function main() {
     for (const r of rows) current.set(r.id, r);
   }
 
-  const todo: Array<{ id: string; patch: Record<string, string> }> = [];
+  const todo: Array<{ id: string; patch: Record<string, string | number> }> = [];
   for (const c of changes) {
     const row = current.get(c.id);
     if (!row) continue;
-    const patch: Record<string, string> = {};
+    const patch: Record<string, string | number> = {};
     if (c.link_url && !row.link_url) patch.link_url = c.link_url;
     const hasCover = Boolean(row.image_url) || (Array.isArray(row.images) && row.images.length > 0);
     if (c.image_url && !hasCover) patch.image_url = c.image_url;
-    if (Object.keys(patch).length) todo.push({ id: c.id, patch });
+    if (Object.keys(patch).length) {
+      patch.completeness = completenessOf({ ...row, images: Array.isArray(row.images) ? row.images : null, ...patch } as never);
+      todo.push({ id: c.id, patch });
+    }
   }
   console.log(`${changes.length} change(s): ${todo.length} to apply (${todo.filter((t) => t.patch.image_url).length} with a cover), ${changes.length - todo.length} already filled or missing.`);
   if (DRY_RUN) return console.log("Dry run — nothing written.");

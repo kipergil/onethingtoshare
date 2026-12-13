@@ -8,8 +8,8 @@ import { useMemo } from "react";
 import { useApi } from "./api";
 
 export const keys = {
-  feed: (kind?: PickKind, category?: string, show?: string, top = false) =>
-    ["feed", kind ?? "all", category ?? "all", show ?? "everything", top ? "top" : "any"] as const,
+  feed: (kind?: PickKind, category?: string, show?: string, flags: FeedFlags = {}) =>
+    ["feed", kind ?? "all", category ?? "all", show ?? "everything", flags.top ? "top" : "any", flags.img ? "img" : "-", flags.link ? "link" : "-"] as const,
   profile: (username: string) => ["profile", username] as const,
   search: (query: string) => ["search", query] as const,
   me: ["me"] as const,
@@ -55,10 +55,17 @@ export function useDiscoverLike() {
 }
 
 /** `show` is the member's feed choice (shared/feed.ts), applied when no kind is chosen. */
-export function useFeed(kind?: PickKind, category?: string, show?: string, enabled = true, top = false) {
+/** Feed filters from the page address: top picks only, with a picture, with a link. */
+export interface FeedFlags {
+  top?: boolean;
+  img?: boolean;
+  link?: boolean;
+}
+
+export function useFeed(kind?: PickKind, category?: string, show?: string, enabled = true, flags: FeedFlags = {}) {
   const api = useApi();
   return useInfiniteQuery({
-    queryKey: keys.feed(kind, category, kind ? undefined : show, top),
+    queryKey: keys.feed(kind, category, kind ? undefined : show, flags),
     enabled,
     initialPageParam: 1,
     queryFn: ({ pageParam }) => {
@@ -66,7 +73,9 @@ export function useFeed(kind?: PickKind, category?: string, show?: string, enabl
       if (kind) q.set("kind", kind);
       if (kind && category) q.set("category", category);
       if (!kind && show) q.set("show", show);
-      if (top) q.set("top", "1");
+      if (flags.top) q.set("top", "1");
+      if (flags.img) q.set("img", "1");
+      if (flags.link) q.set("link", "1");
       return api.get<FeedResponse>(`/feed?${q}`);
     },
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),

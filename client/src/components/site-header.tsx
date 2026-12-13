@@ -1,5 +1,5 @@
 import { Show, UserButton, useClerk } from "@clerk/react";
-import { CircleHelp, Heart, Home, Layers, LayoutGrid, LogOut, Menu, Plus, Search, SlidersHorizontal, Smartphone, UserRound, X } from "lucide-react";
+import { CircleHelp, Heart, Home, Layers, LayoutGrid, LogOut, Menu, Plus, Search, Smartphone, UserRound, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -101,9 +101,6 @@ function MobileMenu() {
           <MenuLink href="/" icon={Home}>
             Feed
           </MenuLink>
-          <MenuLink href="/discover" icon={Layers}>
-            Discover
-          </MenuLink>
           <MenuLink href="/me" icon={LayoutGrid}>
             My picks
           </MenuLink>
@@ -118,9 +115,6 @@ function MobileMenu() {
           </MenuLink>
           <MenuLink href="/settings" icon={UserRound}>
             Profile
-          </MenuLink>
-          <MenuLink href="/feed-settings" icon={SlidersHorizontal}>
-            Customize your feed
           </MenuLink>
           <button
             type="button"
@@ -151,10 +145,10 @@ export function SiteHeader() {
         {/* Wider screens: everything inline. */}
         <nav className="ml-auto hidden items-center gap-1 sm:flex" aria-label="Main">
           <NavLink href="/">Feed</NavLink>
+          <NavLink href="/discover">Discover</NavLink>
           <NavLink href="/how-it-works">How it works</NavLink>
           <SearchLink />
           <Show when="signed-in">
-            <NavLink href="/discover">Discover</NavLink>
             <NavLink href="/me">My picks</NavLink>
             <NavLink href="/favorites">Favorites</NavLink>
             <Button asChild size="sm" className="ml-2 rounded-full">
@@ -166,11 +160,6 @@ export function SiteHeader() {
               <UserButton>
                 <UserButton.MenuItems>
                   <UserButton.Link label="Profile" labelIcon={<UserRound className="h-4 w-4" aria-hidden />} href="/settings" />
-                  <UserButton.Link
-                    label="Customize your feed"
-                    labelIcon={<SlidersHorizontal className="h-4 w-4" aria-hidden />}
-                    href="/feed-settings"
-                  />
                   <UserButton.Link
                     label="Share from your phone"
                     labelIcon={<Smartphone className="h-4 w-4" aria-hidden />}
@@ -188,8 +177,9 @@ export function SiteHeader() {
         </nav>
 
         {/* Phones: Share (or Sign in) and the menu. */}
-        <div className="ml-auto flex shrink-0 items-center gap-1 sm:hidden">
+        <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:hidden">
           <SearchLink />
+          <IconLink href="/discover" label="Discover" icon={Layers} />
           <Show when="signed-in">
             <Button asChild size="icon" className="rounded-full">
               <Link href={newPickHref} aria-label="Share something">
@@ -210,17 +200,22 @@ export function SiteHeader() {
   );
 }
 
-/** The magnifier in the top bar: opens the search page. */
-function SearchLink() {
+/** A round icon link in the top bar, shaded on its own page. */
+function IconLink({ href, label, icon: Icon }: { href: string; label: string; icon: typeof Search }) {
   const [location] = useLocation();
-  const on = location === "/search";
+  const on = location === href;
   return (
     <Button asChild size="icon" variant="ghost" className={cn("rounded-full", on && "bg-muted")}>
-      <Link href="/search" aria-label="Search" aria-current={on ? "page" : undefined}>
-        <Search className="h-5 w-5" aria-hidden />
+      <Link href={href} aria-label={label} aria-current={on ? "page" : undefined}>
+        <Icon className="h-5 w-5" aria-hidden />
       </Link>
     </Button>
   );
+}
+
+/** The magnifier in the top bar: opens the search page. */
+function SearchLink() {
+  return <IconLink href="/search" label="Search" icon={Search} />;
 }
 
 export function SiteFooter() {

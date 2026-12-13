@@ -60,6 +60,8 @@ export interface PickRow {
   my_one?: string[] | string | null;
   /** Slots it held until another pick took them. */
   former_my_one?: string[] | string | null;
+  /** 0–2: a picture and a link (shared/completeness.ts). Written by the app; not read back. */
+  completeness?: number | null;
   status: PickStatus;
   date_created: string;
   date_updated: string | null;
@@ -113,6 +115,8 @@ export interface PickQuery {
   hasImage?: boolean;
   /** Only picks with a link. */
   hasLink?: boolean;
+  /** "best": the most complete first (a picture and a link), then newest. Default: newest first. */
+  order?: "best" | "newest";
   limit: number;
   offset?: number;
 }
@@ -366,12 +370,15 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
         q = { ...q, include: q.include!.map((i) => ({ kind: i.kind, categories: [] })) };
       }
       const noImagesColumn = q.hasImage ? (await guard.missingFields(P)).has("images") : false;
+      // Sorting by a field Directus doesn't have yet would fail the read: newest first until it lands.
+      const best = q.order === "best" && !(await guard.missingFields(P)).has("completeness");
+      const sort = best ? ["-completeness", "-date_created"] : ["-date_created"];
       return guard.run(P, pickFields(), (fields) =>
         req<PickRow[]>(
           readItems(P as never, {
             fields,
             filter: pickFilter(q, { noImagesColumn }),
-            sort: ["-date_created"],
+            sort,
             limit: q.limit,
             offset: q.offset ?? 0,
           } as never),

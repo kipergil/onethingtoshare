@@ -16,7 +16,8 @@
     "directus:flows:apply": "npm --prefix directus run flows:apply --",
     "directus:seed:sample-data": "npm --prefix directus run seed:sample-data --",
     "directus:import:picks": "npm --prefix directus run import:picks --",
-    "directus:update:picks": "npm --prefix directus run update:picks --"
+    "directus:update:picks": "npm --prefix directus run update:picks --",
+    "directus:backfill:pick-completeness": "npm --prefix directus run backfill:pick-completeness --"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
