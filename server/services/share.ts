@@ -60,7 +60,18 @@ export async function draftFromShare(req: ShareDraftRequest, deps: ShareDeps): P
     }
   }
 
-  const draft = buildShareDraft({ link, preview, reading, words, kindHint: req.kind ?? null, image: req.image ?? null });
+  // Nothing was linked, but the web search found the item's page: use it, and read it for a cover.
+  const found = !link && reading?.link_url ? reading.link_url : null;
+  if (found) {
+    try {
+      preview = await deps.linkPreview(found);
+    } catch (err) {
+      log("[share] found page read failed", err);
+    }
+  }
+
+  const draft = buildShareDraft({ link: link ?? found, preview, reading, words, kindHint: req.kind ?? null, image: req.image ?? null });
+  if (found) draft.sources.push("web");
   if (req.image && !draft.images.includes(req.image) && deps.discardImage) {
     await deps.discardImage(req.image).catch((err) => log("[share] discarding the image failed", err));
   }

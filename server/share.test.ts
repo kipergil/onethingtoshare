@@ -81,7 +81,7 @@ describe("POST /api/share/draft", () => {
     });
   });
 
-  it("never takes a link or an image from the model", async () => {
+  it("never takes an image from the model, and a shared link always wins over one it found", async () => {
     const reader: MessageReader = async () => ({
       kind: "book",
       title: "Real title",
@@ -90,10 +90,48 @@ describe("POST /api/share/draft", () => {
       link_url: "https://evil.example/phish",
       image_url: "https://evil.example/x.png",
     });
-    const { post } = await boot({ reader });
+    const { post, seen } = await boot({ reader });
     const res = await post({ text: "read this https://example.org/book" });
     expect(res.body.link_url).toBe("https://example.org/book");
+    expect(seen.previews).toEqual(["https://example.org/book"]);
     expect(res.body.image_url).toBe("https://img.example.com/past-lives.jpg");
+  });
+
+  it("with nothing linked, uses the page Claude found and reads it for a cover", async () => {
+    const reader: MessageReader = async () => ({
+      kind: "supermarket_product",
+      title: "Sour Cherry Granola",
+      creator: "Migros",
+      note: "A crunchy granola with sour cherries.",
+      categories: ["cereal"],
+      image_is_item: false,
+      link_url: "https://www.migros.com.tr/visneli-granola-p-1",
+    });
+    const { post, seen } = await boot({ reader });
+    const res = await post({ text: "bu granola harika, Migros'un vişneli granolası" });
+    expect(res.status).toBe(200);
+    expect(seen.previews).toEqual(["https://www.migros.com.tr/visneli-granola-p-1"]);
+    expect(res.body).toMatchObject({
+      kind: "supermarket_product",
+      title: "Sour Cherry Granola",
+      link_url: "https://www.migros.com.tr/visneli-granola-p-1",
+      image_url: "https://img.example.com/past-lives.jpg",
+      categories: ["cereal"],
+    });
+    expect(res.body.sources).toContain("web");
+  });
+
+  it("ignores a found page that won't load, keeping the link and the reading", async () => {
+    const reader: MessageReader = async () => ({ kind: "book", title: "Dune", creator: "Frank Herbert", note: null, categories: [], link_url: "https://openlibrary.org/works/OL893415W" });
+    const { post } = await boot({ reader, linkPreview: async () => { throw new Error("403"); } });
+    const res = await post({ text: "dune is a must" });
+    expect(res.body).toMatchObject({ title: "Dune", link_url: "https://openlibrary.org/works/OL893415W", image_url: null });
+  });
+
+  it("skips a page picture that is the site's logo", async () => {
+    const { post } = await boot({ linkPreview: async (u) => ({ ...page(u), image: "https://cdn.example.com/brand-logo-opengraph.png" }) });
+    const res = await post({ text: "https://example.org/thing" });
+    expect(res.body.image_url).toBeNull();
   });
 
   it("still drafts from the page when Claude fails or returns nonsense", async () => {

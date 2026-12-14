@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildShareDraft, cleanReading, draftNeedsCover, findLinks, messageWords, pickShareLink, shareParamsFromSearch } from "./share.js";
+import { buildShareDraft, cleanReading, draftNeedsCover, findLinks, looksLikeLogo, messageWords, pickShareLink, shareParamsFromSearch, verifiedLink } from "./share.js";
 
 describe("findLinks", () => {
   it("finds links in chat text without their trailing punctuation", () => {
@@ -28,7 +28,7 @@ describe("pickShareLink / messageWords", () => {
 describe("cleanReading", () => {
   it("drops replies with an unknown kind or no title, keeps a null kind, and trims long fields", () => {
     expect(cleanReading({ kind: "car", title: "x" })).toBeNull();
-    expect(cleanReading({ kind: null, title: "x", categories: ["drama"] })).toEqual({ kind: null, title: "x", creator: null, note: null, categories: [], image_is_item: false });
+    expect(cleanReading({ kind: null, title: "x", categories: ["drama"] })).toEqual({ kind: null, title: "x", creator: null, note: null, categories: [], image_is_item: false, link_url: null });
     expect(cleanReading({ kind: "book", title: "  " })).toBeNull();
     expect(cleanReading(null)).toBeNull();
     const r = cleanReading({ kind: "book", title: "T", creator: "", note: "n".repeat(700) });
@@ -114,5 +114,39 @@ describe("draftNeedsCover", () => {
     expect(draftNeedsCover({ ...base, images: ["11111111-1111-4111-8111-111111111111"] })).toBe(false);
     expect(draftNeedsCover({ ...base, kind: null })).toBe(false);
     expect(draftNeedsCover({ ...base, title: null })).toBe(false);
+  });
+});
+
+describe("verifiedLink", () => {
+  const results = ["https://www.imdb.com/title/tt13238346/", "https://en.wikipedia.org/wiki/Past_Lives_(film)", "http://insecure.example.com/x"];
+  it("keeps a link that one of the search results is, whatever the www or trailing slash", () => {
+    expect(verifiedLink("https://imdb.com/title/tt13238346", results)).toBe("https://imdb.com/title/tt13238346");
+    expect(verifiedLink("https://en.wikipedia.org/wiki/Past_Lives_(film)", results)).toBe("https://en.wikipedia.org/wiki/Past_Lives_(film)");
+  });
+  it("drops a link the search never returned, a non-https link, a search page or a social post", () => {
+    expect(verifiedLink("https://www.imdb.com/title/tt0000001/", results)).toBeNull();
+    expect(verifiedLink("http://insecure.example.com/x", results)).toBeNull();
+    expect(verifiedLink("https://www.google.com/search?q=past+lives", ["https://www.google.com/search?q=past+lives"])).toBeNull();
+    expect(verifiedLink("https://shop.example.com/search?q=granola", ["https://shop.example.com/search?q=granola"])).toBeNull();
+    expect(verifiedLink("https://www.instagram.com/p/abc/", ["https://www.instagram.com/p/abc/"])).toBeNull();
+    expect(verifiedLink(null, results)).toBeNull();
+  });
+});
+
+describe("looksLikeLogo", () => {
+  it("spots logos and generic share cards, not product pictures", () => {
+    expect(looksLikeLogo("https://res.cloudinary.com/sharkninja/image/upload/Logos/sharkninja-logo-opengraph-1200x630.jpg")).toBe(true);
+    expect(looksLikeLogo("https://www.yeovalley.co.uk/_next/static/media/og-image.2135uw3d2tf3w.jpg")).toBe(true);
+    expect(looksLikeLogo("https://static.openfoodfacts.org/images/logos/off-logo-vertical-white-social-media-preview.png")).toBe(true);
+    expect(looksLikeLogo("https://i.ytimg.com/vi/eV_1_EeyVkg/hqdefault.jpg")).toBe(false);
+    expect(looksLikeLogo("https://images.example.com/products/granola-500g.jpg")).toBe(false);
+  });
+});
+
+describe("cleanReading link", () => {
+  it("keeps an https link_url and drops anything else", () => {
+    expect(cleanReading({ kind: "book", title: "Dune", link_url: "https://openlibrary.org/works/OL1W" })?.link_url).toBe("https://openlibrary.org/works/OL1W");
+    expect(cleanReading({ kind: "book", title: "Dune", link_url: "javascript:alert(1)" })?.link_url).toBeNull();
+    expect(cleanReading({ kind: "book", title: "Dune" })?.link_url).toBeNull();
   });
 });

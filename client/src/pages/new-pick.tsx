@@ -53,7 +53,9 @@ export function draftWithStart(draft: ShareDraft, start: { kind?: PickKind; cate
   return values;
 }
 
-const draftSource = (draft: ShareDraft) => (draft.sources.includes("image") ? "your image" : draft.link_url && !draft.sources.includes("ai") ? "the link" : "your message");
+const draftSource = (draft: ShareDraft) =>
+  (draft.sources.includes("image") ? "your image" : draft.link_url && !draft.sources.includes("ai") ? "the link" : "your message") +
+  (draft.sources.includes("web") ? " (we found its page on the web — check the link)" : "");
 
 /**
  * /new — and /share, where a phone's share sheet, an Apple Shortcut or a bookmarklet
