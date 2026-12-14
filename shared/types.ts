@@ -1,4 +1,4 @@
-import type { PickKind, PickStatus } from "./enums.js";
+import type { ChangeRequestStatus, MemberRole, PickKind, PickStatus, SuggestableField } from "./enums.js";
 
 export interface PublicMember {
   id: string;
@@ -33,6 +33,8 @@ export interface Pick {
 
 export interface Me extends PublicMember {
   is_admin: boolean;
+  /** Editors and admins review suggested changes; admins assign roles. */
+  role: MemberRole;
   /** Private contact email; null when not set. Absent before the field's migration. */
   email?: string | null;
   /** The home feed's kinds and tags (shared/feed.ts); [] shows everything. */
@@ -144,4 +146,49 @@ export interface ApiErrorBody {
   error: string;
   code: string;
   details?: unknown;
+}
+
+/** The suggested value of one field next to what it was when suggested, and what it is now. */
+export interface FieldChange {
+  field: SuggestableField;
+  before: unknown;
+  after: unknown;
+  /** The pick's value today; differs from `before` when the pick changed since. */
+  now: unknown;
+}
+
+export interface ChangeRequest {
+  id: string;
+  pick: { id: string; title: string; kind: PickKind } | null;
+  /** Who suggested it. */
+  member: { id: string; username: string };
+  owner: { id: string; username: string } | null;
+  changes: FieldChange[];
+  message: string | null;
+  status: ChangeRequestStatus;
+  reviewer: { id: string; username: string } | null;
+  review_note: string | null;
+  date_reviewed: string | null;
+  date_created: string;
+  /** Whether the viewer may approve or reject it (while pending). */
+  can_review: boolean;
+}
+
+export interface ChangeRequestList {
+  /** False while the migration that adds suggestions is pending. */
+  available: boolean;
+  requests: ChangeRequest[];
+  page: number;
+  hasMore: boolean;
+  total: number;
+}
+
+export interface StaffMember {
+  id: string;
+  username: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  role: MemberRole;
+  /** Admin through the Directus is_admin flag: their role can't be changed here. */
+  locked: boolean;
 }

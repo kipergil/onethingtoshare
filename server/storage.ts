@@ -4,7 +4,7 @@
  * migration degrades instead of failing.
  */
 import { aggregate, createItem, deleteFile, deleteItem, readFile, readFolders, readItem, readItems, updateItem, uploadFiles } from "@directus/sdk";
-import type { PickKind, PickStatus } from "../shared/enums.js";
+import type { ChangeRequestStatus, MemberRole, PickKind, PickStatus } from "../shared/enums.js";
 import type { AllowedImageType } from "../shared/images.js";
 import { createDirectusClient, createFieldProbe, isDirectusResponseError, type DirectusClient } from "./lib/directus.js";
 import { SchemaGuard } from "./lib/schema-guard.js";
@@ -14,6 +14,7 @@ export const COLLECTIONS = {
   picks: "otts_picks",
   likes: "otts_likes",
   comments: "otts_comments",
+  changeRequests: "otts_change_requests",
 } as const;
 
 /** The like's unique key: one like per member per pick, enforced by the database. */
@@ -35,6 +36,8 @@ export interface MemberRow {
   /** Private: only ever returned to the member themselves. */
   email?: string | null;
   is_admin: boolean;
+  /** Absent before the field's migration; is_admin counts as admin whatever this says. */
+  role?: MemberRole | null;
   /** csv: Directus gives an array (older rows null). */
   feed_filters?: string[] | string | null;
 }
@@ -82,6 +85,52 @@ export interface CommentRow {
   body: string;
   date_created: string;
   member: PickMemberRef;
+}
+
+export interface ChangeRequestRow {
+  id: string;
+  pick: { id: string; title: string; kind: PickKind } | null;
+  /** Who suggested it. */
+  member: PickMemberRef;
+  /** Whose pick it is. */
+  owner: { id: string; username: string } | null;
+  changes: Record<string, unknown>;
+  before: Record<string, unknown> | null;
+  message: string | null;
+  status: ChangeRequestStatus;
+  reviewer: { id: string; username: string } | null;
+  review_note: string | null;
+  date_reviewed: string | null;
+  date_created: string;
+}
+
+export interface ChangeRequestWrite {
+  pick: string;
+  member: string;
+  owner: string;
+  changes: Record<string, unknown>;
+  before: Record<string, unknown>;
+  message: string | null;
+  status: "pending";
+}
+
+export interface ChangeRequestQuery {
+  status?: ChangeRequestStatus;
+  /** Only requests on this member's picks. */
+  ownerId?: string;
+  /** Only requests this member made. */
+  memberId?: string;
+  pickId?: string;
+  limit: number;
+  offset?: number;
+}
+
+export interface MemberQuery {
+  /** Words in the username or name. */
+  text?: string;
+  /** Only editors and admins (is_admin included). */
+  staffOnly?: boolean;
+  limit: number;
 }
 
 export interface CommentWrite {
@@ -170,6 +219,12 @@ export interface Storage {
   getComment(id: string): Promise<CommentRow | null>;
   createComment(data: CommentWrite): Promise<CommentRow>;
   deleteComment(id: string): Promise<void>;
+  listChangeRequests(q: ChangeRequestQuery): Promise<ChangeRequestRow[]>;
+  countChangeRequests(q: Omit<ChangeRequestQuery, "limit" | "offset">): Promise<number>;
+  getChangeRequest(id: string): Promise<ChangeRequestRow | null>;
+  createChangeRequest(data: ChangeRequestWrite): Promise<ChangeRequestRow>;
+  updateChangeRequest(id: string, patch: Partial<Pick<ChangeRequestRow, "status" | "review_note" | "date_reviewed">> & { reviewer?: string }): Promise<ChangeRequestRow>;
+  listMembers(q: MemberQuery): Promise<MemberRow[]>;
   /** "collection.field" for each optional field the live schema lacks, and each missing collection. */
   pendingMigration(): Promise<string[]>;
   /** Throws when Directus cannot be reached. */
@@ -185,6 +240,7 @@ const MEMBER_FIELDS = [
   "bio",
   "email",
   "is_admin",
+  "role",
   "feed_filters",
 ] as const;
 
@@ -210,6 +266,28 @@ const PICK_FIELDS = [
 ] as const;
 
 const COMMENT_FIELDS = ["id", "pick", "body", "date_created", "member.id", "member.username", "member.display_name", "member.avatar_url"] as const;
+
+const CHANGE_FIELDS = [
+  "id",
+  "changes",
+  "before",
+  "message",
+  "status",
+  "review_note",
+  "date_reviewed",
+  "date_created",
+  "pick.id",
+  "pick.title",
+  "pick.kind",
+  "member.id",
+  "member.username",
+  "member.display_name",
+  "member.avatar_url",
+  "owner.id",
+  "owner.username",
+  "reviewer.id",
+  "reviewer.username",
+] as const;
 
 /** At most this many comments are read per pick. */
 export const MAX_COMMENTS_READ = 200;
@@ -245,6 +323,16 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
   const P = COLLECTIONS.picks;
   const L = COLLECTIONS.likes;
   const C = COLLECTIONS.comments;
+  const CR = COLLECTIONS.changeRequests;
+  const changeFilter = (q: Omit<ChangeRequestQuery, "limit" | "offset">) => {
+    const parts = [
+      q.status ? { status: { _eq: q.status } } : null,
+      q.ownerId ? { owner: { _eq: q.ownerId } } : null,
+      q.memberId ? { member: { _eq: q.memberId } } : null,
+      q.pickId ? { pick: { _eq: q.pickId } } : null,
+    ].filter(Boolean);
+    return parts.length ? { _and: parts } : undefined;
+  };
 
   async function findLike(pickId: string, memberId: string): Promise<LikeRow | null> {
     const rows = await req<LikeRow[]>(
@@ -542,6 +630,46 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
       } catch (err) {
         if (!isNotFound(err)) throw err;
       }
+    },
+
+    async listChangeRequests(q) {
+      return req<ChangeRequestRow[]>(
+        readItems(CR as never, { fields: [...CHANGE_FIELDS], filter: changeFilter(q), sort: ["-date_created"], limit: q.limit, offset: q.offset ?? 0 } as never),
+      );
+    },
+
+    async countChangeRequests(q) {
+      const rows = await req<Array<{ count: string | number }>>(aggregate(CR as never, { aggregate: { count: "*" }, query: { filter: changeFilter(q) } } as never));
+      return Number(rows[0]?.count ?? 0);
+    },
+
+    async getChangeRequest(id) {
+      try {
+        return await req<ChangeRequestRow>(readItem(CR as never, id, { fields: [...CHANGE_FIELDS] } as never));
+      } catch (err) {
+        if (isNotFound(err)) return null;
+        throw err;
+      }
+    },
+
+    async createChangeRequest(data) {
+      // Never retried: a create may insert and only then fail on the response projection.
+      return req<ChangeRequestRow>(createItem(CR as never, { ...data } as never, { fields: [...CHANGE_FIELDS] } as never));
+    },
+
+    async updateChangeRequest(id, patch) {
+      return req<ChangeRequestRow>(updateItem(CR as never, id, { ...patch } as never, { fields: [...CHANGE_FIELDS] } as never));
+    },
+
+    async listMembers(q) {
+      const missing = await guard.missingFields(M);
+      const text = q.text?.trim();
+      const parts: Record<string, unknown>[] = [];
+      if (text) parts.push({ _or: [{ username: { _icontains: text } }, { display_name: { _icontains: text } }] });
+      if (q.staffOnly) parts.push(missing.has("role") ? { is_admin: { _eq: true } } : { _or: [{ is_admin: { _eq: true } }, { role: { _in: ["editor", "admin"] } }] });
+      return guard.run(M, memberFields(), (fields) =>
+        req<MemberRow[]>(readItems(M as never, { fields, filter: parts.length ? { _and: parts } : undefined, sort: ["username"], limit: q.limit } as never)),
+      );
     },
 
     pendingMigration: () => guard.pendingMigration(),

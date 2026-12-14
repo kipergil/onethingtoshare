@@ -1,5 +1,5 @@
 import { useAuth } from "@clerk/react";
-import { ArrowLeft, Check, ExternalLink, Film, Link2, MapPin, Pencil, Search, ShoppingCart } from "lucide-react";
+import { ArrowLeft, Check, ExternalLink, Film, Link2, MapPin, Pencil, PenLine, Search, ShoppingCart } from "lucide-react";
 import { quickLinkFor, type QuickLink } from "@shared/quick-links";
 import { cameFrom, pageName } from "@/lib/nav-memory";
 import { useEffect, useState } from "react";
@@ -16,7 +16,8 @@ import { PickDetailSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { nameOf, shortDate } from "@/lib/format";
-import { useMe, usePick, usePickSocial, useSetMyOne } from "@/lib/queries";
+import { useChanges, useMe, usePick, usePickSocial, useSetMyOne } from "@/lib/queries";
+import { viewerCan } from "@/lib/permissions";
 import { MyOnePanel, MyOneStatement } from "@/components/my-one";
 import { cn } from "@/lib/utils";
 import NotFound from "./not-found";
@@ -142,7 +143,13 @@ export default function PickPage() {
   const p = pick.data;
   const gallery = p ? galleryOf(p) : [];
   const current = gallery[Math.min(shown, Math.max(gallery.length - 1, 0))];
-  const own = !!(p && me.data && (p.member.id === me.data.member.id || me.data.member.is_admin));
+  const can = p ? viewerCan(me.data?.member, p) : null;
+  const own = !!can?.owner;
+  // Suggestions waiting on this pick: for whoever may review them, and for the person who made them.
+  const reviewQueue = useChanges("review", "pending", !!can?.review && !!me.data, id);
+  const myPending = useChanges("mine", "pending", !!isSignedIn && !!me.data && !can?.edit, id);
+  const waiting = reviewQueue.data?.pages[0]?.total ?? 0;
+  const mineWaiting = myPending.data?.pages[0]?.total ?? 0;
 
   return (
     <div className="container max-w-5xl py-6 sm:py-10">
@@ -215,14 +222,39 @@ export default function PickPage() {
             <div className="mt-8 flex flex-wrap gap-2">
               <LikeButton pickId={p.id} viewer={viewer ?? null} social={social.data} signedIn={!!isSignedIn} />
               <CopyLinkButton />
-              {own ? (
+              {can?.edit ? (
                 <Button asChild variant="ghost" className="rounded-full">
                   <Link href={`/picks/${p.id}/edit`}>
                     <Pencil aria-hidden /> Edit
                   </Link>
                 </Button>
+              ) : can?.suggest ? (
+                <Button asChild variant="ghost" className="rounded-full">
+                  <Link href={`/picks/${p.id}/suggest`}>
+                    <PenLine aria-hidden /> Suggest a change
+                  </Link>
+                </Button>
               ) : null}
             </div>
+
+            {waiting > 0 ? (
+              <Link
+                href={`/review?pick=${p.id}`}
+                className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-accent/40 bg-accent/10 px-4 py-3 text-sm hover:bg-accent/15 active:scale-[0.99]"
+              >
+                <span>
+                  <span className="font-semibold tabular-nums">{waiting}</span> suggested {waiting === 1 ? "change is" : "changes are"} waiting for review
+                </span>
+                <span className="font-semibold text-accent">Review</span>
+              </Link>
+            ) : mineWaiting > 0 ? (
+              <p className="mt-4 rounded-lg bg-muted/60 px-4 py-3 text-sm text-muted-foreground" role="status">
+                You suggested a change to this — it's waiting for review.{" "}
+                <Link href="/review?scope=mine" className="font-semibold text-accent underline-offset-4 hover:underline">
+                  See your suggestions
+                </Link>
+              </p>
+            ) : null}
 
             <FindIt pick={p} />
 

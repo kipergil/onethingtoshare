@@ -135,6 +135,14 @@ export const dateCreatedField = (): FieldDef => ({
   schema: { is_nullable: true },
 });
 
+/** A plain timestamp the app sets itself (e.g. when a change was reviewed). */
+export const dateTimeField = (field: string, o: Common = {}): FieldDef => ({
+  field,
+  type: "timestamp",
+  meta: meta({ ...o, interface: "datetime", display: "datetime" }),
+  schema: { is_nullable: true },
+});
+
 export const dateUpdatedField = (): FieldDef => ({
   field: "date_updated",
   type: "timestamp",

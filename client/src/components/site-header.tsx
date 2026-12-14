@@ -1,11 +1,13 @@
 import { Show, UserButton, useClerk } from "@clerk/react";
-import { CircleHelp, Heart, Home, Layers, LayoutGrid, LogOut, Menu, Plus, Search, Smartphone, UserRound, X } from "lucide-react";
+import { CircleHelp, ClipboardCheck, Heart, Home, Layers, LayoutGrid, LogOut, Menu, Plus, Search, Smartphone, UserRound, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useNewPickHref } from "@/lib/new-pick-href";
 import { cn } from "@/lib/utils";
 import { FOCUS_SEARCH_EVENT } from "@/lib/feed-search";
+import { isStaffRole } from "@/lib/permissions";
+import { useChanges, useMe } from "@/lib/queries";
 
 function isActive(location: string, href: string) {
   return href === "/" ? location === "/" || location.startsWith("/kind/") : location.startsWith(href);
@@ -43,6 +45,27 @@ function MenuLink({ href, icon: Icon, children }: { href: string; icon: typeof H
       <Icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
       {children}
     </Link>
+  );
+}
+
+/** Editors and admins see a Review link with the number of suggestions waiting. */
+function StaffReviewLink() {
+  const me = useMe();
+  const staff = isStaffRole(me.data?.member);
+  const waiting = useChanges("review", "pending", staff);
+  if (!staff) return null;
+  const total = waiting.data?.pages[0]?.total ?? 0;
+  return (
+    <NavLink href="/review">
+      Review
+      {total > 0 ? (
+        <span className="ml-1.5 rounded-full bg-primary px-1.5 py-0.5 text-[0.65rem] tabular-nums text-primary-foreground">
+          <span className="sr-only">, </span>
+          {total}
+          <span className="sr-only"> waiting</span>
+        </span>
+      ) : null}
+    </NavLink>
   );
 }
 
@@ -108,6 +131,9 @@ function MobileMenu() {
           <MenuLink href="/favorites" icon={Heart}>
             My favorites
           </MenuLink>
+          <MenuLink href="/review" icon={ClipboardCheck}>
+            Suggested changes
+          </MenuLink>
           <MenuLink href="/share-help" icon={Smartphone}>
             Share from your phone
           </MenuLink>
@@ -152,6 +178,7 @@ export function SiteHeader() {
           <Show when="signed-in">
             <NavLink href="/me">My picks</NavLink>
             <NavLink href="/favorites">Favorites</NavLink>
+            <StaffReviewLink />
             <Button asChild size="sm" className="ml-2 rounded-full">
               <Link href={newPickHref}>
                 <Plus aria-hidden /> Share
@@ -161,6 +188,11 @@ export function SiteHeader() {
               <UserButton>
                 <UserButton.MenuItems>
                   <UserButton.Link label="Profile" labelIcon={<UserRound className="h-4 w-4" aria-hidden />} href="/settings" />
+                  <UserButton.Link
+                    label="Suggested changes"
+                    labelIcon={<ClipboardCheck className="h-4 w-4" aria-hidden />}
+                    href="/review"
+                  />
                   <UserButton.Link
                     label="Share from your phone"
                     labelIcon={<Smartphone className="h-4 w-4" aria-hidden />}

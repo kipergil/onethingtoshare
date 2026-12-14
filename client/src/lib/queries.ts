@@ -2,7 +2,9 @@ import type { Cover, CoverLookupRequest } from "@shared/covers";
 import type { ShareDraft, ShareDraftRequest } from "@shared/share";
 import { keepPreviousData, useMutation, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import type { PickKind } from "@shared/enums";
-import type { CommentCreateInput, PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "@shared/schemas";
+import type { ChangeRequestCreateInput, ChangeReviewInput, CommentCreateInput, PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "@shared/schemas";
+import type { ChangeRequest, ChangeRequestList, StaffMember } from "@shared/types";
+import type { ChangeRequestStatus, MemberRole } from "@shared/enums";
 import type { Comment, DiscoverResponse, FavoritesResponse, FeedResponse, LikeResponse, LinkPreview, Me, MeResponse, MyPicksResponse, Pick, PickSocial, ProfileResponse, UploadedImage } from "@shared/types";
 import { useMemo } from "react";
 import { useApi } from "./api";
@@ -259,5 +261,67 @@ export function useDeleteComment(id: string, viewer: string | null) {
       qc.setQueryData<PickSocial>(key, (old) => (old ? { ...old, comments: old.comments.filter((c) => c.id !== commentId) } : old));
       void qc.invalidateQueries({ queryKey: keys.social(id) });
     },
+  });
+}
+
+/** Suggested changes the viewer may review ("review") or made themselves ("mine"). */
+export function useChanges(scope: "review" | "mine", status: ChangeRequestStatus, enabled = true, pick?: string) {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: ["changes", scope, status, pick ?? "all"] as const,
+    enabled,
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => {
+      const q = new URLSearchParams({ scope, status, page: String(pageParam) });
+      if (pick) q.set("pick", pick);
+      return api.get<ChangeRequestList>(`/changes?${q}`);
+    },
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+  });
+}
+
+export function useSuggestChange(pickId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ChangeRequestCreateInput) => api.post<ChangeRequest>(`/picks/${pickId}/changes`, input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["changes"] }),
+  });
+}
+
+export function useReviewChange() {
+  const api = useApi();
+  const qc = useQueryClient();
+  const invalidatePicks = useInvalidatePicks();
+  return useMutation({
+    mutationFn: ({ id, ...input }: ChangeReviewInput & { id: string }) => api.post<ChangeRequest>(`/changes/${id}/review`, input),
+    onSuccess: async (saved) => {
+      await qc.invalidateQueries({ queryKey: ["changes"] });
+      if (saved.status === "approved") await invalidatePicks();
+    },
+  });
+}
+
+export function useStaffMembers(q: string, staffOnly: boolean, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["admin-members", q, staffOnly] as const,
+    enabled,
+    placeholderData: keepPreviousData,
+    queryFn: () => {
+      const p = new URLSearchParams();
+      if (q.trim()) p.set("q", q.trim());
+      if (staffOnly) p.set("staff", "1");
+      return api.get<{ members: StaffMember[] }>(`/admin/members?${p}`);
+    },
+  });
+}
+
+export function useSetRole() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, role }: { id: string; role: MemberRole }) => api.patch<StaffMember>(`/admin/members/${id}`, { role }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-members"] }),
   });
 }

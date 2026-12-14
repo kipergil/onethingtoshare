@@ -7,6 +7,11 @@ import rateLimit from "express-rate-limit";
 import { ZodError, type ZodTypeAny, type z } from "zod";
 import { IMAGE_WIDTHS, MAX_IMAGE_BYTES, sniffImageType } from "../shared/images.js";
 import { myOneUpdateSchema,
+  changeListQuerySchema,
+  changeRequestCreateSchema,
+  changeReviewSchema,
+  memberListQuerySchema,
+  memberRoleUpdateSchema,
   commentCreateSchema,
   feedQuerySchema,
   profileQuerySchema,
@@ -35,6 +40,7 @@ import { coverLookupRequestSchema } from "../shared/covers.js";
 import type { CoverFinder } from "./lib/covers.js";
 import { draftFromShare } from "./services/share.js";
 import { createSocialService } from "./services/social.js";
+import { createChangeRequestService } from "./services/change-requests.js";
 
 export interface RouteDeps {
   storage: Storage;
@@ -79,7 +85,9 @@ export function buildRoutes(deps: RouteDeps): Router {
   const aiLimiter = limiter(10 * 60_000, 30); // reads a page AND calls a paid model
   const likeLimiter = limiter(60_000, 60); // like / unlike taps
   const commentLimiter = limiter(10 * 60_000, 20); // comments: spam protection
+  const suggestLimiter = limiter(10 * 60_000, 20); // suggested changes: spam protection
   const social = createSocialService(storage);
+  const changes = createChangeRequestService(storage, picks);
 
   /** One of the member's own uploads, resized for a model to read. Null when it isn't theirs. */
   async function readOwnImage(id: string, memberId: string): Promise<ReaderImage | null> {
@@ -250,6 +258,66 @@ export function buildRoutes(deps: RouteDeps): Router {
       const member = await requireMember(req);
       const input = parse(commentCreateSchema, req.body);
       res.status(201).json(await social.comment(member, String(req.params.id), input));
+    }),
+  );
+
+  // Suggested changes: anyone signed in suggests; the owner, an editor or an admin reviews.
+  router.post(
+    "/picks/:id/changes",
+    suggestLimiter,
+    isAuthenticated,
+    wrap(async (req, res) => {
+      const member = await requireMember(req);
+      // The fields first, so a form gets its errors per field ("title"), not under "changes".
+      parse(changeRequestCreateSchema.shape.changes, (req.body as { changes?: unknown } | undefined)?.changes ?? {});
+      const input = parse(changeRequestCreateSchema, req.body);
+      res.status(201).json(await changes.create(member, String(req.params.id), input));
+    }),
+  );
+
+  router.get(
+    "/changes",
+    authLimiter,
+    isAuthenticated,
+    wrap(async (req, res) => {
+      const member = await requireMember(req);
+      const q = parse(changeListQuerySchema, req.query);
+      const pick = typeof req.query.pick === "string" && req.query.pick ? req.query.pick : undefined;
+      res.json(await changes.list(member, q.scope, q.status, q.page, pick));
+    }),
+  );
+
+  router.post(
+    "/changes/:id/review",
+    writeLimiter,
+    isAuthenticated,
+    wrap(async (req, res) => {
+      const member = await requireMember(req);
+      const input = parse(changeReviewSchema, req.body);
+      res.json(await changes.review(member, String(req.params.id), input));
+    }),
+  );
+
+  // Roles: admins only.
+  router.get(
+    "/admin/members",
+    authLimiter,
+    isAuthenticated,
+    wrap(async (req, res) => {
+      const member = await requireMember(req);
+      const q = parse(memberListQuerySchema, req.query);
+      res.json({ members: await changes.listMembers(member, q.q, q.staff === "1") });
+    }),
+  );
+
+  router.patch(
+    "/admin/members/:id",
+    authLimiter,
+    isAuthenticated,
+    wrap(async (req, res) => {
+      const member = await requireMember(req);
+      const { role } = parse(memberRoleUpdateSchema, req.body);
+      res.json(await changes.setRole(member, String(req.params.id), role));
     }),
   );
 

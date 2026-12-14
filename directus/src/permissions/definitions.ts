@@ -3,7 +3,7 @@
  * Named after the app — the Directus instance may be shared with other projects,
  * and a generic name like "Service" would overwrite theirs.
  */
-import { PICK_KINDS, PICK_STATUSES } from "../../../shared/enums.js";
+import { CHANGE_REQUEST_STATUSES, MEMBER_ROLES, PICK_KINDS, PICK_STATUSES } from "../../../shared/enums.js";
 import { FILE_FOLDER } from "../schema/definitions.js";
 
 export const APP_NAME = "One Thing to Share";
@@ -72,7 +72,7 @@ const COLLECTION_PERMISSIONS: PermissionDef[] = [
       ],
     },
   }),
-  P("otts_members", "update"),
+  P("otts_members", "update", { validation: { role: { _in: [...MEMBER_ROLES] } } }),
   P("otts_members", "delete"),
   P("otts_picks", "read"),
   P("otts_picks", "create", {
@@ -115,4 +115,18 @@ const COLLECTION_PERMISSIONS: PermissionDef[] = [
     },
   }),
   P("otts_comments", "delete"),
+  P("otts_change_requests", "read"),
+  P("otts_change_requests", "create", {
+    validation: {
+      _and: [
+        { pick: { _submitted: true } },
+        { member: { _submitted: true } },
+        { owner: { _submitted: true } },
+        { changes: { _submitted: true } },
+        { status: { _in: ["pending"] } },
+      ],
+    },
+  }),
+  P("otts_change_requests", "update", { validation: { status: { _in: [...CHANGE_REQUEST_STATUSES] } } }),
+  P("otts_change_requests", "delete"),
 ];

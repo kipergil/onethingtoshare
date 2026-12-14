@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Me } from "@shared/types";
 import SettingsPage from "./settings";
 
-const me: Me = { id: "m1", username: "freda", display_name: "Freda", avatar_url: null, bio: null, is_admin: false, feed_filters: [], email: "freda@example.com" };
+const me: Me = { id: "m1", username: "freda", display_name: "Freda", avatar_url: null, bio: null, is_admin: false, role: "member", feed_filters: [], email: "freda@example.com" };
 
 function renderWith(member: Me) {
   const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>

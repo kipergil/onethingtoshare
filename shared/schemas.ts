@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PICK_KINDS, PICK_STATUSES } from "./enums.js";
+import { CHANGE_REQUEST_STATUSES, MEMBER_ROLES, PICK_KINDS, PICK_STATUSES } from "./enums.js";
 import { MAX_CATEGORIES_PER_PICK } from "./categories.js";
 import { FEED_FILTERS_MAX, parseFeedFilters, toFeedFilters } from "./feed.js";
 import { MAX_IMAGES_PER_PICK } from "./images.js";
@@ -74,6 +74,40 @@ export const pickUpdateSchema = z
   })
   .strict();
 export type PickUpdateInput = z.infer<typeof pickUpdateSchema>;
+
+/**
+ * A suggested change to someone else's pick: the same fields an edit takes, minus photos and
+ * status (those stay with the owner), plus an optional word on why.
+ */
+export const changeRequestCreateSchema = z
+  .object({
+    changes: pickUpdateSchema.omit({ images: true, status: true }),
+    message: optionalText(500),
+  })
+  .strict();
+export type ChangeRequestCreateInput = z.infer<typeof changeRequestCreateSchema>;
+
+export const changeReviewSchema = z
+  .object({
+    decision: z.enum(["approve", "reject"]),
+    note: optionalText(500),
+  })
+  .strict();
+export type ChangeReviewInput = z.infer<typeof changeReviewSchema>;
+
+export const changeListQuerySchema = z.object({
+  /** "review": what the viewer may approve; "mine": what the viewer suggested. */
+  scope: z.enum(["review", "mine"]).default("review"),
+  status: z.enum(CHANGE_REQUEST_STATUSES).default("pending"),
+  page: z.coerce.number().int().min(1).max(500).default(1),
+});
+
+export const memberRoleUpdateSchema = z.object({ role: z.enum(MEMBER_ROLES) }).strict();
+
+export const memberListQuerySchema = z.object({
+  q: z.string().trim().max(60).optional(),
+  staff: z.enum(["1"]).optional(),
+});
 
 export const profileUpdateSchema = z
   .object({
