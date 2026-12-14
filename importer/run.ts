@@ -37,7 +37,8 @@ async function main() {
     store: dryRun ? { ...store, createPick: async () => {}, recordRun: async () => {} } : store,
     read: createChunkReader(apiKey),
     enrich: {
-      preview: (url: string) => fetchLinkPreview(url),
+      // Small shops answer "too many requests" to quick repeat visits: wait and try once more.
+      preview: (url: string) => fetchLinkPreview(url).catch(() => new Promise((r) => setTimeout(r, 4000)).then(() => fetchLinkPreview(url))),
       findPage: createPageFinder(apiKey),
       findCover: createCoverFinder(undefined, () => {}),
     },

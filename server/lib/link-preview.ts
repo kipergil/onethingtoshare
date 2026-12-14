@@ -15,7 +15,14 @@ interface RawResponse {
   body: string;
 }
 
-function getOnce(url: URL): Promise<RawResponse> {
+/** A page (HTML) or a store's product data (JSON / Shopify's .js). Anything else is not read. */
+type Want = "html" | "json";
+const ACCEPT: Record<Want, [string, RegExp]> = {
+  html: ["text/html,application/xhtml+xml", /text\/html|application\/xhtml/i],
+  json: ["application/json,text/javascript", /application\/json|text\/javascript|application\/javascript/i],
+};
+
+function getOnce(url: URL, want: Want = "html"): Promise<RawResponse> {
   const lib = url.protocol === "https:" ? https : http;
   return new Promise((resolve, reject) => {
     const req = lib.request(
@@ -24,7 +31,7 @@ function getOnce(url: URL): Promise<RawResponse> {
         method: "GET",
         lookup: guardedLookup,
         timeout: TIMEOUT_MS,
-        headers: { "user-agent": "OneThingToShare-LinkPreview/1.0", accept: "text/html,application/xhtml+xml" },
+        headers: { "user-agent": "OneThingToShare-LinkPreview/1.0", accept: ACCEPT[want][0] },
       },
       (res) => {
         const status = res.statusCode ?? 0;
@@ -33,7 +40,7 @@ function getOnce(url: URL): Promise<RawResponse> {
           res.resume();
           return resolve({ status, location: res.headers.location, contentType, body: "" });
         }
-        if (!/text\/html|application\/xhtml/i.test(contentType)) {
+        if (!ACCEPT[want][1].test(contentType)) {
           res.destroy();
           return resolve({ status, contentType, body: "" });
         }
@@ -149,16 +156,80 @@ export function parsePreview(html: string, baseUrl: string): Omit<LinkPreview, "
   };
 }
 
-export async function fetchLinkPreview(rawUrl: string, resolve?: Resolver): Promise<LinkPreview> {
+/** GET with the SSRF guard on every hop; the final URL and body. */
+async function fetchGuarded(rawUrl: string, want: Want, resolve?: Resolver): Promise<{ url: URL; body: string }> {
   let url = await assertPublicUrl(rawUrl, resolve);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const res = await getOnce(url);
+    const res = await getOnce(url, want);
     if (res.status >= 300 && res.status < 400 && res.location) {
       url = await assertPublicUrl(new URL(res.location, url).toString(), resolve);
       continue;
     }
     if (res.status >= 400) throw new SsrfError(`The page answered ${res.status}`);
-    return { url: url.toString(), ...parsePreview(res.body, url.toString()) };
+    return { url, body: res.body };
   }
   throw new SsrfError("Too many redirects");
+}
+
+/**
+ * A Shopify product page's data address: /products/<handle> (also under /collections/… or a
+ * locale such as /en-gb/) → the same path plus ".js". Null for any other URL.
+ */
+export function shopifyProductDataUrl(raw: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  const m = /^((?:\/[a-z]{2}(?:-[a-z]{2})?)?)(?:\/collections\/[^/]+)?\/products\/([^/.?#]+)\/?$/i.exec(url.pathname);
+  return m ? `${url.origin}${m[1]}/products/${m[2]}.js` : null;
+}
+
+/** The parts of a Shopify product (its .js data) a preview needs. */
+export function parseShopifyProduct(body: string): Omit<LinkPreview, "url" | "siteName" | "kind"> | null {
+  let p: Record<string, unknown>;
+  try {
+    p = JSON.parse(body) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  if (!p || typeof p.title !== "string" || typeof p.handle !== "string") return null;
+  const raw = typeof p.featured_image === "string" ? p.featured_image : Array.isArray(p.images) && typeof p.images[0] === "string" ? p.images[0] : null;
+  const image = raw ? (raw.startsWith("//") ? `https:${raw}` : raw) : null;
+  const text = typeof p.description === "string" ? decode(p.description.replace(/<[^>]+>/g, " ")) : "";
+  return {
+    title: decode(p.title) || null,
+    description: text ? text.slice(0, 300) : null,
+    image: image?.startsWith("https://") ? image : null,
+    creator: typeof p.vendor === "string" && p.vendor.trim() ? decode(p.vendor) : null,
+  };
+}
+
+/**
+ * The page's title, description, picture and maker. When the page refuses to be read or has no
+ * picture and it is a Shopify product page (many small shops are), the shop's own product data
+ * fills the gaps.
+ */
+export async function fetchLinkPreview(rawUrl: string, resolve?: Resolver): Promise<LinkPreview> {
+  let page: LinkPreview | null = null;
+  let failure: unknown = null;
+  try {
+    const { url, body } = await fetchGuarded(rawUrl, "html", resolve);
+    page = { url: url.toString(), ...parsePreview(body, url.toString()) };
+  } catch (err) {
+    failure = err;
+  }
+  if (page?.image) return page;
+
+  const dataUrl = shopifyProductDataUrl(page?.url ?? rawUrl);
+  // Shopify answers "too many requests" (429) to a second request right after the first: pause briefly.
+  if (dataUrl && failure instanceof Error && /\b429\b/.test(failure.message)) await new Promise((r) => setTimeout(r, 2000));
+  const product = dataUrl ? await fetchGuarded(dataUrl, "json", resolve).then((r) => parseShopifyProduct(r.body)).catch(() => null) : null;
+  if (!product) {
+    if (page) return page;
+    throw failure;
+  }
+  if (page) return { ...page, image: product.image, title: page.title ?? product.title, description: page.description ?? product.description, creator: page.creator ?? product.creator };
+  return { url: rawUrl, siteName: null, kind: null, ...product };
 }
