@@ -46,7 +46,7 @@ export default function FavoritesPage() {
           </EmptyState>
         ) : (
           <>
-            <p className="mb-4 text-sm text-muted-foreground tabular-nums">
+            <p className="type-count mb-4">
               {total.toLocaleString()} {total === 1 ? "item" : "items"}
             </p>
             <div className={PICK_GRID}>

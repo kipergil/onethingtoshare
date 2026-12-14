@@ -58,7 +58,7 @@ export default function ShareHelpPage() {
 
       <div className={PAGE_BODY}>
       <section className="mt-10 rounded-xl bg-card p-6">
-        <h2 className="flex items-center gap-2 text-xl font-semibold">
+        <h2 className="type-panel-title flex items-center gap-2">
           <Smartphone className="h-5 w-5" aria-hidden /> Android
         </h2>
         <Steps>
@@ -73,7 +73,7 @@ export default function ShareHelpPage() {
       </section>
 
       <section className="mt-6 rounded-xl bg-card p-6">
-        <h2 className="flex items-center gap-2 text-xl font-semibold">
+        <h2 className="type-panel-title flex items-center gap-2">
           <Smartphone className="h-5 w-5" aria-hidden /> iPhone (Shortcuts app)
         </h2>
         <Steps>
@@ -99,7 +99,7 @@ export default function ShareHelpPage() {
       </section>
 
       <section className="mt-6 rounded-xl bg-card p-6">
-        <h2 className="flex items-center gap-2 text-xl font-semibold">
+        <h2 className="type-panel-title flex items-center gap-2">
           <Laptop className="h-5 w-5" aria-hidden /> On a computer
         </h2>
         <Steps>

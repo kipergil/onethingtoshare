@@ -248,7 +248,7 @@ function DeckCard({ pick, under = false }: { pick: Pick; under?: boolean }) {
           </span>
           <CategoryTags kind={pick.kind} categories={pick.categories} max={3} className="contents" linked={false} />
         </div>
-        <h2 className="mt-2.5 line-clamp-2 break-words font-display text-2xl font-semibold leading-tight tracking-tight">{pick.title}</h2>
+        <h2 className="type-card-title mt-2.5 line-clamp-2">{pick.title}</h2>
         {pick.creator ? (
           <p className="mt-0.5 truncate text-sm text-foreground/75">
             <span className="text-muted-foreground">{by.label}:</span> {pick.creator}

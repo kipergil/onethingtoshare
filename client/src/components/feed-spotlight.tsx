@@ -119,7 +119,7 @@ export function FeedSpotlight() {
 
   return (
     <section aria-labelledby="spotlight-title" className="mt-8 rounded-[1.25rem] border border-border bg-paper p-4 shadow-sm sm:p-5">
-      <h2 id="spotlight-title" className="font-display text-2xl font-semibold tracking-tight">
+      <h2 id="spotlight-title" className="type-section-title">
         This week on One Thing
       </h2>
       <div role="tablist" aria-label="Spotlight" className="mt-3 grid grid-flow-col auto-cols-fr gap-1 rounded-full bg-muted p-1">

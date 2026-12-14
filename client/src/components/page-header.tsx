@@ -31,14 +31,14 @@ export function PageHeader({
       {eyebrow ? <p className="label-caps text-muted-foreground">{eyebrow}</p> : null}
       <h1
         className={cn(
-          "break-words font-display text-4xl font-semibold leading-[0.95] tracking-tight [text-wrap:balance] sm:text-6xl",
+          "type-page-title",
           eyebrow ? "mt-3" : null,
           titleClassName,
         )}
       >
         {title}
       </h1>
-      {description ? <div className="mt-4 max-w-2xl text-foreground/80 [text-wrap:pretty]">{description}</div> : null}
+      {description ? <div className="type-lead mt-4 max-w-2xl">{description}</div> : null}
       {actions ? <div className="mt-6 flex flex-wrap items-center justify-center gap-2">{actions}</div> : null}
       {children}
     </header>

@@ -39,7 +39,7 @@ export default function SuggestChangePage() {
       <div className="container py-10 sm:py-14">
         <div className="mx-auto max-w-2xl rounded-lg border border-border bg-paper p-6 sm:p-8" role="status">
           <CheckCircle2 className="h-8 w-8 text-accent" aria-hidden />
-          <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight">Sent for review</h1>
+          <h1 className="type-section-title mt-4">Sent for review</h1>
           <p className="mt-2 text-foreground/80">
             {nameOf(pick.data.member)}, an editor or an admin will look at your suggestion for “{pick.data.title}”. It shows up on the item once it's approved.
           </p>

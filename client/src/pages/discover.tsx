@@ -48,8 +48,8 @@ export default function DiscoverPage() {
       {/* Compact on phones, so the cards fit under it; centred like every page's top. */}
       <header className="mx-auto flex max-w-3xl flex-col items-center text-center">
         <p className="label-caps hidden text-muted-foreground sm:block">Discover</p>
-        <h1 className="font-display text-2xl font-semibold tracking-tight [text-wrap:balance] sm:mt-3 sm:text-6xl">Find your next one</h1>
-        <p className="mt-1 max-w-xl text-sm text-foreground/80 sm:mt-4 sm:text-base">
+        <h1 className="type-page-title sm:mt-3">Find your next one</h1>
+        <p className="type-lead mt-2 max-w-xl sm:mt-4">
           Swipe right to like, left to skip.<span className="hidden sm:inline"> Likes go to your favorites.</span>
         </p>
       </header>

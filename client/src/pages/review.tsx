@@ -69,7 +69,7 @@ function ChangeCard({ request }: { request: ChangeRequest }) {
             {removal ? <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-destructive">Removal request</span> : null}
             {request.pick ? kindLabel(request.pick.kind) : "Removed item"}
           </p>
-          <h2 id={`cr-${request.id}`} className="mt-1 font-display text-xl font-semibold leading-tight tracking-tight">
+          <h2 id={`cr-${request.id}`} className="type-panel-title mt-1">
             {request.pick ? (
               <Link href={`/p/${request.pick.id}`} className="hover:text-accent">
                 {request.pick.title}
@@ -220,7 +220,7 @@ function RolesPanel() {
   const members = useStaffMembers(q, q.trim() === "");
   return (
     <section aria-labelledby="roles-title" className="mt-14 border-t border-foreground/25 pt-8">
-      <h2 id="roles-title" className="font-display text-2xl font-semibold tracking-tight">
+      <h2 id="roles-title" className="type-section-title">
         People and roles
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">Editors and admins review everyone's suggested changes. Only admins assign roles.</p>

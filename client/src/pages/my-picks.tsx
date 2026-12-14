@@ -174,9 +174,9 @@ export default function MyPicksPage() {
         </div>
       </section>
 
-      <div className="mt-4 flex min-h-6 flex-wrap items-center gap-3 text-sm text-muted-foreground" aria-live="polite">
+      <div className="mt-4 flex min-h-6 flex-wrap items-center gap-3 text-sm" aria-live="polite">
         {picks.isLoading ? null : (
-          <span className="tabular-nums">
+          <span className="type-count">
             {total.toLocaleString("en-GB")} {total === 1 ? "item" : "items"}
             {filtered ? " match" : ""}
           </span>

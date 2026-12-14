@@ -115,7 +115,6 @@ export default function FeedPage() {
           </>
         }
         title="Share what you'd recommend."
-        titleClassName="text-5xl sm:text-7xl"
         actions={
           <>
             <Show when="signed-out">
@@ -220,7 +219,7 @@ export default function FeedPage() {
       />
 
       <div className="mt-4 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
-        <p role="status" className="text-lg font-semibold tabular-nums text-foreground/80">
+        <p role="status" className="type-count">
           {pending || total === undefined ? "Searching…" : resultTitle({ total, sel: state.sel, img: state.img, link: state.link, q: state.q })}
         </p>
         {custom && isSignedIn ? (
