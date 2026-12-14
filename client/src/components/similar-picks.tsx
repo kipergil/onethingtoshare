@@ -49,15 +49,15 @@ function SimilarItem({ pick }: { pick: Pick }) {
 }
 
 const placeholder = (
-  <div className="mt-4 grid gap-2 sm:grid-cols-2" aria-busy>
-    {Array.from({ length: 4 }, (_, i) => (
+  <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-busy>
+    {Array.from({ length: 6 }, (_, i) => (
       <Skeleton key={i} className="h-[5.25rem] rounded-lg" />
     ))}
   </div>
 );
 
 /**
- * "More like this" under an item: up to five similar picks to carry on browsing. It sits at
+ * "More like this" under an item: up to six similar picks to carry on browsing. It sits at
  * the bottom of the page, so it isn't asked for until someone scrolls near it; the space it
  * will take is held meanwhile, so nothing jumps.
  */
@@ -71,7 +71,7 @@ export function SimilarPicks({ pickId }: { pickId: string }) {
         More like this
       </h2>
       {similar.data ? (
-        <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {similar.data.picks.map((p) => (
             <SimilarItem key={p.id} pick={p} />
           ))}

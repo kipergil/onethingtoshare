@@ -1,4 +1,4 @@
-import { Layers } from "lucide-react";
+import { ArrowUpRight, Heart, Layers, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { FILTER_KIND_ORDER, isPickKind, type PickKind } from "@shared/enums";
@@ -50,8 +50,26 @@ export default function DiscoverPage() {
         <p className="label-caps hidden text-muted-foreground sm:block">Discover</p>
         <h1 className="type-page-title sm:mt-3">Find your next one</h1>
         <p className="type-lead mt-2 max-w-xl sm:mt-4">
-          Swipe right to like, left to skip.<span className="hidden sm:inline"> Likes go to your favorites.</span>
+          Picks from other members, one card at a time. Decide on each and the next one comes up.
         </p>
+        <ul aria-label="How to use it" className="mt-3 flex max-w-3xl flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-muted-foreground sm:text-sm">
+          <li>
+            <Heart aria-hidden className="mr-1 inline h-3.5 w-3.5 fill-current align-[-2px] text-accent" />
+            <strong className="font-semibold text-foreground">Like</strong>: swipe right, ♥ or →. It's saved to your favorites.
+          </li>
+          <li>
+            <X aria-hidden className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />
+            <strong className="font-semibold text-foreground">Skip</strong>: swipe left, ✕ or ←.
+          </li>
+          <li>
+            <RotateCcw aria-hidden className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />
+            <strong className="font-semibold text-foreground">Undo</strong> takes back the last one.
+          </li>
+          <li>
+            <ArrowUpRight aria-hidden className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />
+            <strong className="font-semibold text-foreground">Details</strong> opens the full story beside the cards.
+          </li>
+        </ul>
       </header>
 
       <nav aria-label="What to discover" className="mt-3 flex flex-wrap justify-center gap-1.5 sm:mt-6">

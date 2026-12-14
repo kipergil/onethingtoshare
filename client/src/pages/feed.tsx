@@ -61,10 +61,17 @@ export default function FeedPage() {
 
   // The magnifier in the top bar lands here: focus the box (also when arriving from another page).
   const input = useRef<HTMLInputElement>(null);
+  // Marks where the search bar sits before it sticks, so the page can scroll it to the top.
+  const searchAnchor = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const focus = () => input.current?.focus({ preventScroll: false });
+    const focus = () => {
+      const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      searchAnchor.current?.scrollIntoView?.({ behavior: still ? "auto" : "smooth", block: "start" });
+      input.current?.focus({ preventScroll: true });
+    };
     if ((window.history.state as { focusSearch?: boolean } | null)?.focusSearch) {
-      focus();
+      // After the page has been put back at the top for the new address.
+      requestAnimationFrame(focus);
       window.history.replaceState({ ...window.history.state, focusSearch: false }, "");
     }
     window.addEventListener(FOCUS_SEARCH_EVENT, focus);
@@ -142,6 +149,7 @@ export default function FeedPage() {
       {searching ? null : <FeedSpotlight />}
 
       {/* The search bar stays under the top bar while the page scrolls. */}
+      <div ref={searchAnchor} aria-hidden className="scroll-mt-16" />
       <div className={cn("sticky top-16 z-raised -mx-5 border-b border-transparent bg-background/90 px-5 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-background/75", searching ? "mt-8" : "mt-4")}>
         <form
           role="search"

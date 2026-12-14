@@ -83,7 +83,7 @@ async function deleteImages(storage: ImageStorage, ids: string[]) {
 }
 
 /** How many similar picks an item page shows, and how many candidates each lookup reads. */
-export const SIMILAR_COUNT = 5;
+export const SIMILAR_COUNT = 6;
 export const SIMILAR_SCAN = 40;
 
 const norm = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
@@ -226,7 +226,7 @@ export function createPickService(storage: Storage, now: () => number = Date.now
 
   return {
     /**
-     * Up to five published picks like this one, for the bottom of its page. `shared` says the
+     * Up to six published picks like this one, for the bottom of its page. `shared` says the
      * answer is the same for everyone (the pick is published), so caches may keep it.
      */
     async similar(viewer: Viewer, id: string): Promise<{ body: SimilarResponse; shared: boolean }> {

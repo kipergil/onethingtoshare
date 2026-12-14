@@ -1,11 +1,8 @@
 import { useAuth } from "@clerk/react";
-import { Check, ExternalLink, Film, Link2, MapPin, Pencil, PenLine, Search, ShoppingCart } from "lucide-react";
-import { quickLinkFor, type QuickLink } from "@shared/quick-links";
+import { Check, Link2, Pencil, PenLine } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "wouter";
 import { PICK_KIND_CREATOR, PICK_KIND_LABELS } from "@shared/enums";
-import { imageSrc } from "@shared/images";
-import type { Pick } from "@shared/types";
 import { KindIcon } from "@/components/kind-icon";
 import { MemberAvatar } from "@/components/member-avatar";
 import { PickCover } from "@/components/pick-cover";
@@ -13,6 +10,9 @@ import { CommentsSection, ReactionPanel } from "@/components/pick-social";
 import { SimilarPicks } from "@/components/similar-picks";
 import { PageNav } from "@/components/page-nav";
 import { PickStepper } from "@/components/pick-stepper";
+import { COVER_SIZES, FindIt, galleryOf, hostOf } from "@/components/find-it";
+export { FindIt, galleryOf, hostOf };
+import { useMediaQuery } from "@/lib/use-media-query";
 import { RequestRemoval } from "@/components/request-removal";
 import { CategoryTags } from "@/components/category-tags";
 import { PickDetailSkeleton } from "@/components/skeletons";
@@ -24,32 +24,6 @@ import { viewerCan } from "@/lib/permissions";
 import { MyOnePanel, MyOneStatement } from "@/components/my-one";
 import { cn } from "@/lib/utils";
 import NotFound from "./not-found";
-
-/** The main picture's width: the whole column on a phone, half the page from md up. */
-export const COVER_SIZES = "(min-width: 1120px) 540px, (min-width: 768px) 45vw, 100vw";
-
-/**
- * Every picture a pick has: uploads first (each in several widths, so the browser picks one
- * for the screen), else the link's image.
- */
-export function galleryOf(pick: Pick): Array<{ key: string; full: string; thumb: string; srcSet?: string }> {
-  const uploads = (pick.images ?? []).map((id) => ({
-    key: id,
-    full: imageSrc(id, 960),
-    thumb: imageSrc(id, 160),
-    srcSet: [480, 960, 1600].map((w) => `${imageSrc(id, w)} ${w}w`).join(", "),
-  }));
-  if (uploads.length) return uploads;
-  return pick.image_url ? [{ key: "link", full: pick.image_url, thumb: pick.image_url }] : [];
-}
-
-export const hostOf = (url: string) => {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
-};
 
 function CopyLinkButton() {
   const [copied, setCopied] = useState(false);
@@ -77,39 +51,6 @@ function CopyLinkButton() {
 }
 
 /** /p/:id — one pick with everything it carries, and the way out to the original. */
-const QUICK_ICONS: Record<QuickLink["id"], typeof Film> = { imdb: Film, maps: MapPin, amazon: ShoppingCart, google: Search };
-
-/** "Find it": the item's own link, then a quick search for its kind (IMDb, Google Maps, Amazon or Google). */
-export function FindIt({ pick }: { pick: Pick }) {
-  const quick = quickLinkFor(pick);
-  if (!pick.link_url && !quick) return null;
-  const Icon = quick ? QUICK_ICONS[quick.id] : null;
-  return (
-    <section aria-labelledby="find-it" className="mt-6 rounded-xl border border-border bg-paper p-4">
-      <h2 id="find-it" className="label-caps text-muted-foreground">
-        Find it
-      </h2>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {pick.link_url ? (
-          <Button asChild className="max-w-full rounded-full">
-            <a href={pick.link_url} target="_blank" rel="noopener noreferrer nofollow ugc">
-              <ExternalLink aria-hidden /> Open Original
-              <span className="min-w-0 max-w-[12rem] truncate font-normal opacity-75">· {hostOf(pick.link_url)}</span>
-            </a>
-          </Button>
-        ) : null}
-        {quick && Icon ? (
-          <Button asChild variant="outline" className="rounded-full">
-            <a href={quick.href} target="_blank" rel="noopener noreferrer nofollow">
-              <Icon aria-hidden /> {quick.label}
-            </a>
-          </Button>
-        ) : null}
-      </div>
-    </section>
-  );
-}
-
 export default function PickPage() {
   const { id } = useParams<{ id: string }>();
   const pick = usePick(id);
@@ -127,6 +68,8 @@ export default function PickPage() {
   const viewer = isLoaded ? (userId ?? null) : clerkSlow ? null : undefined;
   const social = usePickSocial(viewer === undefined ? undefined : id, viewer ?? null);
   const [shown, setShown] = useState(0);
+  // Two columns from md up: Previous / Next sit over the details, and comments under the picture.
+  const wide = useMediaQuery("(min-width: 768px)");
   // Previous / Next keep this page mounted: start each item on its first photo.
   useEffect(() => setShown(0), [id]);
   const setMyOne = useSetMyOne(id);
@@ -149,7 +92,7 @@ export default function PickPage() {
     <div className="container py-6 sm:py-10">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <PageNav className="mb-0" />
-        {p ? <PickStepper id={p.id} kind={p.kind} className="w-full sm:w-auto" /> : null}
+        {p && !wide ? <PickStepper id={p.id} kind={p.kind} className="w-full" /> : null}
       </div>
 
       {!p ? (
@@ -194,9 +137,11 @@ export default function PickPage() {
                 ))}
               </ul>
             ) : null}
+            {wide ? <CommentsSection pickId={p.id} viewer={viewer ?? null} social={social.data} signedIn={!!isSignedIn} failed={social.isError} className="mt-8" /> : null}
           </div>
 
           <div className="min-w-0">
+            {wide ? <PickStepper id={p.id} kind={p.kind} className="mb-5 w-full justify-between" /> : null}
             <div className="flex items-center gap-2">
               <KindIcon kind={p.kind} className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
               <Link href={`/kind/${p.kind}`} className="label-caps text-muted-foreground hover:text-foreground">
@@ -315,7 +260,7 @@ export default function PickPage() {
           </div>
         </article>
       )}
-      {p ? <CommentsSection pickId={p.id} viewer={viewer ?? null} social={social.data} signedIn={!!isSignedIn} failed={social.isError} /> : null}
+      {p && !wide ? <CommentsSection pickId={p.id} viewer={viewer ?? null} social={social.data} signedIn={!!isSignedIn} failed={social.isError} /> : null}
       {p && p.status === "published" ? <SimilarPicks pickId={p.id} /> : null}
     </div>
   );

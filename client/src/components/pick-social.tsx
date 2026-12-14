@@ -239,19 +239,22 @@ export function CommentsSection({
   social,
   signedIn,
   failed,
+  className,
 }: {
   pickId: string;
   viewer: string | null;
   social: PickSocial | undefined;
   signedIn: boolean;
   failed: boolean;
+  /** Replaces the default spacing (e.g. under the picture on wide screens). */
+  className?: string;
 }) {
   const del = useDeleteComment(pickId, viewer);
   if (social && !social.available) return null;
   const count = social?.comments.length ?? 0;
 
   return (
-    <section id="comments" aria-labelledby="comments-title" className="mt-10 max-w-2xl scroll-mt-24 border-t border-border pt-6 md:mt-14">
+    <section id="comments" aria-labelledby="comments-title" className={cn("max-w-2xl scroll-mt-24 border-t border-border pt-6", className ?? "mt-10 md:mt-14")}>
       <h2 id="comments-title" className="type-section-title flex items-center gap-2">
         <MessageCircle aria-hidden className="h-5 w-5 text-muted-foreground" strokeWidth={1.75} />
         Comments
