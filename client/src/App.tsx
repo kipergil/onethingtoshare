@@ -52,7 +52,7 @@ function usePreloadCommonPages() {
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as string | undefined;
 
 /** Answers that are the same whoever asks ("More like this" of a published pick). */
-const viewerIndependent = (key: readonly unknown[]) => key[0] === "similar";
+const viewerIndependent = (key: readonly unknown[]) => key[0] === "similar" || key[0] === "sections";
 
 /** Feeds the Clerk session token to the API helper; clears cached private data on sign-out. */
 function AuthBridge({ children, client }: { children: React.ReactNode; client: ReturnType<typeof makeQueryClient> }) {

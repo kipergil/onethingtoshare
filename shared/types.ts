@@ -130,6 +130,25 @@ export interface SimilarResponse {
   picks: Pick[];
 }
 
+/** One pick in a feed section, with what put it there. */
+export interface SectionItem {
+  pick: Pick;
+  /** Likes counted for the section: the last week for trending, ever for most loved. */
+  likes: number;
+  /** Comments counted the same way (trending only; 0 elsewhere). */
+  comments: number;
+}
+
+/** The feed's spotlight: three short lists that change from day to day. */
+export interface FeedSectionsResponse {
+  /** Most liked and talked about in the last 7 days; topped up with recent picks with a picture. */
+  trending: SectionItem[];
+  /** The newest picks. */
+  fresh: SectionItem[];
+  /** Most liked ever. */
+  loved: SectionItem[];
+}
+
 export interface LinkPreview {
   url: string;
   title: string | null;

@@ -232,6 +232,11 @@ export interface Storage {
   listDislikes(pickId: string): Promise<LikeRow[]>;
   createDislike(pickId: string, memberId: string): Promise<"created" | "exists">;
   deleteDislike(pickId: string, memberId: string): Promise<void>;
+  /**
+   * How many likes or comments each pick got, made on or after `since` (ISO) or ever when null.
+   * Picks with none are left out.
+   */
+  countByPick(what: "likes" | "comments", since: string | null): Promise<Map<string, number>>;
   listComments(pickId: string): Promise<CommentRow[]>;
   getComment(id: string): Promise<CommentRow | null>;
   createComment(data: CommentWrite): Promise<CommentRow>;
@@ -641,6 +646,17 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
       return rows.map((r) => r.pick).filter((id): id is string => !!id);
     },
 
+
+    async countByPick(what, since) {
+      const rows = await req<Array<{ pick: string | null; count: string | number }>>(
+        aggregate((what === "likes" ? L : C) as never, {
+          aggregate: { count: "*" },
+          groupBy: ["pick"],
+          query: { filter: since ? { date_created: { _gte: since } } : undefined, limit: -1 },
+        } as never),
+      );
+      return new Map(rows.filter((r) => r.pick).map((r) => [r.pick!, Number(r.count)]));
+    },
 
     async listComments(pickId) {
       return req<CommentRow[]>(

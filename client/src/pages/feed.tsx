@@ -6,6 +6,7 @@ import { categoryLabel } from "@shared/categories";
 import { FILTER_KIND_ORDER, isPickKind } from "@shared/enums";
 import { feedShowParam, isCustomFeed, parseFeedFilters, toggleKind, toggleTag } from "@shared/feed";
 import { EmptyState } from "@/components/empty-state";
+import { FeedSpotlight } from "@/components/feed-spotlight";
 import { FLAG_OPTIONS, FilterSheet } from "@/components/filter-sheet";
 import { LoadMore } from "@/components/load-more";
 import { PICK_GRID, PickCard } from "@/components/pick-card";
@@ -211,7 +212,10 @@ export default function FeedPage() {
         }}
       />
 
-      <div className="mt-4 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
+      {/* Only on the plain feed: once someone searches or filters, the results are what they want. */}
+      {searching ? null : <FeedSpotlight />}
+
+      <div className={cn("flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2", searching ? "mt-4" : "mt-8")}>
         <p role="status" className="text-lg font-semibold tabular-nums text-foreground/80">
           {pending || total === undefined ? "Searching…" : resultTitle({ total, sel: state.sel, img: state.img, link: state.link, q: state.q })}
         </p>
