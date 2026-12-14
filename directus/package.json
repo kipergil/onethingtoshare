@@ -13,6 +13,7 @@
     "update:picks": "tsx src/seeds/update-picks.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "backfill:pick-completeness": "tsx src/backfills/pick-completeness.ts",
+    "backfill:like-counts": "tsx src/backfills/like-counts.ts",
     "fix:store-covers": "tsx src/fixers/store-covers.ts"
   },
   "dependencies": {

@@ -4,7 +4,7 @@
  * anything wider is a list of types and type:tag entries on the feed (/?types=recipe:italian,place&top=1).
  */
 import { parseFeedFilters, toFeedFilters, type FeedSelection } from "@shared/feed";
-import type { PickKind } from "@shared/enums";
+import { isFeedSort, type FeedSort, type PickKind } from "@shared/enums";
 
 export const FEED_SEARCH_MAX = 80;
 
@@ -19,9 +19,11 @@ export interface FeedSearchState {
   img: boolean;
   link: boolean;
   top: boolean;
+  /** The order; "best" (the default) is left out of the address. */
+  sort: FeedSort;
 }
 
-export const emptySearch = (): FeedSearchState => ({ q: "", sel: {}, img: false, link: false, top: false });
+export const emptySearch = (): FeedSearchState => ({ q: "", sel: {}, img: false, link: false, top: false, sort: "best" });
 
 /**
  * The state of a feed address: the type in its path (/kind/book) and ?category= join ?types=.
@@ -40,7 +42,14 @@ export function readFeedSearch(search: string, pathKind?: PickKind): FeedSearchS
     img: p.get("img") === "1",
     link: p.get("link") === "1",
     top: p.get("top") === "1",
+    sort: readSort(search),
   };
+}
+
+/** The order in a feed address (?sort=title), "best" when there is none or it's unknown. */
+export function readSort(search: string): FeedSort {
+  const sort = new URLSearchParams(search).get("sort");
+  return isFeedSort(sort) ? sort : "best";
 }
 
 /** The types and tags as the feed's `show` entries ([] when every type shows). */
@@ -64,6 +73,7 @@ export function href(s: Partial<FeedSearchState>): string {
   const q = s.q?.trim().slice(0, FEED_SEARCH_MAX);
   if (q) parts.push(new URLSearchParams({ q }).toString());
   for (const f of FEED_FLAGS) if (s[f]) parts.push(`${f}=1`);
+  if (s.sort && s.sort !== "best") parts.push(`sort=${s.sort}`);
   const path = short ? `/kind/${kind}` : "/";
   return parts.length ? `${path}?${parts.join("&")}` : path;
 }

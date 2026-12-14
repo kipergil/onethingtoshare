@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CHANGE_REQUEST_STATUSES, MEMBER_ROLES, PICK_KINDS, PICK_STATUSES } from "./enums.js";
+import { CHANGE_REQUEST_STATUSES, FEED_SORTS, MEMBER_ROLES, PICK_KINDS, PICK_STATUSES } from "./enums.js";
 import { MAX_CATEGORIES_PER_PICK } from "./categories.js";
 import { FEED_FILTERS_MAX, parseFeedFilters, toFeedFilters } from "./feed.js";
 import { MAX_IMAGES_PER_PICK } from "./images.js";
@@ -179,6 +179,8 @@ export const feedQuerySchema = z.object({
   /** "1": only picks with a picture / with a link. */
   img: z.enum(["1"]).optional(),
   link: z.enum(["1"]).optional(),
+  /** The order (shared/enums FEED_SORTS); default "best". */
+  sort: z.enum(FEED_SORTS).optional(),
   page: z.coerce.number().int().min(1).max(500).default(1),
 });
 

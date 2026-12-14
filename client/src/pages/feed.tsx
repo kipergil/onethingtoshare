@@ -1,9 +1,9 @@
 import { Show, useAuth } from "@clerk/react";
-import { ArrowRight, Search as SearchIcon, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownUp, ArrowRight, Search as SearchIcon, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
 import { categoryLabel } from "@shared/categories";
-import { FILTER_KIND_ORDER, isPickKind } from "@shared/enums";
+import { FEED_SORTS, FEED_SORT_LABELS, FILTER_KIND_ORDER, isFeedSort, isPickKind } from "@shared/enums";
 import { feedShowParam, isCustomFeed, parseFeedFilters, toggleKind, toggleTag } from "@shared/feed";
 import { EmptyState } from "@/components/empty-state";
 import { FeedSpotlight } from "@/components/feed-spotlight";
@@ -37,7 +37,7 @@ function showFor(s: FeedSearchState, saved: readonly string[]): string | undefin
   return isCustomFeed(parseFeedFilters(saved)) && !s.q ? feedShowParam(saved) : undefined;
 }
 
-const flagsOf = (s: FeedSearchState) => ({ top: s.top, img: s.img, link: s.link, q: s.q });
+const flagsOf = (s: FeedSearchState) => ({ top: s.top, img: s.img, link: s.link, q: s.q, sort: s.sort });
 
 export default function FeedPage() {
   const params = useParams<{ kind?: string }>();
@@ -227,6 +227,22 @@ export default function FeedPage() {
       />
 
       <div className="mt-4 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
+        <label className="relative order-last ml-auto inline-flex items-center">
+          <span className="sr-only">Sort by</span>
+          <ArrowDownUp aria-hidden className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-muted-foreground" />
+          <select
+            value={state.sort}
+            onChange={(e) => isFeedSort(e.target.value) && navigate(to({ sort: e.target.value }), { replace: true })}
+            className="min-h-9 cursor-pointer appearance-none rounded-full border border-border bg-paper py-1 pl-8 pr-8 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {FEED_SORTS.map((s) => (
+              <option key={s} value={s}>
+                {FEED_SORT_LABELS[s]}
+              </option>
+            ))}
+          </select>
+          <svg aria-hidden viewBox="0 0 24 24" className="pointer-events-none absolute right-3 h-3.5 w-3.5 fill-none stroke-current stroke-2 text-muted-foreground"><path d="m6 9 6 6 6-6" /></svg>
+        </label>
         <p role="status" className="type-count">
           {pending || total === undefined ? "Searching…" : resultTitle({ total, sel: state.sel, img: state.img, link: state.link, q: state.q })}
         </p>
