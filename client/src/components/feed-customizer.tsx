@@ -2,7 +2,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { categoryLabel, PICK_CATEGORIES } from "@shared/categories";
 import { PICK_KINDS, type PickKind } from "@shared/enums";
-import { parseFeedFilters, toFeedFilters, type FeedSelection } from "@shared/feed";
+import { parseFeedFilters, toFeedFilters, toggleKind, toggleTag, type FeedSelection } from "@shared/feed";
 import { Button } from "@/components/ui/button";
 import { kindPlural } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -14,19 +14,7 @@ export function startingSelection(saved: readonly string[]): FeedSelection {
   return Object.keys(sel).length ? sel : Object.fromEntries(PICK_KINDS.map((k) => [k, []]));
 }
 
-/** Show or hide a kind. Hiding forgets its tags; showing it again shows all of it. */
-export function toggleKind(sel: FeedSelection, kind: PickKind): FeedSelection {
-  const next = { ...sel };
-  if (next[kind] !== undefined) delete next[kind];
-  else next[kind] = [];
-  return next;
-}
-
-/** Narrow a shown kind to a tag, or widen it again. No tags left means the whole kind. */
-export function toggleTag(sel: FeedSelection, kind: PickKind, tag: string): FeedSelection {
-  const tags = sel[kind] ?? [];
-  return { ...sel, [kind]: tags.includes(tag) ? tags.filter((t) => t !== tag) : [...tags, tag] };
-}
+export { toggleKind, toggleTag };
 
 /**
  * The home feed's settings: which kinds it shows and, within a kind, optionally only some

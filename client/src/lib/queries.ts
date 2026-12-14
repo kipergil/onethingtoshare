@@ -10,8 +10,8 @@ import { useMemo } from "react";
 import { useApi } from "./api";
 
 export const keys = {
-  feed: (kind?: PickKind, category?: string, show?: string, flags: FeedFlags = {}) =>
-    ["feed", kind ?? "all", category ?? "all", show ?? "everything", flags.top ? "top" : "any", flags.img ? "img" : "-", flags.link ? "link" : "-", flags.q ?? ""] as const,
+  feed: (show?: string, flags: FeedFlags = {}) =>
+    ["feed", show ?? "everything", flags.top ? "top" : "any", flags.img ? "img" : "-", flags.link ? "link" : "-", flags.q ?? ""] as const,
   profile: (username: string) => ["profile", username] as const,
   me: ["me"] as const,
   myPicks: ["me", "picks"] as const,
@@ -65,17 +65,16 @@ export interface FeedFlags {
   q?: string;
 }
 
-export function useFeed(kind?: PickKind, category?: string, show?: string, enabled = true, flags: FeedFlags = {}) {
+/** The feed, narrowed to `show` (types and type:tag entries, comma-separated; none = everything). */
+export function useFeed(show: string | undefined, enabled = true, flags: FeedFlags = {}) {
   const api = useApi();
   return useInfiniteQuery({
-    queryKey: keys.feed(kind, category, kind ? undefined : show, flags),
+    queryKey: keys.feed(show, flags),
     enabled,
     initialPageParam: 1,
     queryFn: ({ pageParam }) => {
       const q = new URLSearchParams({ page: String(pageParam) });
-      if (kind) q.set("kind", kind);
-      if (kind && category) q.set("category", category);
-      if (!kind && show) q.set("show", show);
+      if (show) q.set("show", show);
       if (flags.top) q.set("top", "1");
       if (flags.img) q.set("img", "1");
       if (flags.link) q.set("link", "1");
