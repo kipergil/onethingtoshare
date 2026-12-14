@@ -2,6 +2,7 @@ import { Check, Copy, Laptop, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
+import { PageNav } from "@/components/page-nav";
 
 function CopyField({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
@@ -41,6 +42,7 @@ export default function ShareHelpPage() {
 
   return (
     <div className="container max-w-2xl py-10 sm:py-14">
+      <PageNav />
       <p className="label-caps text-muted-foreground">Share from anywhere</p>
       <h1 className="mt-2 font-display text-5xl font-semibold tracking-tight">Forward it, and it's filled in</h1>
       <p className="mt-4 text-muted-foreground">

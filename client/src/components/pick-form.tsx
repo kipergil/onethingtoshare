@@ -173,6 +173,7 @@ export function PickForm({
   submitting,
   error,
   onSubmit,
+  onCancel,
   onFetchPreview,
   onUpload,
   onFindCover,
@@ -185,6 +186,8 @@ export function PickForm({
   submitting?: boolean;
   error?: unknown;
   onSubmit: (payload: PickCreateInput | PickUpdateInput) => void;
+  /** Leaves without saving; shown as a "Cancel" button next to the submit button. */
+  onCancel?: () => void;
   onFetchPreview?: (url: string) => Promise<LinkPreview>;
   onUpload?: (file: Blob) => Promise<UploadedImage>;
   /** Looks a cover up in public catalogues. */
@@ -520,11 +523,16 @@ export function PickForm({
         </p>
       ) : null}
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" size="lg" disabled={!canSubmit}>
           {submitting ? <Loader2 className="animate-spin" /> : null}
           {mode === "create" ? "Share it" : mode === "suggest" ? "Send for review" : "Save changes"}
         </Button>
+        {onCancel ? (
+          <Button type="button" variant="outline" size="lg" onClick={onCancel} disabled={submitting}>
+            Cancel
+          </Button>
+        ) : null}
         {uploading > 0 ? <span className="text-sm text-muted-foreground">Waiting for photos to finish uploading…</span> : null}
       </div>
     </form>

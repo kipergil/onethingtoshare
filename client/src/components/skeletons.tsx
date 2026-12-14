@@ -66,16 +66,6 @@ export function ProfileHeaderSkeleton() {
   );
 }
 
-export function SlotGridSkeleton() {
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="status" aria-label="Loading your picks">
-      {Array.from({ length: 9 }, (_, i) => (
-        <Skeleton key={i} className="h-28 rounded-lg" />
-      ))}
-    </div>
-  );
-}
-
 export function FormSkeleton() {
   return (
     <div className="space-y-5" role="status" aria-label="Loading">

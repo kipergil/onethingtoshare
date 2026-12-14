@@ -45,6 +45,8 @@ describe("nav memory", () => {
     expect(pageName("/kind/book?q=dune")).toBe("Results");
     expect(pageName("/u/ada")).toBe("Profile");
     expect(pageName("/favorites")).toBe("Favorites");
-    expect(pageName("/settings")).toBe("Back");
+    expect(pageName("/p/abc")).toBe("Item");
+    expect(pageName("/settings")).toBe("Profile settings");
+    expect(pageName("/share-help")).toBe("Back");
   });
 });

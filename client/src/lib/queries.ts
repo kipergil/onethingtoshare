@@ -1,7 +1,7 @@
 import type { Cover, CoverLookupRequest } from "@shared/covers";
 import type { ShareDraft, ShareDraftRequest } from "@shared/share";
 import { keepPreviousData, useMutation, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
-import type { PickKind } from "@shared/enums";
+import type { PickKind, PickStatus } from "@shared/enums";
 import type { ChangeRequestCreateInput, ChangeReviewInput, CommentCreateInput, RemovalRequestInput, PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "@shared/schemas";
 import type { ChangeRequest, ChangeRequestList, StaffMember } from "@shared/types";
 import type { ChangeRequestStatus, MemberRole } from "@shared/enums";
@@ -102,12 +102,30 @@ export function useMe(enabled = true) {
   return useQuery({ queryKey: keys.me, queryFn: () => api.get<MeResponse>("/me"), enabled, staleTime: 30_000 });
 }
 
-export function useMyPicks(enabled = true) {
+export interface MyPicksFilters {
+  kind?: PickKind;
+  status?: PickStatus;
+  q?: string;
+}
+
+/** /me/picks with only the filters that are set. */
+export function myPicksPath(filters: MyPicksFilters, page: number): string {
+  const params = new URLSearchParams();
+  if (filters.kind) params.set("kind", filters.kind);
+  if (filters.status) params.set("status", filters.status);
+  const q = filters.q?.trim();
+  if (q) params.set("q", q);
+  params.set("page", String(page));
+  return `/me/picks?${params}`;
+}
+
+export function useMyPicks(filters: MyPicksFilters = {}, enabled = true) {
   const api = useApi();
   return useInfiniteQuery({
-    queryKey: keys.myPicks,
+    queryKey: [...keys.myPicks, filters.kind ?? "", filters.status ?? "", filters.q?.trim() ?? ""],
     initialPageParam: 1,
-    queryFn: ({ pageParam }) => api.get<MyPicksResponse>(`/me/picks?page=${pageParam}`),
+    placeholderData: keepPreviousData,
+    queryFn: ({ pageParam }) => api.get<MyPicksResponse>(myPicksPath(filters, pageParam)),
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
     enabled,
   });

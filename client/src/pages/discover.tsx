@@ -11,6 +11,7 @@ import { loadSkips, saveSkips } from "@/lib/discover";
 import { kindChip, kindPlural } from "@/lib/format";
 import { useDiscover, useDiscoverLike, useMe } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { PageNav } from "@/components/page-nav";
 
 const store = () => (typeof window === "undefined" ? undefined : window.localStorage);
 
@@ -43,6 +44,7 @@ export default function DiscoverPage() {
 
   return (
     <div className="container py-4 sm:py-12">
+      <PageNav className="mb-2" />
       <p className="label-caps hidden text-muted-foreground sm:block">Discover</p>
       <h1 className="font-display text-2xl font-semibold tracking-tight sm:mt-2 sm:text-5xl">Find your next one</h1>
       <p className="mt-1 max-w-xl text-sm text-muted-foreground sm:mt-2 sm:text-base">

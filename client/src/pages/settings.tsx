@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError, fieldErrors } from "@/lib/api";
 import { useMe, useUpdateProfile } from "@/lib/queries";
+import { PageNav } from "@/components/page-nav";
 
 function ProfileForm({ member }: { member: Me }) {
   const update = useUpdateProfile();
@@ -83,6 +84,7 @@ export default function SettingsPage() {
   const me = useMe();
   return (
     <div className="container max-w-2xl py-10 sm:py-14">
+      <PageNav />
       <p className="label-caps text-muted-foreground">Settings</p>
       <h1 className="mt-2 font-display text-5xl font-semibold tracking-tight">Your profile</h1>
       <div className="mt-8 space-y-8">

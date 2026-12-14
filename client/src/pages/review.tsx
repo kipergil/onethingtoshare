@@ -27,6 +27,7 @@ import { kindLabel, nameOf, timeAgo } from "@/lib/format";
 import { isStaffRole } from "@/lib/permissions";
 import { useChanges, useMe, useReviewChange, useSetRole, useStaffMembers } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { PageNav } from "@/components/page-nav";
 
 const STATUS_LABELS: Record<ChangeRequestStatus, string> = { pending: "Waiting", approved: "Approved", rejected: "Rejected" };
 
@@ -270,6 +271,7 @@ export default function ReviewPage() {
 
   return (
     <div className="container max-w-3xl py-10 sm:py-14">
+      <PageNav />
       <p className="label-caps text-muted-foreground">{staff ? `${me.data?.member.role === "admin" ? "Admin" : "Editor"} · review` : "Review"}</p>
       <h1 className="mt-2 font-display text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">Suggested changes</h1>
       <p className="mt-3 max-w-2xl text-foreground/80">

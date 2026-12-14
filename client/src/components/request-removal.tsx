@@ -32,7 +32,7 @@ export function RequestRemoval({ pickId, signedIn }: { pickId: string; signedIn:
   );
   if (!signedIn) {
     return (
-      <Button asChild variant="ghost" className="rounded-full text-muted-foreground">
+      <Button asChild variant="outline" className="rounded-full">
         <Link href={`/sign-in?redirect=${encodeURIComponent(`/p/${pickId}`)}`}>{trigger}</Link>
       </Button>
     );
@@ -51,7 +51,7 @@ export function RequestRemoval({ pickId, signedIn }: { pickId: string; signedIn:
       }}
     >
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" className="rounded-full text-muted-foreground">
+        <Button variant="outline" className="rounded-full">
           {trigger}
         </Button>
       </AlertDialogTrigger>

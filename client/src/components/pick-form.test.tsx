@@ -183,3 +183,14 @@ describe("PickForm — a cover from the catalogues", () => {
     expect(onFindCover).toHaveBeenCalledWith({ kind: "book", title: "London Falling", creator: "Patrick Radden Keefe" });
   });
 });
+
+describe("PickForm cancel", () => {
+  it("leaves without saving", async () => {
+    const onSubmit = vi.fn();
+    const onCancel = vi.fn();
+    render(<PickForm mode="edit" initial={valuesFrom(existing)} submitting={false} error={null} onSubmit={onSubmit} onCancel={onCancel} />);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+});

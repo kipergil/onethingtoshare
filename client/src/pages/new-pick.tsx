@@ -6,6 +6,7 @@ import type { Cover } from "@shared/covers";
 import { isPickKind, type PickKind } from "@shared/enums";
 import type { PickCreateInput } from "@shared/schemas";
 import { shareParamsFromSearch, type ShareDraft } from "@shared/share";
+import { PageNav, useGoBack } from "@/components/page-nav";
 import { PickForm, valuesFrom, type PickFormValues } from "@/components/pick-form";
 import { QuickCapture } from "@/components/quick-capture";
 import { FormSkeleton } from "@/components/skeletons";
@@ -68,6 +69,7 @@ export default function NewPickPage() {
   const upload = useUploadImage();
   const shareDraft = useShareDraft();
   const findCover = useFindCover();
+  const goBack = useGoBack("/");
 
   const shared = location === "/share" ? shareParamsFromSearch(searchString) : null;
   const [start, setStart] = useState(() => startFromSearch(searchString));
@@ -105,6 +107,7 @@ export default function NewPickPage() {
 
   return (
     <div className="container max-w-2xl py-10 sm:py-14">
+      <PageNav />
       <p className="label-caps text-muted-foreground">Share one thing</p>
       <h1 className="mt-2 font-display text-5xl font-semibold tracking-tight">What would you tell everyone about?</h1>
       <div className="mt-8 space-y-6">
@@ -124,6 +127,11 @@ export default function NewPickPage() {
             onManual={() => setStage("form")}
             readDraft={(req) => shareDraft.mutateAsync(req)}
             uploadImage={(file) => upload.mutateAsync(file)}
+            footer={
+              <Button type="button" variant="outline" className="rounded-full" onClick={goBack}>
+                Cancel
+              </Button>
+            }
           />
         ) : (
           <>
@@ -148,6 +156,7 @@ export default function NewPickPage() {
               onUpload={(file) => upload.mutateAsync(file)}
               onFindCover={(q) => findCover.mutateAsync(q)}
               initialCover={foundCover}
+              onCancel={goBack}
               onSubmit={(payload) =>
                 create.mutate(payload as PickCreateInput, {
                   onSuccess: () => navigate("/me"),
