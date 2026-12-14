@@ -304,6 +304,13 @@ export function SiteFooter() {
             Share from your phone
           </Link>
         </nav>
+        <p className="mt-3 max-w-xl text-xs text-muted-foreground">
+          Picks are shared by members and many come from WhatsApp group chats, so treat them as friendly tips: details,
+          links and pictures may not always be right. Have a quick look yourself before you rely on one.{" "}
+          <Link href="/how-it-works#good-to-know" className="underline underline-offset-4 hover:text-foreground">
+            Good to know
+          </Link>
+        </p>
       </div>
     </footer>
   );
