@@ -50,7 +50,7 @@ export default function DiscoverPage() {
         <p className="label-caps hidden text-muted-foreground sm:block">Discover</p>
         <h1 className="type-page-title sm:mt-3">Find your next one</h1>
         <p className="type-lead mt-2 max-w-xl sm:mt-4">
-          Picks from other members, one card at a time. Decide on each and the next one comes up.
+          Things from other members, one card at a time. Decide on each and the next one comes up.
         </p>
         <ul aria-label="How to use it" className="mt-3 flex max-w-3xl flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-muted-foreground sm:text-sm">
           <li>

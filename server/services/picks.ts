@@ -172,14 +172,14 @@ export function createPickService(storage: Storage, now: () => number = Date.now
 
   async function loadEditable(viewer: Viewer, id: string): Promise<PickRow> {
     const pick = await storage.getPick(id);
-    if (!pick || !canViewPick(viewer, pick)) throw notFound("Pick not found");
+    if (!pick || !canViewPick(viewer, pick)) throw notFound("Thing not found");
     if (!canEditPick(viewer, pick)) throw forbidden("Only the person who shared this can change it — suggest a change instead");
     return pick;
   }
 
   async function loadVisible(viewer: Viewer, id: string): Promise<PickRow> {
     const pick = await storage.getPick(id);
-    if (!pick || !canViewPick(viewer, pick)) throw notFound("Pick not found");
+    if (!pick || !canViewPick(viewer, pick)) throw notFound("Thing not found");
     return pick;
   }
 
@@ -372,7 +372,7 @@ export function createPickService(storage: Storage, now: () => number = Date.now
 
     async get(viewer: Viewer, id: string) {
       const pick = await storage.getPick(id);
-      if (!pick || !hasKnownKind(pick) || !canViewPick(viewer, pick)) throw notFound("Pick not found");
+      if (!pick || !hasKnownKind(pick) || !canViewPick(viewer, pick)) throw notFound("Thing not found");
       return toPickDto(pick);
     },
 
@@ -407,10 +407,10 @@ export function createPickService(storage: Storage, now: () => number = Date.now
       const current = await loadVisible(member, id);
       // Only the person who shared it decides what it's their one for — not an editor or admin.
       if (!isOwner(member, current)) throw forbidden("Only the person who shared this can mark it as their one");
-      if (current.status !== "published") throw badRequest("Publish it first: only shared picks can be your one");
+      if (current.status !== "published") throw badRequest("Publish it first: only shared things can be your one");
       const categories = storedCategories(current.categories);
       const foreign = slots.filter((s) => !isMyOneSlot(current.kind, categories, s));
-      if (foreign.length) throw badRequest(`Not one of this pick's tags: ${foreign.join(", ")}`);
+      if (foreign.length) throw badRequest(`Not one of this thing's tags: ${foreign.join(", ")}`);
 
       const holder = (r: PickRow): MyOneHolder => ({
         id: r.id,

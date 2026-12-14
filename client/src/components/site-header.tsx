@@ -131,7 +131,7 @@ function MobileMenu() {
             Feed
           </MenuLink>
           <MenuLink href="/me" icon={LayoutGrid}>
-            My picks
+            My things
           </MenuLink>
           <MenuLink href="/favorites" icon={Heart}>
             My favorites
@@ -214,7 +214,7 @@ export function SiteHeader() {
           <NavLink href="/discover">Discover</NavLink>
           <NavLink href="/how-it-works">How it works</NavLink>
           <Show when="signed-in">
-            <NavLink href="/me">My picks</NavLink>
+            <NavLink href="/me">My things</NavLink>
             <NavLink href="/favorites">Favorites</NavLink>
             <StaffReviewLink />
             <Button asChild size="sm" className="ml-2 rounded-full">
@@ -309,7 +309,7 @@ export function SiteFooter() {
           </Link>
         </nav>
         <p className="mt-3 max-w-xl text-xs text-muted-foreground">
-          Picks are shared by members and many come from WhatsApp group chats, so treat them as friendly tips: details,
+          Things here are shared by members and many come from WhatsApp group chats, so treat them as friendly tips: details,
           links and pictures may not always be right. Have a quick look yourself before you rely on one.{" "}
           <Link href="/how-it-works#good-to-know" className="underline underline-offset-4 hover:text-foreground">
             Good to know
