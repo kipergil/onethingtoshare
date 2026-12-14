@@ -93,10 +93,10 @@ export function createChangeRequestService(storage: Storage, picks: PickService)
     async create(member: MemberRow, pickId: string, input: ChangeRequestCreateInput): Promise<ChangeRequest> {
       if (!(await available())) throw unavailable("Suggesting changes isn't available yet — try again shortly");
       const pick = await storage.getPick(pickId);
-      if (!pick || !canViewPick(member, pick)) throw notFound("Pick not found");
+      if (!pick || !canViewPick(member, pick)) throw notFound("Thing not found");
       if (!canSuggestChange(member, pick)) {
         if (canEditPick(member, pick)) throw badRequest("You can edit this directly");
-        throw forbidden("Only shared picks take suggestions");
+        throw forbidden("Only shared things take suggestions");
       }
       const { after, before } = diffSuggestion(pick, input.changes as Record<string, unknown>);
       if (!Object.keys(after).length) throw badRequest("Nothing changed — edit a field to suggest a change");
@@ -122,10 +122,10 @@ export function createChangeRequestService(storage: Storage, picks: PickService)
         throw unavailable("Removal requests aren't available yet — try again shortly");
       }
       const pick = await storage.getPick(pickId);
-      if (!pick || !canViewPick(member, pick)) throw notFound("Pick not found");
+      if (!pick || !canViewPick(member, pick)) throw notFound("Thing not found");
       if (!canRequestRemoval(member, pick)) {
         if (canDeletePick(member, pick)) throw badRequest("You can delete this yourself");
-        throw forbidden("Only shared picks can be reported for removal");
+        throw forbidden("Only shared things can be reported for removal");
       }
       const open = await storage.listChangeRequests({ pickId: pick.id, memberId: member.id, status: "pending", limit: 50 });
       if (open.some((r) => r.type === "removal")) throw conflict("You've already asked for this to be removed — it's waiting for review");
@@ -169,17 +169,17 @@ export function createChangeRequestService(storage: Storage, picks: PickService)
       let current: PickRow | undefined;
       if (input.decision === "approve" && row.type === "removal") {
         const pick = row.pick ? await storage.getPick(row.pick.id) : null;
-        if (!pick) throw notFound("The pick is already gone");
+        if (!pick) throw notFound("The thing is already gone");
         // Its open requests are settled first; this one is then saved as approved below, and
         // survives the delete (its link to the pick is cleared, its title kept).
         await closePendingRequests(storage, pick.id, viewer.id, "The item was removed");
         await picks.removeApproved(pick);
       } else if (input.decision === "approve") {
         const pick = row.pick ? await storage.getPick(row.pick.id) : null;
-        if (!pick) throw notFound("The pick is gone");
+        if (!pick) throw notFound("The thing is gone");
         // Re-validated as an edit: the rules an owner's own edit follows apply here too.
         const parsed = pickUpdateSchema.safeParse(row.changes);
-        if (!parsed.success) throw badRequest("This suggestion no longer fits the pick — reject it instead");
+        if (!parsed.success) throw badRequest("This suggestion no longer fits the thing — reject it instead");
         await picks.applyApprovedChange(pick, parsed.data);
         current = (await storage.getPick(pick.id)) ?? undefined;
       }

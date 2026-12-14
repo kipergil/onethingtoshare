@@ -78,7 +78,7 @@ export function pageName(key: string | null): string {
   if (path === "/" || path.startsWith("/kind/")) return new URLSearchParams(key.split("?")[1] ?? "").get("q") ? "Results" : "Feed";
   if (path.startsWith("/u/")) return "Profile";
   if (path === "/favorites") return "Favorites";
-  if (path === "/me") return "My picks";
+  if (path === "/me") return "My things";
   if (path === "/discover") return "Discover";
   if (path.startsWith("/p/")) return "Item";
   if (path === "/review") return "Review";

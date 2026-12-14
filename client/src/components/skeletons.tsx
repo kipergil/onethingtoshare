@@ -45,7 +45,7 @@ export function PickDetailSkeleton() {
 
 export function PickListSkeleton({ count = 4 }: { count?: number }) {
   return (
-    <div className={PICK_GRID} role="status" aria-label="Loading picks">
+    <div className={PICK_GRID} role="status" aria-label="Loading things">
       {Array.from({ length: count }, (_, i) => (
         <PickCardSkeleton key={i} />
       ))}

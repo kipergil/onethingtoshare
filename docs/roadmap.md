@@ -19,7 +19,7 @@ Counted from the live feed on 14 Dec 2026:
 
 | | |
 |---|---|
-| Picks | 2,742 |
+| Things | 2,742 |
 | Supermarket products | ~1,150 (42%) |
 | Places | ~890 (32%) |
 | Recipes | ~360 |
@@ -27,7 +27,7 @@ Counted from the live feed on 14 Dec 2026:
 | Electronics | ~145 |
 | Books, series, films, podcasts | under 30 together |
 
-Most picks arrive through the WhatsApp importer, not from members sharing on the site. So the community is already active in WhatsApp. The web app needs to give people a reason to open it and to add to it.
+Most things arrive through the WhatsApp importer, not from members sharing on the site. So the community is already active in WhatsApp. The web app needs to give people a reason to open it and to add to it.
 
 Data we can build on, without new tracking:
 
@@ -115,7 +115,7 @@ Choosing types and tags at sign-up (#5) scores below the map and the digest, but
 **Why:** there are 890 places, and a map is how people explore places. A list of 890 isn't.
 
 **Scope:**
-- **Data:** `lat` and `lng` on picks. Fill in existing places once by geocoding title + area with Google Places, flagging low-confidence matches for review. Geocode new places when they're shared.
+- **Data:** `lat` and `lng` on things. Fill in existing places once by geocoding title + area with Google Places, flagging low-confidence matches for review. Geocode new places when they're shared.
 - **API:** `GET /api/feed?view=map&bbox=…`, returning pins only.
 - **UI:** a map library (MapLibre with free tiles, or Google Maps). Show the map as a toggle on the feed when Places is the only type picked.
 
@@ -125,9 +125,9 @@ Choosing types and tags at sign-up (#5) scores below the map and the digest, but
 
 ### 4. Follows + weekly digest
 
-**What:** follow a member. Once a week, send an email (and later WhatsApp): "12 new picks from people you follow, 3 new in your tags, the week's most liked". Members choose how often, or turn it off, in Settings.
+**What:** follow a member. Once a week, send an email (and later WhatsApp): "12 new things from people you follow, 3 new in your tags, the week's most liked". Members choose how often, or turn it off, in Settings.
 
-**Why:** nothing brings people back today unless they think of it. A digest is the main lever for return visits, and it brings the WhatsApp-sourced picks back to the people who'd care.
+**Why:** nothing brings people back today unless they think of it. A digest is the main lever for return visits, and it brings the WhatsApp-sourced things back to the people who'd care.
 
 **Scope:**
 - **Data:** `otts_follows` (`follower`, `followee`), and digest settings on the member.
@@ -145,7 +145,7 @@ Choosing types and tags at sign-up (#5) scores below the map and the digest, but
 
 ### 6. Ask the community
 
-**What:** a member posts a short request ("a good dentist near Moda?", "gluten-free pasta that tastes right?"). Others answer by linking an existing pick or sharing a new one. Answers can be liked.
+**What:** a member posts a short request ("a good dentist near Moda?", "gluten-free pasta that tastes right?"). Others answer by linking an existing thing or sharing a new one. Answers can be liked.
 
 **Why:** it turns quiet browsers into contributors, and it matches how the WhatsApp group already works.
 
@@ -157,7 +157,7 @@ Choosing types and tags at sign-up (#5) scores below the map and the digest, but
 
 ### 7. Collections (curated lists)
 
-**What:** a member groups picks, their own or anyone's, into a titled list with a cover: "My weekly Migros basket", "Best breakfasts in Kadıköy". Lists have their own share link.
+**What:** a member groups things, their own or anyone's, into a titled list with a cover: "My weekly Migros basket", "Best breakfasts in Kadıköy". Lists have their own share link.
 
 **Why:** a list is easier to share outside the app than one item, and making lists is a reason to browse.
 
@@ -165,7 +165,7 @@ Choosing types and tags at sign-up (#5) scores below the map and the digest, but
 - **Data:** `otts_collections` and `otts_collection_items`, ordered.
 - **UI:** "Add to collection" on items; collections on profiles; a collection page.
 
-**Risk:** a list that points at a removed pick. Drop the entry, as favorites do.
+**Risk:** a list that points at a removed thing. Drop the entry, as favorites do.
 
 ### 8. Supermarket details
 
@@ -183,11 +183,11 @@ Choosing types and tags at sign-up (#5) scores below the map and the digest, but
 
 ### 9. Taste match
 
-"You and @freda agree on 8 of 10 picks", shown on profiles, and later "people like you also recommend". This needs enough likes and "Tried it" per member to mean anything. Revisit once #2 has been live for a couple of months.
+"You and @freda agree on 8 of 10 things", shown on profiles, and later "people like you also recommend". This needs enough likes and "Tried it" per member to mean anything. Revisit once #2 has been live for a couple of months.
 
 ### 10. Small rewards for sharing
 
-A badge when someone's pick is the most liked in its tag that week, or a monthly "top sharers" mention. This works only once there's activity to reward, and too much of it puts people off. Keep it light.
+A badge when someone's thing is the most liked in its tag that week, or a monthly "top sharers" mention. This works only once there's activity to reward, and too much of it puts people off. Keep it light.
 
 ---
 

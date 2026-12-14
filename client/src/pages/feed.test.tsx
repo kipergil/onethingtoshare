@@ -72,7 +72,7 @@ describe("FeedPage filters", () => {
     check("Quick & easy");
     facet("Only show");
     fireEvent.click(screen.getByRole("switch", { name: /With a picture/ }));
-    fireEvent.click(await screen.findByRole("button", { name: /^Show 1 pick/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Show 1 thing/ }));
     expect(loc.history!.at(-1)).toBe("/?types=place,recipe:italian,recipe:quick&img=1");
     await waitFor(() => expect(api().get("show")).toBe("place,recipe:italian,recipe:quick"));
     expect(api().get("img")).toBe("1");

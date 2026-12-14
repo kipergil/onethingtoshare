@@ -137,7 +137,7 @@ export function MyOnePanel({
           {!pick.categories?.length ? <p className="mt-2 text-xs text-muted-foreground">Add tags to make it your one for a tag too.</p> : null}
         </>
       ) : (
-        <p className="mt-1 text-xs text-muted-foreground">Publish it first — only shared picks can be your one.</p>
+        <p className="mt-1 text-xs text-muted-foreground">Publish it first — only shared things can be your one.</p>
       )}
       {message ? (
         <p className={cn("mt-2 text-xs", message.tone === "error" ? "text-destructive" : "text-foreground/80")} role={message.tone === "error" ? "alert" : "status"}>

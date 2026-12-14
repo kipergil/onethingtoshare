@@ -49,11 +49,11 @@ describe("MyPicksPage", () => {
     await screen.findByRole("link", { name: "London Falling" });
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Type" }), "book");
     await userEvent.click(screen.getByRole("radio", { name: "Drafts" }));
-    await userEvent.type(screen.getByRole("searchbox", { name: "Search your picks" }), "dune");
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search your things" }), "dune");
     await waitFor(() => expect(urls(fetchMock)).toContain("/api/me/picks?kind=book&status=draft&q=dune&page=1"));
     expect(screen.getByRole("radio", { name: "Drafts" })).toHaveAttribute("aria-checked", "true");
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-    expect(screen.getByRole("searchbox", { name: "Search your picks" })).toHaveValue("");
+    expect(screen.getByRole("searchbox", { name: "Search your things" })).toHaveValue("");
     expect(screen.getByRole("radio", { name: "All" })).toHaveAttribute("aria-checked", "true");
   });
 

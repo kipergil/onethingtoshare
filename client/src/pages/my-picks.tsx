@@ -104,8 +104,8 @@ export default function MyPicksPage() {
     <div className="container py-10 sm:py-14">
       <PageNav />
       <PageHeader
-        eyebrow="Your picks"
-        title="My picks"
+        eyebrow="Your things"
+        title="My things"
         actions={
           <Button asChild className="rounded-full">
             <Link href={kind ? `/new?kind=${kind}` : "/new"}>
@@ -115,15 +115,15 @@ export default function MyPicksPage() {
         }
       />
 
-      <section aria-label="Filter your picks" className="mt-8 flex flex-col gap-3 rounded-xl border border-border bg-paper p-3 sm:flex-row sm:items-center">
+      <section aria-label="Filter your things" className="mt-8 flex flex-col gap-3 rounded-xl border border-border bg-paper p-3 sm:flex-row sm:items-center">
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input
             type="search"
             value={words}
             onChange={(e) => setWords(e.target.value)}
-            placeholder="Search your picks"
-            aria-label="Search your picks"
+            placeholder="Search your things"
+            aria-label="Search your things"
             maxLength={80}
             className="rounded-full pl-9 pr-9"
           />
