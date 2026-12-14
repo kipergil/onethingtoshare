@@ -5,7 +5,7 @@ import type { PickKind, PickStatus } from "@shared/enums";
 import type { ChangeRequestCreateInput, ChangeReviewInput, CommentCreateInput, RemovalRequestInput, PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "@shared/schemas";
 import type { ChangeRequest, ChangeRequestList, StaffMember } from "@shared/types";
 import type { ChangeRequestStatus, MemberRole } from "@shared/enums";
-import type { Comment, DiscoverResponse, FavoritesResponse, FeedResponse, LikeResponse, LinkPreview, Me, MeResponse, MyPicksResponse, Pick, PickSocial, SimilarResponse, ProfileResponse, UploadedImage } from "@shared/types";
+import type { Comment, DiscoverResponse, FavoritesResponse, FeedResponse, FeedSectionsResponse, LikeResponse, LinkPreview, Me, MeResponse, MyPicksResponse, Pick, PickSocial, SimilarResponse, ProfileResponse, UploadedImage } from "@shared/types";
 import { useMemo } from "react";
 import { useApi } from "./api";
 
@@ -150,12 +150,26 @@ export function useSimilar(id: string | undefined, enabled = true) {
   });
 }
 
-/** Every pick inside a cached answer: a feed or profile's pages, a list, a profile's "ones". */
+/** The feed's spotlight (trending, newest, most loved). Like "More like this", the same for everyone. */
+export function useFeedSections() {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["sections"],
+    queryFn: () => api.get<FeedSectionsResponse>("/feed/sections"),
+    staleTime: SIMILAR_STALE_MS,
+    gcTime: SIMILAR_GC_MS,
+  });
+}
+
+const SECTION_KEYS = ["trending", "fresh", "loved"] as const;
+
+/** Every pick inside a cached answer: a feed or profile's pages, a list, a profile's "ones", the spotlight. */
 function picksIn(data: unknown): Pick[] {
   if (!data || typeof data !== "object") return [];
-  const d = data as { pages?: unknown[]; picks?: unknown; ones?: unknown };
+  const d = data as { pages?: unknown[]; picks?: unknown; ones?: unknown } & Partial<Record<(typeof SECTION_KEYS)[number], unknown>>;
   if (Array.isArray(d.pages)) return d.pages.flatMap(picksIn);
-  return [...(Array.isArray(d.picks) ? (d.picks as Pick[]) : []), ...(Array.isArray(d.ones) ? (d.ones as Pick[]) : [])];
+  const inSections = SECTION_KEYS.flatMap((k) => (Array.isArray(d[k]) ? (d[k] as Array<{ pick: Pick }>).map((i) => i.pick) : []));
+  return [...(Array.isArray(d.picks) ? (d.picks as Pick[]) : []), ...(Array.isArray(d.ones) ? (d.ones as Pick[]) : []), ...inSections];
 }
 
 /** A pick already loaded by a list (the feed, a profile, "More like this"…), to show while its own page loads. */

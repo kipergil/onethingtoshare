@@ -5,7 +5,7 @@ import { isMyOneSlot, keepMyOne, planMyOne, type MyOneHolder } from "../../share
 import { MAX_IMAGES_PER_PICK } from "../../shared/images.js";
 import { completenessOf } from "../../shared/completeness.js";
 import type { MyPicksQuery, PickCreateInput, PickUpdateInput } from "../../shared/schemas.js";
-import type { FeedResponse, MyPicksResponse, Pick as PickDto, SimilarResponse } from "../../shared/types.js";
+import type { FeedResponse, FeedSectionsResponse, MyPicksResponse, Pick as PickDto, SectionItem, SimilarResponse } from "../../shared/types.js";
 import { TtlCache } from "../lib/ttl-cache.js";
 import { COLLECTIONS, type MemberRow, type PickRow, type Storage } from "../storage.js";
 import { AppError, badRequest, forbidden, notFound } from "./errors.js";
@@ -130,13 +130,42 @@ export async function closePendingRequests(storage: Storage, pickId: string, rev
 export const SIMILAR_TTL_MS = 5 * 60_000;
 const SIMILAR_CACHE_SIZE = 1000;
 
+/** How many picks each feed section shows. */
+export const SECTION_SIZE = 6;
+/** Trending counts likes and comments from this many days back. */
+export const TRENDING_DAYS = 7;
+/** A comment says more than a tap on the heart. */
+const COMMENT_WEIGHT = 2;
+/** How many top-counted picks to look up per section: some may be drafts or gone. */
+const SECTION_SCAN = 24;
+
+/** Pick ids by count, most first; ties go to the more liked, then the more recent id order given. */
+function topIds(score: Map<string, number>, likes: Map<string, number>): string[] {
+  return [...score.keys()]
+    .sort((a, b) => score.get(b)! - score.get(a)! || (likes.get(b) ?? 0) - (likes.get(a) ?? 0))
+    .slice(0, SECTION_SCAN);
+}
+
 export function createPickService(storage: Storage, now: () => number = Date.now) {
   // Published picks only: the same list for everyone, so it can be shared. Any write through this
   // service empties it; writes elsewhere (Directus, other instances) show within SIMILAR_TTL_MS.
   const similarCache = new TtlCache<SimilarResponse>(SIMILAR_TTL_MS, SIMILAR_CACHE_SIZE, now);
+  // The feed's sections are the same for everyone too. Likes and comments don't clear it: a
+  // trending list a few minutes old is fine, and recounting on every tap would cost more.
+  const sectionsCache = new TtlCache<FeedSectionsResponse>(SIMILAR_TTL_MS, 1, now);
+  const forgetLists = () => {
+    similarCache.clear();
+    sectionsCache.clear();
+  };
+
+  /** Counts per pick, or none while the collection doesn't exist yet. */
+  async function countsOf(what: "likes" | "comments", since: string | null): Promise<Map<string, number>> {
+    if (!(await storage.hasCollection(COLLECTIONS[what]))) return new Map();
+    return storage.countByPick(what, since);
+  }
 
   async function deletePickAndImages(pick: PickRow) {
-    similarCache.clear();
+    forgetLists();
     await storage.deletePick(pick.id);
     await deleteImages(storage, Array.isArray(pick.images) ? pick.images : []);
   }
@@ -190,7 +219,7 @@ export function createPickService(storage: Storage, now: () => number = Date.now
     const nextImages = patch.images === undefined ? undefined : (patch.images ?? []);
     if (nextImages?.length) await assertImagesAttachable(storage, nextImages, current.member.id, before);
     const saved = toPickDto(await storage.updatePick(id, patch));
-    similarCache.clear();
+    forgetLists();
     if (nextImages) await deleteImages(storage, before.filter((img) => !nextImages.includes(img)));
     return saved;
   }
@@ -216,6 +245,45 @@ export function createPickService(storage: Storage, now: () => number = Date.now
       const shared = pick.status === "published";
       if (shared) similarCache.set(id, body);
       return { body, shared };
+    },
+
+    /** The feed's spotlight: trending this week, the newest and the most loved, published only. */
+    async sections(): Promise<FeedSectionsResponse> {
+      const cached = sectionsCache.get("all");
+      if (cached) return cached;
+      const since = new Date(now() - TRENDING_DAYS * 86_400_000).toISOString();
+      const [weekLikes, weekComments, allLikes] = await Promise.all([
+        countsOf("likes", since),
+        countsOf("comments", since),
+        countsOf("likes", null),
+      ]);
+      const score = new Map(weekLikes);
+      for (const [id, n] of weekComments) score.set(id, (score.get(id) ?? 0) + n * COMMENT_WEIGHT);
+      const trendingIds = topIds(score, weekLikes);
+      const lovedIds = topIds(allLikes, allLikes);
+      const ids = [...new Set([...trendingIds, ...lovedIds])];
+      const published = { status: "published" as const };
+      const [counted, newest, withPicture] = await Promise.all([
+        ids.length ? storage.listPicks({ ...published, ids, limit: ids.length }) : Promise.resolve([]),
+        storage.listPicks({ ...published, order: "newest", limit: SECTION_SIZE * 2 }),
+        // Tops up a quiet week, so trending is never a short list.
+        storage.listPicks({ ...published, hasImage: true, order: "newest", limit: SECTION_SIZE * 2 }),
+      ]);
+      const byId = new Map(counted.filter(hasKnownKind).map((r) => [r.id, r]));
+      const item = (row: PickRow, likes = 0, comments = 0): SectionItem => ({ pick: toPickDto(row), likes, comments });
+
+      const trending = trendingIds.flatMap((id) => (byId.has(id) ? [item(byId.get(id)!, weekLikes.get(id), weekComments.get(id))] : []));
+      for (const row of withPicture.filter(hasKnownKind)) {
+        if (trending.length >= SECTION_SIZE) break;
+        if (!trending.some((t) => t.pick.id === row.id)) trending.push(item(row, weekLikes.get(row.id), weekComments.get(row.id)));
+      }
+      const body: FeedSectionsResponse = {
+        trending: trending.slice(0, SECTION_SIZE),
+        fresh: newest.filter(hasKnownKind).slice(0, SECTION_SIZE).map((r) => item(r)),
+        loved: lovedIds.flatMap((id) => (byId.has(id) ? [item(byId.get(id)!, allLikes.get(id))] : [])).slice(0, SECTION_SIZE),
+      };
+      sectionsCache.set("all", body);
+      return body;
     },
 
     async feed(
@@ -297,7 +365,7 @@ export function createPickService(storage: Storage, now: () => number = Date.now
       if (data.images?.length) await assertImagesAttachable(storage, data.images, member.id);
       data.completeness = completenessOf(data);
       const created = toPickDto(await storage.createPick(data));
-      similarCache.clear();
+      forgetLists();
       return created;
     },
 
@@ -338,7 +406,7 @@ export function createPickService(storage: Storage, now: () => number = Date.now
       // The others first: if a write fails midway, a slot is briefly empty rather than held twice.
       for (const d of plan.displaced) await storage.updatePick(d.id, { my_one: d.my_one, former_my_one: d.former_my_one });
       const saved = await storage.updatePick(id, plan.target);
-      similarCache.clear();
+      forgetLists();
       return { pick: toPickDto(saved), replaced: plan.displaced.map((d) => ({ id: d.id, title: d.title, slots: d.lost })) };
     },
 

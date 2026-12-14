@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Route, Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
-import type { FeedResponse, Pick } from "@shared/types";
+import type { FeedResponse, FeedSectionsResponse, Pick } from "@shared/types";
 import FeedPage from "./feed";
 
 vi.mock("@clerk/react", () => ({
@@ -20,7 +20,9 @@ const pick: Pick = {
 
 function renderAt(path: string, picks: Pick[] = [pick], total = picks.length) {
   const body: FeedResponse = { picks, page: 1, hasMore: false, total };
-  const fetchMock = vi.fn(async () => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } }));
+  const sections: FeedSectionsResponse = { trending: [{ pick: { ...pick, id: "t1", title: "Trending one" }, likes: 4, comments: 1 }], fresh: [], loved: [] };
+  const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "content-type": "application/json" } });
+  const fetchMock = vi.fn(async (url: string) => json(String(url).startsWith("/api/feed/sections") ? sections : body));
   vi.stubGlobal("fetch", fetchMock);
   const [p, q = ""] = path.split("?");
   const loc = memoryLocation({ path: p, searchPath: q, record: true });
@@ -32,7 +34,11 @@ function renderAt(path: string, picks: Pick[] = [pick], total = picks.length) {
       </Router>
     </QueryClientProvider>,
   );
-  const api = () => new URL(String((fetchMock.mock.calls.at(-1) as unknown[] | undefined)?.[0] ?? ""), "http://x").searchParams;
+  // The last feed request (the spotlight asks separately).
+  const api = () => {
+    const feedCalls = fetchMock.mock.calls.map((c) => String(c[0])).filter((u) => !u.startsWith("/api/feed/sections"));
+    return new URL(feedCalls.at(-1) ?? "", "http://x").searchParams;
+  };
   return { api, loc, fetchMock };
 }
 
@@ -184,5 +190,21 @@ describe("FeedPage search", () => {
     renderAt("/?q=zzz", [], 0);
     expect(await screen.findByText("Nothing matches “zzz”")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Results (0) items found for “zzz”");
+  });
+});
+
+describe("FeedPage spotlight", () => {
+  it("shows trending, new and most loved above the plain feed", async () => {
+    renderAt("/");
+    await screen.findByRole("link", { name: "London Falling" });
+    expect(await screen.findByRole("link", { name: "Trending one" })).toHaveAttribute("href", "/p/t1");
+    expect(screen.getByRole("heading", { name: "This week on One Thing" })).toBeInTheDocument();
+  });
+
+  it("steps aside once someone filters or searches", async () => {
+    const { fetchMock } = renderAt("/?types=place,book");
+    await screen.findByRole("link", { name: "London Falling" });
+    expect(screen.queryByRole("heading", { name: "This week on One Thing" })).toBeNull();
+    expect(fetchMock.mock.calls.some((c) => String(c[0]).startsWith("/api/feed/sections"))).toBe(false);
   });
 });

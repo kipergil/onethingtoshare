@@ -148,6 +148,14 @@ export function buildRoutes(deps: RouteDeps): Router {
   );
 
   router.get(
+    "/feed/sections",
+    wrap(async (_req, res) => {
+      // The same for everyone, so cached like "More like this".
+      res.set("cache-control", SIMILAR_CACHE_CONTROL).json(await picks.sections());
+    }),
+  );
+
+  router.get(
     "/members/:username",
     wrap(async (req, res) => {
       const member = await storage.findMemberByUsername(String(req.params.username).toLowerCase());
