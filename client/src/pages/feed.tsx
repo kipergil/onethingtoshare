@@ -135,8 +135,11 @@ export default function FeedPage() {
         </div>
       </section>
 
+      {/* Only on the plain feed, above the search: once someone searches or filters, the results are what they want. */}
+      {searching ? null : <FeedSpotlight />}
+
       {/* The search bar stays under the top bar while the page scrolls. */}
-      <div className="sticky top-16 z-raised -mx-5 mt-8 border-b border-transparent bg-background/90 px-5 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-background/75">
+      <div className={cn("sticky top-16 z-raised -mx-5 border-b border-transparent bg-background/90 px-5 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-background/75", searching ? "mt-8" : "mt-4")}>
         <form
           role="search"
           className="flex items-center gap-2"
@@ -212,10 +215,7 @@ export default function FeedPage() {
         }}
       />
 
-      {/* Only on the plain feed: once someone searches or filters, the results are what they want. */}
-      {searching ? null : <FeedSpotlight />}
-
-      <div className={cn("flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2", searching ? "mt-4" : "mt-8")}>
+      <div className="mt-4 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
         <p role="status" className="text-lg font-semibold tabular-nums text-foreground/80">
           {pending || total === undefined ? "Searching…" : resultTitle({ total, sel: state.sel, img: state.img, link: state.link, q: state.q })}
         </p>
