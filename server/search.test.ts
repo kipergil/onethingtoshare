@@ -40,7 +40,9 @@ describe("search (GET /api/feed with q / img / link)", () => {
     add("book", "Link picture", { image_url: "https://img.example.com/a.jpg" });
     add("book", "Uploaded photo", { images: ["11111111-1111-4111-8111-111111111111"] });
     add("book", "No picture");
-    expect(await search("img=1")).toEqual(["Link picture", "Uploaded photo"]);
+    add("supermarket_product", "Only a store logo", { image_url: "https://onethingtoshare.vercel.app/store-logos/lidl.png" });
+    add("supermarket_product", "Logo plus a photo", { image_url: "https://onethingtoshare.vercel.app/store-logos/lidl.png", images: ["22222222-2222-4222-8222-222222222222"] });
+    expect(await search("img=1")).toEqual(["Link picture", "Logo plus a photo", "Uploaded photo"]);
   });
 
   it("keeps only picks with a link", async () => {
@@ -64,6 +66,7 @@ describe("search (GET /api/feed with q / img / link)", () => {
     const { add, search } = await boot(oldSchema());
     add("book", "Old with picture", { image_url: "https://img.example.com/a.jpg" });
     add("book", "Old without");
+    add("supermarket_product", "Old with a store logo", { image_url: "https://onethingtoshare.vercel.app/store-logos/tesco.png" });
     expect(await search("img=1")).toEqual(["Old with picture"]);
   });
 

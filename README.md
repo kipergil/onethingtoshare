@@ -211,6 +211,10 @@ The suite tests rules rather than plumbing: permission resolution, image rules (
 
 `npm run directus:backfill:pick-completeness [-- --dry-run]` sets `completeness` on every pick from its picture and link. Run it once after `schema:apply` first adds the field; it only writes picks whose score differs, so re-running it changes nothing.
 
+### Data fixers (on demand)
+
+`npm run directus:fix:store-covers [-- --dry-run] [--report report.csv]` gives supermarket products that have no picture their supermarket's logo (Tesco, Sainsbury's, Asda, Morrisons, Waitrose, M&S, Lidl, Aldi, Co-op, Iceland, Ocado, Costco, Whole Foods), and fills an empty brand for a store's own label. A store is used only when it's certain: the brand field names it, the link is on its site, the title names exactly one store, or the note names one store as where it's from (not as a comparison). Rules and tests: `shared/stores.ts`. It only fills gaps, so re-running it changes nothing. Logos are served by the app from `client/public/store-logos/`, and a logo doesn't count as a picture for feed order or the "With a picture" filter. Run it from GitHub too: Actions → **Data fixers** (dry run by default); the weekly WhatsApp import also runs it after posting.
+
 `docs/imports/uk-oburlar/review.html` is the review list for the WhatsApp group import posted under **@uk-oburlar**: recommendations extracted by Claude, with no member names or phone numbers.
 
 ### Weekly WhatsApp import

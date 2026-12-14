@@ -8,6 +8,10 @@ import type { ChangeRequestStatus, ChangeRequestType, MemberRole, PickKind, Pick
 import type { AllowedImageType } from "../shared/images.js";
 import { createDirectusClient, createFieldProbe, isDirectusResponseError, type DirectusClient } from "./lib/directus.js";
 import { SchemaGuard } from "./lib/schema-guard.js";
+import { STORE_LOGO_PATH } from "../shared/stores.js";
+
+// A cover that is a real picture, not a supermarket logo standing in for one (shared/stores.ts).
+const REAL_COVER = { _and: [{ image_url: { _nempty: true } }, { image_url: { _ncontains: STORE_LOGO_PATH } }] };
 
 export const COLLECTIONS = {
   members: "otts_members",
@@ -397,7 +401,8 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
       q.hasLink ? { link_url: { _nempty: true } } : null,
       // `images` is a JSON column: Directus allows _nnull on it but not _nempty, so an emptied list is
       // stored as null (payload.ts) to keep this exact.
-      q.hasImage ? (opts.noImagesColumn ? { image_url: { _nempty: true } } : { _or: [{ image_url: { _nempty: true } }, { images: { _nnull: true } }] }) : null,
+      // A supermarket logo standing in for a photo (shared/stores.ts) is not "a picture".
+      q.hasImage ? (opts.noImagesColumn ? REAL_COVER : { _or: [REAL_COVER, { images: { _nnull: true } }] }) : null,
       q.memberId ? { member: { _eq: q.memberId } } : null,
       q.notMemberId ? { member: { _neq: q.notMemberId } } : null,
       q.ids ? { id: { _in: q.ids } } : null,
