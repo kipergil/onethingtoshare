@@ -1,4 +1,5 @@
 import { Show } from "@clerk/react";
+import { useEffect } from "react";
 import {
   ArrowRight,
   Camera,
@@ -14,6 +15,7 @@ import {
   Tags,
   UserRound,
   Layers,
+  ShieldCheck,
 } from "lucide-react";
 import { Link } from "wouter";
 import { PICK_KINDS } from "@shared/enums";
@@ -128,12 +130,17 @@ const FAQ: Array<{ q: string; a: string }> = [
 
 export default function HowItWorksPage() {
   const newPickHref = useNewPickHref();
+  // Links such as the footer's "Good to know" point at a section of this page.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }, []);
   return (
     <div className="container max-w-4xl py-10 sm:py-14">
       <PageNav />
       <section>
         <p className="label-caps text-muted-foreground">How it works</p>
-        <h1 className="mt-3 font-display text-5xl font-semibold leading-[0.95] tracking-tight sm:text-7xl">
+        <h1 className="mt-3 break-words font-display text-4xl font-semibold min-[400px]:text-5xl leading-[0.95] tracking-tight sm:text-7xl">
           Recommendations from people, not algorithms.
         </h1>
         <p className="mt-5 max-w-2xl text-lg text-foreground/80">
@@ -225,6 +232,43 @@ export default function HowItWorksPage() {
             </div>
           ))}
         </dl>
+      </section>
+
+      <section
+        id="good-to-know"
+        aria-labelledby="good-to-know-title"
+        className="mt-16 scroll-mt-24 rounded-2xl border border-border bg-paper p-6 sm:p-8"
+      >
+        <div className="flex items-start gap-3">
+          <ShieldCheck aria-hidden className="mt-1 size-6 shrink-0 text-primary" />
+          <div>
+            <h2 id="good-to-know-title" className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+              Good to know before you rely on a pick
+            </h2>
+            <p className="mt-3 text-foreground/80">
+              Everything here is shared by people, not checked by us. Many picks were brought in from friendly
+              WhatsApp group chats, so think of them as a tip from a friend: a great place to start, not the final word.
+            </p>
+            <ul className="mt-4 space-y-2 text-sm text-foreground/80">
+              <li>
+                <strong className="text-foreground">Details can be out of date.</strong> Prices change, shops close and
+                products get new recipes.
+              </li>
+              <li>
+                <strong className="text-foreground">Links and pictures may not match.</strong> Some were found
+                automatically, so the page or photo might be for a similar item rather than the exact one.
+              </li>
+              <li>
+                <strong className="text-foreground">Do a quick check of your own.</strong> Use the Find it buttons on a
+                pick to look it up, read a few reviews, and check allergens, opening hours or prices before you buy or go.
+              </li>
+              <li>
+                <strong className="text-foreground">Spot something wrong?</strong> Tap{" "}
+                <em>Suggest a change</em> or <em>Request removal</em> on the pick, and you'll help the next person too.
+              </li>
+            </ul>
+          </div>
+        </div>
       </section>
 
       <section className="mt-16 rounded-2xl bg-primary px-6 py-10 text-center text-primary-foreground sm:px-10">
