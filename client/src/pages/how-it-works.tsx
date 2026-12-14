@@ -21,6 +21,7 @@ import { Link } from "wouter";
 import { PICK_KINDS } from "@shared/enums";
 import { MAX_CATEGORIES_PER_PICK } from "@shared/categories";
 import { MAX_IMAGES_PER_PICK } from "@shared/images";
+import { PageHeader } from "@/components/page-header";
 import { KindIcon } from "@/components/kind-icon";
 import { Button } from "@/components/ui/button";
 import { kindPlural } from "@/lib/format";
@@ -136,47 +137,49 @@ export default function HowItWorksPage() {
     if (id) document.getElementById(id)?.scrollIntoView();
   }, []);
   return (
-    <div className="container max-w-4xl py-10 sm:py-14">
+    <div className="container py-10 sm:py-14">
       <PageNav />
-      <section>
-        <p className="label-caps text-muted-foreground">How it works</p>
-        <h1 className="mt-3 break-words font-display text-4xl font-semibold min-[400px]:text-5xl leading-[0.95] tracking-tight sm:text-7xl">
-          Recommendations from people, not algorithms.
-        </h1>
-        <p className="mt-5 max-w-2xl text-lg text-foreground/80">
-          One Thing to Share is where people pass on the things they genuinely rate — one at a time, with a reason. No sponsored lists, no
-          endless top tens: just the thing you'd tell a friend about, and the things your friends would tell you.
-        </p>
-        <div className="mt-7 flex flex-wrap gap-3">
-          <Show when="signed-in">
-            <Button asChild size="lg" className="rounded-full">
-              <Link href={newPickHref}>
-                Share your one thing <ArrowRight />
-              </Link>
+      <PageHeader
+        eyebrow="How it works"
+        title="Recommendations from people, not algorithms."
+        description={
+          <p>
+            One Thing to Share is where people pass on the things they genuinely rate — one at a time, with a reason. No sponsored lists, no
+            endless top tens: just the thing you'd tell a friend about, and the things your friends would tell you.
+          </p>
+        }
+        actions={
+          <>
+            <Show when="signed-in">
+              <Button asChild size="lg" className="rounded-full">
+                <Link href={newPickHref}>
+                  Share your one thing <ArrowRight />
+                </Link>
+              </Button>
+            </Show>
+            <Show when="signed-out">
+              <Button asChild size="lg" className="rounded-full">
+                <Link href="/sign-up">
+                  Join and share <ArrowRight />
+                </Link>
+              </Button>
+            </Show>
+            <Button asChild size="lg" variant="outline" className="rounded-full">
+              <Link href="/">Browse the feed</Link>
             </Button>
-          </Show>
-          <Show when="signed-out">
-            <Button asChild size="lg" className="rounded-full">
-              <Link href="/sign-up">
-                Join and share <ArrowRight />
-              </Link>
-            </Button>
-          </Show>
-          <Button asChild size="lg" variant="outline" className="rounded-full">
-            <Link href="/">Browse the feed</Link>
-          </Button>
-        </div>
-      </section>
+          </>
+        }
+      />
 
       <section aria-labelledby="steps" className="mt-16">
-        <h2 id="steps" className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h2 id="steps" className="type-section-title">
           Four steps, about a minute
         </h2>
         <ol className="mt-6 grid gap-4 sm:grid-cols-2">
           {STEPS.map((s, i) => (
             <li key={s.title} className="rounded-xl bg-card p-5 shadow-sm">
               <span className="font-display text-3xl font-semibold text-accent tabular-nums">{String(i + 1).padStart(2, "0")}</span>
-              <h3 className="mt-2 text-lg font-semibold">{s.title}</h3>
+              <h3 className="type-panel-title mt-2">{s.title}</h3>
               <p className="mt-1.5 text-sm text-foreground/80">{s.body}</p>
             </li>
           ))}
@@ -184,7 +187,7 @@ export default function HowItWorksPage() {
       </section>
 
       <section aria-labelledby="types" className="mt-16">
-        <h2 id="types" className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h2 id="types" className="type-section-title">
           What you can share
         </h2>
         <p className="mt-2 max-w-2xl text-foreground/80">
@@ -206,14 +209,14 @@ export default function HowItWorksPage() {
       </section>
 
       <section aria-labelledby="features" className="mt-16">
-        <h2 id="features" className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h2 id="features" className="type-section-title">
           Everything that makes it easy
         </h2>
         <ul className="mt-6 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(({ icon: Icon, title, body }) => (
             <li key={title}>
               <Icon className="h-6 w-6 text-accent" aria-hidden />
-              <h3 className="mt-2 font-semibold">{title}</h3>
+              <h3 className="type-panel-title mt-2">{title}</h3>
               <p className="mt-1 text-sm text-foreground/80">{body}</p>
             </li>
           ))}
@@ -221,7 +224,7 @@ export default function HowItWorksPage() {
       </section>
 
       <section aria-labelledby="faq" className="mt-16">
-        <h2 id="faq" className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h2 id="faq" className="type-section-title">
           Questions
         </h2>
         <dl className="mt-6 divide-y divide-border rounded-xl border border-border bg-paper">
@@ -242,7 +245,7 @@ export default function HowItWorksPage() {
         <div className="flex items-start gap-3">
           <ShieldCheck aria-hidden className="mt-1 size-6 shrink-0 text-primary" />
           <div>
-            <h2 id="good-to-know-title" className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+            <h2 id="good-to-know-title" className="type-section-title">
               Good to know before you rely on a pick
             </h2>
             <p className="mt-3 text-foreground/80">
@@ -272,7 +275,7 @@ export default function HowItWorksPage() {
       </section>
 
       <section className="mt-16 rounded-2xl bg-primary px-6 py-10 text-center text-primary-foreground sm:px-10">
-        <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">What's the one thing you'd pass on?</h2>
+        <h2 className="type-section-title">What's the one thing you'd pass on?</h2>
         <p className="mx-auto mt-3 max-w-xl text-primary-foreground/80">
           Someone out there is looking for exactly that recommendation. It takes a minute to share.
         </p>

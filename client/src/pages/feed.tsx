@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/empty-state";
 import { FeedSpotlight } from "@/components/feed-spotlight";
 import { FLAG_OPTIONS, FilterSheet } from "@/components/filter-sheet";
 import { LoadMore } from "@/components/load-more";
+import { PageHeader } from "@/components/page-header";
 import { PICK_GRID, PickCard } from "@/components/pick-card";
 import { PickListSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
@@ -106,34 +107,36 @@ export default function FeedPage() {
 
   return (
     <div className="container py-10 sm:py-14">
-      <section className="max-w-3xl">
-        <p className="label-caps text-muted-foreground">
-          {kind ? kindPlural(kind) : "The feed"}
-          {kind && onlyTag ? ` · ${categoryLabel(kind, onlyTag)}` : ""}
-        </p>
-        <h1 className="mt-3 font-display text-5xl font-semibold leading-[0.95] tracking-tight sm:text-7xl">
-          Share what you'd recommend.
-        </h1>
-        <div className="mt-6 flex flex-wrap items-center gap-2">
-          <Show when="signed-out">
-            <Button asChild size="lg" className="h-11 rounded-full px-4 text-sm sm:h-12 sm:px-6 sm:text-base">
-              <Link href="/sign-up">
-                Share your one thing <ArrowRight />
-              </Link>
+      <PageHeader
+        eyebrow={
+          <>
+            {kind ? kindPlural(kind) : "The feed"}
+            {kind && onlyTag ? ` · ${categoryLabel(kind, onlyTag)}` : ""}
+          </>
+        }
+        title="Share what you'd recommend."
+        actions={
+          <>
+            <Show when="signed-out">
+              <Button asChild size="lg" className="h-11 rounded-full px-4 text-sm sm:h-12 sm:px-6 sm:text-base">
+                <Link href="/sign-up">
+                  Share your one thing <ArrowRight />
+                </Link>
+              </Button>
+            </Show>
+            <Show when="signed-in">
+              <Button asChild size="lg" className="h-11 rounded-full px-4 text-sm sm:h-12 sm:px-6 sm:text-base">
+                <Link href={newPickHref}>
+                  Share your one thing <ArrowRight />
+                </Link>
+              </Button>
+            </Show>
+            <Button asChild variant="outline" size="lg" className="h-11 rounded-full px-4 text-sm sm:h-12 sm:px-6 sm:text-base">
+              <Link href="/how-it-works">How it works</Link>
             </Button>
-          </Show>
-          <Show when="signed-in">
-            <Button asChild size="lg" className="h-11 rounded-full px-4 text-sm sm:h-12 sm:px-6 sm:text-base">
-              <Link href={newPickHref}>
-                Share your one thing <ArrowRight />
-              </Link>
-            </Button>
-          </Show>
-          <Button asChild variant="outline" size="lg" className="h-11 rounded-full px-4 text-sm sm:h-12 sm:px-6 sm:text-base">
-            <Link href="/how-it-works">How it works</Link>
-          </Button>
-        </div>
-      </section>
+          </>
+        }
+      />
 
       {/* Only on the plain feed, above the search: once someone searches or filters, the results are what they want. */}
       {searching ? null : <FeedSpotlight />}
@@ -216,7 +219,7 @@ export default function FeedPage() {
       />
 
       <div className="mt-4 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
-        <p role="status" className="text-lg font-semibold tabular-nums text-foreground/80">
+        <p role="status" className="type-count">
           {pending || total === undefined ? "Searching…" : resultTitle({ total, sel: state.sel, img: state.img, link: state.link, q: state.q })}
         </p>
         {custom && isSignedIn ? (

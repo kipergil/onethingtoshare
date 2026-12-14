@@ -128,7 +128,7 @@ export function PickCard({
           <CategoryTags kind={pick.kind} categories={pick.categories} max={3} className="contents" />
         </div>
 
-        <h3 className="mt-2.5 line-clamp-2 break-words font-display text-xl font-semibold leading-tight tracking-tight sm:text-2xl">
+        <h3 className="type-card-title mt-2.5 line-clamp-2">
           {/* The stretched link: its ::after covers the whole card. */}
           <Link href={pickHref(pick.id)} className="rounded-sm after:absolute after:inset-0 after:rounded-xl after:content-['']">
             {pick.title}

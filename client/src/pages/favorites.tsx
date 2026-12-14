@@ -1,5 +1,6 @@
 import { Heart } from "lucide-react";
 import { Link } from "wouter";
+import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { LoadMore } from "@/components/load-more";
 import { PICK_GRID, PickCard } from "@/components/pick-card";
@@ -19,11 +20,15 @@ export default function FavoritesPage() {
   return (
     <div className="container py-10 sm:py-14">
       <PageNav />
-      <p className="label-caps text-muted-foreground">Your favorites</p>
-      <h1 className="mt-2 font-display text-5xl font-semibold tracking-tight sm:text-6xl">Things you liked</h1>
-      <p className="mt-3 max-w-xl text-muted-foreground">
-        Tap the <Heart aria-label="heart" className="inline h-4 w-4 align-[-2px]" /> on any item to keep it here.
-      </p>
+      <PageHeader
+        eyebrow="Your favorites"
+        title="Things you liked"
+        description={
+          <>
+            Tap the <Heart aria-label="heart" className="inline h-4 w-4 align-[-2px]" /> on any item to keep it here.
+          </>
+        }
+      />
 
       <div className="mt-8">
         {favorites.isLoading ? (
@@ -41,7 +46,7 @@ export default function FavoritesPage() {
           </EmptyState>
         ) : (
           <>
-            <p className="mb-4 text-sm text-muted-foreground tabular-nums">
+            <p className="type-count mb-4">
               {total.toLocaleString()} {total === 1 ? "item" : "items"}
             </p>
             <div className={PICK_GRID}>

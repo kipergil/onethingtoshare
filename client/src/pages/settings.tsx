@@ -2,6 +2,7 @@ import { Loader2, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { Link } from "wouter";
 import type { Me } from "@shared/types";
+import { PAGE_BODY, PageHeader } from "@/components/page-header";
 import { Disclosure } from "@/components/disclosure";
 import { FormSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError, fieldErrors } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { useMe, useUpdateProfile } from "@/lib/queries";
 import { PageNav } from "@/components/page-nav";
 
@@ -83,11 +85,10 @@ function ProfileForm({ member }: { member: Me }) {
 export default function SettingsPage() {
   const me = useMe();
   return (
-    <div className="container max-w-2xl py-10 sm:py-14">
+    <div className="container py-10 sm:py-14">
       <PageNav />
-      <p className="label-caps text-muted-foreground">Settings</p>
-      <h1 className="mt-2 font-display text-5xl font-semibold tracking-tight">Your profile</h1>
-      <div className="mt-8 space-y-8">
+      <PageHeader eyebrow="Settings" title="Your profile" />
+      <div className={cn(PAGE_BODY, "mt-8 space-y-8")}>
         {!me.data ? (
           <FormSkeleton />
         ) : (

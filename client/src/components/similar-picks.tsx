@@ -67,7 +67,7 @@ export function SimilarPicks({ pickId }: { pickId: string }) {
   if (similar.isError || (similar.data && similar.data.picks.length === 0)) return null;
   return (
     <section ref={ref} aria-labelledby="similar-title" className="mt-14 border-t border-foreground/25 pt-8">
-      <h2 id="similar-title" className="font-display text-2xl font-semibold tracking-tight">
+      <h2 id="similar-title" className="type-section-title">
         More like this
       </h2>
       {similar.data ? (
