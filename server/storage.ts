@@ -198,6 +198,8 @@ export interface Storage {
   createMember(data: MemberCreate): Promise<MemberRow>;
   updateMember(id: string, patch: MemberPatch): Promise<MemberRow>;
   deleteMember(id: string): Promise<void>;
+  /** Posts a feedback-widget message to the shared `feedback` collection as Directus's public role (no token: the app's token has no access to it). */
+  sendFeedback(record: Record<string, unknown>): Promise<void>;
   listPicks(q: PickQuery): Promise<PickRow[]>;
   /** How many picks match (only member / status / kind filters, which every schema version has). */
   countPicks(q: Omit<PickQuery, "limit" | "offset" | "order">): Promise<number>;
@@ -506,6 +508,17 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
 
     async deleteMember(id) {
       await req(deleteItem(M as never, id));
+    },
+
+    async sendFeedback(record) {
+      // A create is never retried (it could duplicate the message).
+      const res = await fetch(`${opts.url.replace(/\/+$/, "")}/items/feedback`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(record),
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!res.ok) throw new Error(`Directus refused the feedback (HTTP ${res.status})`);
     },
 
     async listPicks(query) {

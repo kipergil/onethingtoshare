@@ -13,5 +13,7 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <!-- Feedback widget: posts to this app's /api/feedback, never to Directus directly. -->
+    <script defer src="https://kipergil.github.io/feedback/feedback.js?v=1" data-endpoint="/api/feedback" data-app="One Thing to Share" data-position="left" data-lang="en"></script>
   </body>
 </html>
