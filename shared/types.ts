@@ -80,6 +80,10 @@ export interface PickSocial {
   available: boolean;
   likes: number;
   liked: boolean;
+  dislikes: number;
+  disliked: boolean;
+  /** False while the migration that adds dislikes is pending (likes still work). */
+  dislikes_available: boolean;
   /** Whether the viewer may like and comment (signed in, and the pick is published). */
   can_interact: boolean;
   comments: Comment[];
@@ -114,9 +118,16 @@ export interface MyPicksResponse {
   counts: Partial<Record<PickKind, number>>;
 }
 
+/** A pick's reactions after a like or dislike: a member's like and dislike exclude each other. */
 export interface LikeResponse {
   likes: number;
   liked: boolean;
+  dislikes: number;
+  disliked: boolean;
+}
+
+export interface SimilarResponse {
+  picks: Pick[];
 }
 
 export interface LinkPreview {

@@ -142,6 +142,26 @@ export const COLLECTIONS: CollectionDef[] = [
     relations: [likePick.relation("otts_likes"), likeMember.relation("otts_likes")],
   },
   {
+    collection: "otts_dislikes",
+    schema: {},
+    meta: {
+      group: FOLDER,
+      sort: 6,
+      icon: "thumb_down",
+      note: "A member disliking a pick. `key` (pick:member) is unique, so a member dislikes a pick at most once; liking it removes the dislike.",
+      display_template: "{{member.username}} ✕ {{pick.title}}",
+      hidden: false,
+    },
+    fields: [
+      uuidPk(),
+      likePick.def,
+      likeMember.def,
+      textField("key", { required: true, unique: true, readonly: true, maxLength: 80, note: "pick id:member id" }),
+      dateCreatedField(),
+    ],
+    relations: [likePick.relation("otts_dislikes"), likeMember.relation("otts_dislikes")],
+  },
+  {
     collection: "otts_comments",
     schema: {},
     meta: {

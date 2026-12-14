@@ -4,14 +4,17 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PickSocial } from "@shared/types";
 import { timeAgo } from "@/lib/format";
-import { keys, usePickSocial } from "@/lib/queries";
-import { CommentsSection, LikeButton } from "./pick-social";
+import { applyReaction, keys, usePickSocial } from "@/lib/queries";
+import { CommentsSection, ReactionPanel } from "./pick-social";
 
 const member = { id: "m2", username: "bob", display_name: "Bob", avatar_url: null };
 const social = (over: Partial<PickSocial> = {}): PickSocial => ({
   available: true,
   likes: 2,
   liked: false,
+  dislikes: 1,
+  disliked: false,
+  dislikes_available: true,
   can_interact: true,
   comments: [
     { id: "c1", body: "Mine", date_created: "2026-12-01T10:00:00Z", member, can_delete: true },
@@ -57,23 +60,56 @@ describe("CommentsSection", () => {
   });
 });
 
-describe("LikeButton", () => {
+describe("applyReaction", () => {
+  const base = { likes: 2, liked: false, dislikes: 1, disliked: false };
+  it("a like takes back the viewer's dislike, and the other way round", () => {
+    expect(applyReaction({ ...base, dislikes: 1, disliked: true }, "like", true)).toEqual({ likes: 3, liked: true, dislikes: 0, disliked: false });
+    expect(applyReaction({ ...base, likes: 2, liked: true }, "dislike", true)).toEqual({ likes: 1, liked: false, dislikes: 2, disliked: true });
+  });
+  it("turning one off leaves the other alone, and repeating changes nothing", () => {
+    expect(applyReaction({ ...base, liked: true }, "like", false)).toEqual({ likes: 1, liked: false, dislikes: 1, disliked: false });
+    expect(applyReaction({ ...base, liked: true }, "like", true)).toEqual({ ...base, liked: true });
+    expect(applyReaction({ ...base, likes: 0 }, "like", false)).toEqual({ ...base, likes: 0 });
+  });
+});
+
+describe("ReactionPanel", () => {
   function Harness() {
     const s = usePickSocial("p1", "user_bob");
-    return <LikeButton pickId="p1" viewer="user_bob" social={s.data} signedIn />;
+    return <ReactionPanel pickId="p1" viewer="user_bob" social={s.data} signedIn />;
   }
-
-  it("shows the like at once, and takes it back when the server refuses", async () => {
-    let release: (r: Response) => void = () => undefined;
-    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => (release = resolve))));
+  const seeded = (data: PickSocial) => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
-    qc.setQueryData([...keys.social("p1"), "user_bob"], social());
-    withClient(<Harness />, qc);
+    qc.setQueryData([...keys.social("p1"), "user_bob"], data);
+    return qc;
+  };
+
+  it("shows both totals and the split", () => {
+    withClient(<Harness />, seeded(social({ likes: 3, dislikes: 1 })));
+    expect(screen.getByRole("button", { name: "Like (3 likes)" })).toHaveTextContent("3");
+    expect(screen.getByRole("button", { name: "Dislike (1 dislike)" })).toHaveTextContent("1");
+    expect(screen.getByText("4 votes · 75% liked it")).toBeInTheDocument();
+  });
+
+  it("switches a dislike to a like at once, and puts it back when the server refuses", async () => {
+    let release: (r: Response) => void = () => undefined;
+    const fetchMock = vi.fn(() => new Promise<Response>((resolve) => (release = resolve)));
+    vi.stubGlobal("fetch", fetchMock);
+    withClient(<Harness />, seeded(social({ likes: 2, dislikes: 1, disliked: true })));
 
     fireEvent.click(screen.getByRole("button", { name: /^Like/ }));
-    await waitFor(() => expect(screen.getByRole("button", { name: /^Unlike/ })).toHaveTextContent("3"));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Take back your like/ })).toHaveTextContent("3"));
+    expect(screen.getByRole("button", { name: /^Dislike/ })).toHaveTextContent("0");
+    expect(fetchMock).toHaveBeenCalledWith("/api/picks/p1/like", expect.objectContaining({ method: "PUT" }));
 
     await act(async () => release(new Response(JSON.stringify({ error: "nope", code: "unavailable" }), { status: 503 })));
-    await waitFor(() => expect(screen.getByRole("button", { name: /^Like/ })).toHaveTextContent("2"));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Take back your dislike/ })).toHaveTextContent("1"));
+    expect(screen.getByRole("button", { name: /^Like/ })).toHaveTextContent("2");
+  });
+
+  it("sends signed-out visitors to sign in, and hides dislike until it's set up", () => {
+    withClient(<ReactionPanel pickId="p1" viewer={null} social={social({ dislikes_available: false, can_interact: false })} signedIn={false} />);
+    expect(screen.getByRole("link", { name: /sign in to vote/ })).toHaveAttribute("href", `/sign-in?redirect=${encodeURIComponent("/p/p1")}`);
+    expect(screen.queryByRole("link", { name: /^Dislike/ })).toBeNull();
   });
 });

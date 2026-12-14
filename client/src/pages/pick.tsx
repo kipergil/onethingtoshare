@@ -10,7 +10,8 @@ import type { Pick } from "@shared/types";
 import { KindIcon } from "@/components/kind-icon";
 import { MemberAvatar } from "@/components/member-avatar";
 import { PickCover } from "@/components/pick-cover";
-import { CommentsSection, LikeButton } from "@/components/pick-social";
+import { CommentsSection, ReactionPanel } from "@/components/pick-social";
+import { SimilarPicks } from "@/components/similar-picks";
 import { CategoryTags } from "@/components/category-tags";
 import { PickDetailSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
@@ -219,8 +220,9 @@ export default function PickPage() {
               </blockquote>
             ) : null}
 
-            <div className="mt-8 flex flex-wrap gap-2">
-              <LikeButton pickId={p.id} viewer={viewer ?? null} social={social.data} signedIn={!!isSignedIn} />
+            <ReactionPanel pickId={p.id} viewer={viewer ?? null} social={social.data} signedIn={!!isSignedIn} />
+
+            <div className="mt-4 flex flex-wrap gap-2">
               <CopyLinkButton />
               {can?.edit ? (
                 <Button asChild variant="ghost" className="rounded-full">
@@ -304,6 +306,7 @@ export default function PickPage() {
         </article>
       )}
       {p ? <CommentsSection pickId={p.id} viewer={viewer ?? null} social={social.data} signedIn={!!isSignedIn} failed={social.isError} /> : null}
+      {p && p.status === "published" ? <SimilarPicks pickId={p.id} /> : null}
     </div>
   );
 }

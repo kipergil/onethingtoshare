@@ -38,7 +38,7 @@ describe("likes", () => {
     for (let i = 0; i < 3; i++) {
       const res = await request(app).put("/api/picks/p1/like").set(as("user_bob"));
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ likes: 1, liked: true });
+      expect(res.body).toEqual({ likes: 1, liked: true, dislikes: 0, disliked: false });
     }
     expect(fake.schema.otts_likes.rows).toHaveLength(1);
 
@@ -47,9 +47,9 @@ describe("likes", () => {
     expect(seen.body).toMatchObject({ available: true, likes: 2, liked: true, can_interact: true });
 
     const off = await request(app).delete("/api/picks/p1/like").set(as("user_bob"));
-    expect(off.body).toEqual({ likes: 1, liked: false });
+    expect(off.body).toEqual({ likes: 1, liked: false, dislikes: 0, disliked: false });
     // Unliking again is harmless.
-    expect((await request(app).delete("/api/picks/p1/like").set(as("user_bob"))).body).toEqual({ likes: 1, liked: false });
+    expect((await request(app).delete("/api/picks/p1/like").set(as("user_bob"))).body).toEqual({ likes: 1, liked: false, dislikes: 0, disliked: false });
   });
 
   it("signed-out visitors see the count but cannot like", async () => {
@@ -125,7 +125,7 @@ describe("before the migration adds likes and comments", () => {
     const { app, fake } = await boot(oldSchema());
     const seen = await request(app).get("/api/picks/p1/social").set(as("user_bob"));
     expect(seen.status).toBe(200);
-    expect(seen.body).toEqual({ available: false, likes: 0, liked: false, can_interact: false, comments: [] });
+    expect(seen.body).toEqual({ available: false, likes: 0, liked: false, dislikes: 0, disliked: false, dislikes_available: false, can_interact: false, comments: [] });
     expect((await request(app).get("/api/picks/p1").set(as("user_bob"))).status).toBe(200);
 
     const before = fake.requests.length;
@@ -137,6 +137,61 @@ describe("before the migration adds likes and comments", () => {
     const status = await request(app).get("/api/app-status");
     expect(status.body.status).toBe("degraded");
     expect(status.body.pendingMigration).toEqual(expect.arrayContaining(["otts_comments", "otts_likes"]));
+  });
+});
+
+describe("dislikes", () => {
+  it("counts one dislike per member, separately from likes", async () => {
+    const { app, fake } = await boot();
+    await request(app).put("/api/picks/p1/like").set(as("user_eve"));
+    for (let i = 0; i < 2; i++) {
+      const res = await request(app).put("/api/picks/p1/dislike").set(as("user_bob"));
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ likes: 1, liked: false, dislikes: 1, disliked: true });
+    }
+    expect(fake.schema.otts_dislikes.rows).toHaveLength(1);
+    const seen = await request(app).get("/api/picks/p1/social");
+    expect(seen.body).toMatchObject({ likes: 1, dislikes: 1, disliked: false, dislikes_available: true });
+    const off = await request(app).delete("/api/picks/p1/dislike").set(as("user_bob"));
+    expect(off.body).toEqual({ likes: 1, liked: false, dislikes: 0, disliked: false });
+  });
+
+  it("a like and a dislike from one member exclude each other", async () => {
+    const { app, fake, bob } = await boot();
+    await request(app).put("/api/picks/p1/like").set(as("user_bob"));
+    const disliked = await request(app).put("/api/picks/p1/dislike").set(as("user_bob"));
+    expect(disliked.body).toEqual({ likes: 0, liked: false, dislikes: 1, disliked: true });
+    // The like is gone, so it's no longer a favorite either.
+    expect(fake.schema.otts_likes.rows.filter((r) => r.member === bob.id)).toHaveLength(0);
+    const liked = await request(app).put("/api/picks/p1/like").set(as("user_bob"));
+    expect(liked.body).toEqual({ likes: 1, liked: true, dislikes: 0, disliked: false });
+    expect(fake.schema.otts_dislikes.rows).toHaveLength(0);
+  });
+
+  it("counts a member holding both (a race) as a like only", async () => {
+    const { app, fake, bob } = await boot();
+    fake.schema.otts_likes.rows.push({ id: "l1", pick: "p1", member: bob.id, key: `p1:${bob.id}`, date_created: "2026-12-01T00:00:00Z" });
+    fake.schema.otts_dislikes.rows.push({ id: "d1", pick: "p1", member: bob.id, key: `p1:${bob.id}`, date_created: "2026-12-01T00:00:00Z" });
+    expect((await request(app).get("/api/picks/p1/social").set(as("user_bob"))).body).toMatchObject({ likes: 1, liked: true, dislikes: 0, disliked: false });
+  });
+
+  it("needs a signed-in member and a published pick", async () => {
+    const { app } = await boot();
+    expect((await request(app).put("/api/picks/p1/dislike")).status).toBe(401);
+    expect((await request(app).put("/api/picks/draft1/dislike").set(as("user_ada"))).status).toBe(403);
+    expect((await request(app).put("/api/picks/draft1/dislike").set(as("user_bob"))).status).toBe(404);
+  });
+
+  it("before the dislikes migration, likes still work and dislikes say not yet", async () => {
+    const schema = currentSchema();
+    delete (schema as Record<string, unknown>).otts_dislikes;
+    const { app, fake } = await boot(schema);
+    const liked = await request(app).put("/api/picks/p1/like").set(as("user_bob"));
+    expect(liked.body).toEqual({ likes: 1, liked: true, dislikes: 0, disliked: false });
+    expect((await request(app).get("/api/picks/p1/social")).body).toMatchObject({ available: true, dislikes_available: false, likes: 1 });
+    const before = fake.requests.length;
+    expect((await request(app).put("/api/picks/p1/dislike").set(as("user_bob"))).status).toBe(503);
+    expect(fake.requests.slice(before).filter((r) => r.method !== "GET")).toEqual([]);
   });
 });
 

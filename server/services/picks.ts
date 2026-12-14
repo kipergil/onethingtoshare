@@ -5,7 +5,7 @@ import { isMyOneSlot, keepMyOne, planMyOne, type MyOneHolder } from "../../share
 import { MAX_IMAGES_PER_PICK } from "../../shared/images.js";
 import { completenessOf } from "../../shared/completeness.js";
 import type { PickCreateInput, PickUpdateInput } from "../../shared/schemas.js";
-import type { FeedResponse, MyPicksResponse, Pick as PickDto } from "../../shared/types.js";
+import type { FeedResponse, MyPicksResponse, Pick as PickDto, SimilarResponse } from "../../shared/types.js";
 import type { MemberRow, PickRow, Storage } from "../storage.js";
 import { AppError, badRequest, forbidden, notFound } from "./errors.js";
 import { shapePickCreate, shapePickUpdate } from "./payload.js";
@@ -81,6 +81,37 @@ async function deleteImages(storage: ImageStorage, ids: string[]) {
   await Promise.all(ids.map((id) => storage.deleteImage(id).catch((err) => console.warn("[images] delete failed", id, err))));
 }
 
+/** How many similar picks an item page shows, and how many candidates each lookup reads. */
+export const SIMILAR_COUNT = 5;
+export const SIMILAR_SCAN = 40;
+
+const norm = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
+
+/**
+ * The picks most like `pick`, best first: more shared tags, then the same maker (author, brand,
+ * director…); ties keep the candidates' own order (the most complete, then newest, as read).
+ * The pick itself is never included; callers read published picks only.
+ */
+export function rankSimilar(pick: PickRow, candidates: PickRow[], limit = SIMILAR_COUNT): PickRow[] {
+  const tags = new Set(storedCategories(pick.categories));
+  const maker = norm(pick.creator);
+  const seen = new Set<string>([pick.id]);
+  const scored = candidates.flatMap((c) => {
+    if (seen.has(c.id) || !isPickKind(c.kind)) return [];
+    seen.add(c.id);
+    const shared = storedCategories(c.categories).filter((t) => tags.has(t)).length;
+    const sameMaker = maker !== "" && norm(c.creator) === maker ? 1 : 0;
+    const sameKind = c.kind === pick.kind ? 1 : 0;
+    return [{ c, key: [sameKind, shared, sameMaker] }];
+  });
+  // Array.prototype.sort is stable, so equal keys stay in the order they were read.
+  scored.sort((a, b) => {
+    for (let i = 0; i < a.key.length; i++) if (a.key[i] !== b.key[i]) return b.key[i] - a.key[i];
+    return 0;
+  });
+  return scored.slice(0, limit).map((s) => s.c);
+}
+
 export function createPickService(storage: Storage) {
   async function loadEditable(viewer: Viewer, id: string): Promise<PickRow> {
     const pick = await storage.getPick(id);
@@ -136,6 +167,20 @@ export function createPickService(storage: Storage) {
   }
 
   return {
+    /** Up to five published picks like this one, for the bottom of its page. */
+    async similar(viewer: Viewer, id: string): Promise<SimilarResponse> {
+      const pick = await loadVisible(viewer, id);
+      if (!isPickKind(pick.kind)) return { picks: [] };
+      const tags = storedCategories(pick.categories);
+      const base = { status: "published" as const, order: "best" as const, limit: SIMILAR_SCAN };
+      // Picks sharing a tag first; then the rest of the kind, to fill up when few share one.
+      const [tagged, sameKind] = await Promise.all([
+        tags.length ? storage.listPicks({ ...base, include: [{ kind: pick.kind, categories: tags }] }) : Promise.resolve([]),
+        storage.listPicks({ ...base, kind: pick.kind }),
+      ]);
+      return { picks: rankSimilar(pick, [...tagged, ...sameKind]).map(toPickDto) };
+    },
+
     async feed(
       kind: PickKind | undefined,
       page: number,

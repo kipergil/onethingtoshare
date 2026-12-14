@@ -73,11 +73,23 @@ export function createSocialService(storage: Storage) {
     return pick;
   }
 
+  const dislikesOn = () => storage.hasCollection(COLLECTIONS.dislikes);
+
   async function likeState(pickId: string, viewer: Viewer): Promise<LikeResponse> {
-    const likes = await storage.listLikes(pickId);
+    const [likes, dislikes] = await Promise.all([
+      storage.listLikes(pickId),
+      dislikesOn().then((on) => (on ? storage.listDislikes(pickId) : [])),
+    ]);
     // Count members, not rows: even if a duplicate slipped in, one member is one like.
-    const members = new Set(likes.map((l) => l.member));
-    return { likes: members.size, liked: !!viewer && members.has(viewer.id) };
+    const likers = new Set(likes.map((l) => l.member));
+    // Should a member somehow hold both, the like wins: they can't count on both sides.
+    const dislikers = new Set(dislikes.map((d) => d.member).filter((m) => !likers.has(m)));
+    return {
+      likes: likers.size,
+      liked: !!viewer && likers.has(viewer.id),
+      dislikes: dislikers.size,
+      disliked: !!viewer && dislikers.has(viewer.id),
+    };
   }
 
   return {
@@ -118,15 +130,36 @@ export function createSocialService(storage: Storage) {
     async get(viewer: Viewer, pickId: string): Promise<PickSocial> {
       const pick = await loadVisible(viewer, pickId);
       const can_interact = canInteract(viewer, pick);
-      if (!(await available())) return { available: false, likes: 0, liked: false, can_interact: false, comments: [] };
-      const [likes, comments] = await Promise.all([likeState(pick.id, viewer), storage.listComments(pick.id)]);
-      return { available: true, ...likes, can_interact, comments: comments.map((c) => toCommentDto(c, viewer, pick)) };
+      if (!(await available()))
+        return { available: false, likes: 0, liked: false, dislikes: 0, disliked: false, dislikes_available: false, can_interact: false, comments: [] };
+      const [likes, comments, dislikes_available] = await Promise.all([likeState(pick.id, viewer), storage.listComments(pick.id), dislikesOn()]);
+      return { available: true, ...likes, dislikes_available, can_interact, comments: comments.map((c) => toCommentDto(c, viewer, pick)) };
     },
 
     async like(viewer: MemberRow, pickId: string): Promise<LikeResponse> {
       await requireAvailable();
       const pick = await loadInteractable(viewer, pickId);
       await storage.createLike(pick.id, viewer.id);
+      // Liking takes back a dislike.
+      if (await dislikesOn()) await storage.deleteDislike(pick.id, viewer.id);
+      return likeState(pick.id, viewer);
+    },
+
+    async dislike(viewer: MemberRow, pickId: string): Promise<LikeResponse> {
+      await requireAvailable();
+      if (!(await dislikesOn())) throw unavailable("Dislikes are being set up — try again in a few minutes");
+      const pick = await loadInteractable(viewer, pickId);
+      await storage.createDislike(pick.id, viewer.id);
+      // Disliking takes back a like (and with it, the favorite).
+      await storage.deleteLike(pick.id, viewer.id);
+      return likeState(pick.id, viewer);
+    },
+
+    async undislike(viewer: MemberRow, pickId: string): Promise<LikeResponse> {
+      await requireAvailable();
+      if (!(await dislikesOn())) throw unavailable("Dislikes are being set up — try again in a few minutes");
+      const pick = await loadVisible(viewer, pickId);
+      await storage.deleteDislike(pick.id, viewer.id);
       return likeState(pick.id, viewer);
     },
 

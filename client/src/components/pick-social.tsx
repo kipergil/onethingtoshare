@@ -1,4 +1,4 @@
-import { Heart, MessageCircle, Trash2 } from "lucide-react";
+import { MessageCircle, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "wouter";
 import { MAX_COMMENT_LENGTH } from "@shared/schemas";
@@ -20,13 +20,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError, fieldErrors } from "@/lib/api";
 import { nameOf, shortDate, timeAgo } from "@/lib/format";
-import { useAddComment, useDeleteComment, useToggleLike } from "@/lib/queries";
+import { useAddComment, useDeleteComment, useReact } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 const signInHref = (pickId: string, hash = "") => `/sign-in?redirect=${encodeURIComponent(`/p/${pickId}${hash}`)}`;
 
-/** The heart: filled when the viewer likes it. Signed-out visitors are sent to sign in and back. */
-export function LikeButton({
+/**
+ * Like or dislike, with both totals and the split between them. One excludes the other.
+ * A like also saves the pick to the member's favorites. Signed-out visitors are sent to sign in and back.
+ */
+export function ReactionPanel({
   pickId,
   viewer,
   social,
@@ -37,41 +40,88 @@ export function LikeButton({
   social: PickSocial | undefined;
   signedIn: boolean;
 }) {
-  const toggle = useToggleLike(pickId, viewer);
-  if (!social) return <Skeleton className="h-10 w-20 rounded-full" />;
+  const react = useReact(pickId, viewer);
+  if (!social) return <Skeleton className="mt-8 h-32 w-full rounded-xl" />;
   if (!social.available) return null;
 
-  const label = `${social.likes} ${social.likes === 1 ? "like" : "likes"}`;
-  const content = (
-    <>
-      <Heart aria-hidden className={cn("transition-transform", social.liked && "fill-current")} />
-      <span className="tabular-nums">{social.likes}</span>
-    </>
-  );
-  const className = cn("rounded-full", social.liked && "border-accent text-accent hover:text-accent");
+  const dislikesOn = social.dislikes_available;
+  const total = social.likes + (dislikesOn ? social.dislikes : 0);
+  const share = total ? Math.round((social.likes / total) * 100) : 0;
+  const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 
-  if (!signedIn) {
-    return (
-      <Button asChild variant="outline" className={className}>
-        <Link href={signInHref(pickId)} aria-label={`${label} — sign in to like`}>
-          {content}
-        </Link>
-      </Button>
-    );
-  }
+  const options = [
+    { reaction: "like" as const, icon: ThumbsUp, word: "Like", count: social.likes, on: social.liked, noun: "like" },
+    ...(dislikesOn ? [{ reaction: "dislike" as const, icon: ThumbsDown, word: "Dislike", count: social.dislikes, on: social.disliked, noun: "dislike" }] : []),
+  ];
+
   return (
-    <Button
-      type="button"
-      variant="outline"
-      className={className}
-      aria-pressed={social.liked}
-      aria-label={social.liked ? `Unlike (${label})` : `Like (${label})`}
-      disabled={!social.can_interact}
-      title={social.can_interact ? undefined : "Drafts can't be liked"}
-      onClick={() => toggle.mutate(!social.liked)}
-    >
-      {content}
-    </Button>
+    <section aria-labelledby="reactions-title" className="mt-8 rounded-xl border border-border bg-paper p-4 sm:p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="reactions-title" className="font-display text-xl font-semibold tracking-tight">
+          What did you think?
+        </h2>
+        <p className="text-sm text-muted-foreground tabular-nums">{total ? `${plural(total, "vote")} · ${share}% liked it` : "No votes yet — be the first"}</p>
+      </div>
+
+      <div className={cn("mt-4 grid gap-2", options.length > 1 && "grid-cols-2")}>
+        {options.map(({ reaction, icon: Icon, word, count, on, noun }) => {
+          const label = `${word} (${plural(count, noun)})`;
+          const className = cn(
+            "h-auto min-h-14 justify-between rounded-lg px-4 py-3 text-base",
+            on && reaction === "like" && "border-accent bg-accent/10 text-accent hover:bg-accent/15 hover:text-accent",
+            on && reaction === "dislike" && "border-foreground/60 bg-muted text-foreground hover:bg-muted",
+          );
+          const content = (
+            <>
+              <span className="flex items-center gap-2 font-semibold">
+                <Icon aria-hidden className={cn("h-5 w-5", on && "fill-current")} />
+                {on ? (reaction === "like" ? "Liked" : "Disliked") : word}
+              </span>
+              <span className="font-display text-2xl font-semibold tabular-nums">{count}</span>
+            </>
+          );
+          if (!signedIn) {
+            return (
+              <Button key={reaction} asChild variant="outline" className={className}>
+                <Link href={signInHref(pickId)} aria-label={`${label} — sign in to vote`}>
+                  {content}
+                </Link>
+              </Button>
+            );
+          }
+          return (
+            <Button
+              key={reaction}
+              type="button"
+              variant="outline"
+              className={className}
+              aria-pressed={on}
+              aria-label={on ? `Take back your ${noun} (${plural(count, noun)})` : label}
+              disabled={!social.can_interact}
+              title={social.can_interact ? undefined : "Drafts can't be voted on"}
+              onClick={() => react.mutate({ reaction, on: !on })}
+            >
+              {content}
+            </Button>
+          );
+        })}
+      </div>
+
+      {total ? (
+        <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
+          <div className="h-full bg-accent transition-[width]" style={{ width: `${share}%` }} />
+        </div>
+      ) : null}
+      <p className="mt-3 text-xs text-muted-foreground">
+        {react.isError ? (
+          <span className="text-destructive" role="alert">
+            {react.error instanceof ApiError ? react.error.message : "That didn't save — try again"}
+          </span>
+        ) : (
+          "Liking saves it to your favorites."
+        )}
+      </p>
+    </section>
   );
 }
 

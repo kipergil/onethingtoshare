@@ -103,6 +103,18 @@ const COLLECTION_PERMISSIONS: PermissionDef[] = [
     },
   }),
   P("otts_likes", "delete"),
+  P("otts_dislikes", "read"),
+  P("otts_dislikes", "create", {
+    validation: {
+      _and: [
+        { pick: { _submitted: true } },
+        { member: { _submitted: true } },
+        { key: { _submitted: true } },
+        { key: { _nempty: true } },
+      ],
+    },
+  }),
+  P("otts_dislikes", "delete"),
   P("otts_comments", "read"),
   P("otts_comments", "create", {
     validation: {

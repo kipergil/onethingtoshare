@@ -63,6 +63,10 @@ Nothing outside this folder is created or changed. That includes `directus_users
 
 **`otts_likes`**: `id`, `pick` (m2o → otts_picks, cascade), `member` (m2o → otts_members, cascade), `key` (`<pick id>:<member id>`, unique, so a member likes a pick at most once), `date_created`
 
+**`otts_dislikes`**: same fields as `otts_likes`. A member's like and dislike of a pick exclude each other: liking removes their dislike, disliking removes their like (and so the favorite). The item page shows both totals and the share that liked it.
+
+**Similar picks**: `GET /api/picks/:id/similar` returns up to 5 published picks of the same kind, ranked by shared tags, then the same maker (author, brand…), then most complete and newest; shown as **More like this** at the bottom of the item page.
+
 **`otts_change_requests`**: `id`, `pick` (m2o → otts_picks, cascade), `member` (who suggested it), `owner` (the pick's owner when suggested), `changes` (JSON: only the fields that would change, with their new values), `before` (JSON: those fields' values when suggested), `message` (optional reason), `status` (`pending`/`approved`/`rejected`), `reviewer` (m2o → otts_members, set null), `review_note`, `date_reviewed`, `date_created`
 
 **Roles and suggested changes**:
@@ -168,7 +172,7 @@ The kinds `activity` and `other` were retired. Picks with a retired kind are lef
 
 **Adding a collection:** declare it, and add it to `OPTIONAL_COLLECTIONS`. Its callers ask `hasCollection` first (cached for the same 5 minutes) and degrade: likes and comments read as unavailable and their writes answer 503, while the rest of the app serves normally. The health route lists the missing collection by name.
 
-The service policy is named **"One Thing to Share Service"**, never a bare "Service", so it cannot collide with another project's policy on a shared Directus. It has CRUD on `otts_members` and `otts_picks`, read/create/delete on `otts_likes` and `otts_comments` (no updates), read/create/update/delete on `otts_change_requests`, and can read, create and delete files **only inside the `onethingtoshare` file folder** (plus read that one folder's id). It has no admin access, no panel login, and no schema, role, policy or user access.
+The service policy is named **"One Thing to Share Service"**, never a bare "Service", so it cannot collide with another project's policy on a shared Directus. It has CRUD on `otts_members` and `otts_picks`, read/create/delete on `otts_likes`, `otts_dislikes` and `otts_comments` (no updates), read/create/update/delete on `otts_change_requests`, and can read, create and delete files **only inside the `onethingtoshare` file folder** (plus read that one folder's id). It has no admin access, no panel login, and no schema, role, policy or user access.
 
 ---
 

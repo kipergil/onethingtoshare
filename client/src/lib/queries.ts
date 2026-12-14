@@ -5,7 +5,7 @@ import type { PickKind } from "@shared/enums";
 import type { ChangeRequestCreateInput, ChangeReviewInput, CommentCreateInput, PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "@shared/schemas";
 import type { ChangeRequest, ChangeRequestList, StaffMember } from "@shared/types";
 import type { ChangeRequestStatus, MemberRole } from "@shared/enums";
-import type { Comment, DiscoverResponse, FavoritesResponse, FeedResponse, LikeResponse, LinkPreview, Me, MeResponse, MyPicksResponse, Pick, PickSocial, ProfileResponse, UploadedImage } from "@shared/types";
+import type { Comment, DiscoverResponse, FavoritesResponse, FeedResponse, LikeResponse, LinkPreview, Me, MeResponse, MyPicksResponse, Pick, PickSocial, SimilarResponse, ProfileResponse, UploadedImage } from "@shared/types";
 import { useMemo } from "react";
 import { useApi } from "./api";
 
@@ -113,6 +113,11 @@ export function useMyPicks(enabled = true) {
   });
 }
 
+export function useSimilar(id: string | undefined) {
+  const api = useApi();
+  return useQuery({ queryKey: ["similar", id ?? ""], queryFn: () => api.get<SimilarResponse>(`/picks/${id}/similar`), enabled: !!id, staleTime: 60_000 });
+}
+
 export function usePick(id: string | undefined) {
   const api = useApi();
   return useQuery({ queryKey: keys.pick(id ?? ""), queryFn: () => api.get<Pick>(`/picks/${id}`), enabled: !!id });
@@ -216,16 +221,40 @@ export function usePickSocial(id: string | undefined, viewer: string | null) {
 }
 
 /** Like or unlike, shown at once and rolled back if the server says no. */
-export function useToggleLike(id: string, viewer: string | null) {
+export type Reaction = "like" | "dislike";
+type ReactionState = { likes: number; liked: boolean; dislikes: number; disliked: boolean };
+
+/**
+ * The counts after the viewer turns a like or dislike on or off. One excludes the other, as on
+ * the server: liking takes back a dislike, and disliking takes back a like.
+ */
+export function applyReaction<T extends ReactionState>(s: T, reaction: Reaction, on: boolean): T {
+  const next = { ...s };
+  const drop = (r: Reaction) => {
+    if (r === "like" && next.liked) Object.assign(next, { liked: false, likes: Math.max(0, next.likes - 1) });
+    if (r === "dislike" && next.disliked) Object.assign(next, { disliked: false, dislikes: Math.max(0, next.dislikes - 1) });
+  };
+  if (!on) {
+    drop(reaction);
+    return next;
+  }
+  drop(reaction === "like" ? "dislike" : "like");
+  if (reaction === "like" && !next.liked) Object.assign(next, { liked: true, likes: next.likes + 1 });
+  if (reaction === "dislike" && !next.disliked) Object.assign(next, { disliked: true, dislikes: next.dislikes + 1 });
+  return next;
+}
+
+export function useReact(id: string, viewer: string | null) {
   const api = useApi();
   const qc = useQueryClient();
   const key = [...keys.social(id), viewer ?? "anon"];
   return useMutation({
-    mutationFn: (like: boolean) => (like ? api.put<LikeResponse>(`/picks/${id}/like`) : api.delWith<LikeResponse>(`/picks/${id}/like`)),
-    onMutate: async (like) => {
+    mutationFn: ({ reaction, on }: { reaction: Reaction; on: boolean }) =>
+      on ? api.put<LikeResponse>(`/picks/${id}/${reaction}`) : api.delWith<LikeResponse>(`/picks/${id}/${reaction}`),
+    onMutate: async ({ reaction, on }) => {
       await qc.cancelQueries({ queryKey: key });
       const before = qc.getQueryData<PickSocial>(key);
-      if (before && before.liked !== like) qc.setQueryData<PickSocial>(key, { ...before, liked: like, likes: Math.max(0, before.likes + (like ? 1 : -1)) });
+      if (before) qc.setQueryData<PickSocial>(key, applyReaction(before, reaction, on));
       return { before };
     },
     onError: (_err, _like, ctx) => {

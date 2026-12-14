@@ -13,6 +13,7 @@ export const COLLECTIONS = {
   members: "otts_members",
   picks: "otts_picks",
   likes: "otts_likes",
+  dislikes: "otts_dislikes",
   comments: "otts_comments",
   changeRequests: "otts_change_requests",
 } as const;
@@ -215,6 +216,10 @@ export interface Storage {
   /** Adds the like; "exists" when this member already likes the pick (never a duplicate row). */
   createLike(pickId: string, memberId: string): Promise<"created" | "exists">;
   deleteLike(pickId: string, memberId: string): Promise<void>;
+  /** Dislikes work like likes (one per member per pick), in their own collection. */
+  listDislikes(pickId: string): Promise<LikeRow[]>;
+  createDislike(pickId: string, memberId: string): Promise<"created" | "exists">;
+  deleteDislike(pickId: string, memberId: string): Promise<void>;
   listComments(pickId: string): Promise<CommentRow[]>;
   getComment(id: string): Promise<CommentRow | null>;
   createComment(data: CommentWrite): Promise<CommentRow>;
@@ -334,12 +339,40 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     return parts.length ? { _and: parts } : undefined;
   };
 
-  async function findLike(pickId: string, memberId: string): Promise<LikeRow | null> {
-    const rows = await req<LikeRow[]>(
-      readItems(L as never, { fields: ["id", "member"], filter: { key: { _eq: likeKey(pickId, memberId) } }, limit: 1 } as never),
-    );
-    return rows[0] ?? null;
+  /** Likes and dislikes share one shape: a row per member per pick, made unique by `key`. */
+  function reactions(collection: string) {
+    async function find(pickId: string, memberId: string): Promise<LikeRow | null> {
+      const rows = await req<LikeRow[]>(
+        readItems(collection as never, { fields: ["id", "member"], filter: { key: { _eq: likeKey(pickId, memberId) } }, limit: 1 } as never),
+      );
+      return rows[0] ?? null;
+    }
+    return {
+      list: (pickId: string) =>
+        req<LikeRow[]>(readItems(collection as never, { fields: ["id", "member"], filter: { pick: { _eq: pickId } }, limit: -1 } as never)),
+      async create(pickId: string, memberId: string): Promise<"created" | "exists"> {
+        // Sent once, never retried. The unique key makes a double tap (or a race) a no-op, not a second row.
+        try {
+          await req(createItem(collection as never, { pick: pickId, member: memberId, key: likeKey(pickId, memberId) } as never, { fields: ["id"] } as never));
+          return "created";
+        } catch (err) {
+          if (isNotUnique(err)) return "exists";
+          throw err;
+        }
+      },
+      async remove(pickId: string, memberId: string): Promise<void> {
+        const row = await find(pickId, memberId);
+        if (!row) return;
+        try {
+          await req(deleteItem(collection as never, row.id));
+        } catch (err) {
+          if (!isNotFound(err)) throw err;
+        }
+      },
+    };
   }
+  const likes = reactions(L);
+  const dislikes = reactions(COLLECTIONS.dislikes);
 
   async function findOneMember(filter: Filter): Promise<MemberRow | null> {
     const rows = await guard.run(M, memberFields(), (fields) =>
@@ -568,9 +601,12 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
 
     hasCollection: (collection) => guard.hasCollection(collection),
 
-    async listLikes(pickId) {
-      return req<LikeRow[]>(readItems(L as never, { fields: ["id", "member"], filter: { pick: { _eq: pickId } }, limit: -1 } as never));
-    },
+    listLikes: likes.list,
+    createLike: likes.create,
+    deleteLike: likes.remove,
+    listDislikes: dislikes.list,
+    createDislike: dislikes.create,
+    deleteDislike: dislikes.remove,
 
     async listLikedPickIds(memberId, limit) {
       const rows = await req<Array<{ pick: string | null }>>(
@@ -579,26 +615,6 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
       return rows.map((r) => r.pick).filter((id): id is string => !!id);
     },
 
-    async createLike(pickId, memberId) {
-      // Sent once, never retried. The unique key makes a double tap (or a race) a no-op, not a second like.
-      try {
-        await req(createItem(L as never, { pick: pickId, member: memberId, key: likeKey(pickId, memberId) } as never, { fields: ["id"] } as never));
-        return "created";
-      } catch (err) {
-        if (isNotUnique(err)) return "exists";
-        throw err;
-      }
-    },
-
-    async deleteLike(pickId, memberId) {
-      const like = await findLike(pickId, memberId);
-      if (!like) return;
-      try {
-        await req(deleteItem(L as never, like.id));
-      } catch (err) {
-        if (!isNotFound(err)) throw err;
-      }
-    },
 
     async listComments(pickId) {
       return req<CommentRow[]>(

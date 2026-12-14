@@ -250,6 +250,34 @@ export function buildRoutes(deps: RouteDeps): Router {
     }),
   );
 
+  router.put(
+    "/picks/:id/dislike",
+    likeLimiter,
+    isAuthenticated,
+    wrap(async (req, res) => {
+      const member = await requireMember(req);
+      res.json(await social.dislike(member, String(req.params.id)));
+    }),
+  );
+
+  router.delete(
+    "/picks/:id/dislike",
+    likeLimiter,
+    isAuthenticated,
+    wrap(async (req, res) => {
+      const member = await requireMember(req);
+      res.json(await social.undislike(member, String(req.params.id)));
+    }),
+  );
+
+  router.get(
+    "/picks/:id/similar",
+    wrap(async (req, res) => {
+      const viewer = await getCurrentUser(req);
+      res.json(await picks.similar(viewer, String(req.params.id)));
+    }),
+  );
+
   router.post(
     "/picks/:id/comments",
     commentLimiter,
