@@ -49,6 +49,11 @@ export function canSuggestChange(viewer: Viewer, pick: Pick<PickRow, "member" | 
   return !!viewer && pick.status === "published" && !canEditPick(viewer, pick);
 }
 
+/** Ask for removal: a signed-in member who can't delete it themselves, on a published pick. */
+export function canRequestRemoval(viewer: Viewer, pick: Pick<PickRow, "member" | "status">): boolean {
+  return !!viewer && pick.status === "published" && !canDeletePick(viewer, pick);
+}
+
 /** Approve or reject a suggestion: the pick's owner, an editor or an admin — never the person who suggested it. */
 export function canReviewChange(viewer: Viewer, request: { member: { id: string } | null; owner: { id: string } | null }): boolean {
   if (!viewer) return false;

@@ -1,4 +1,4 @@
-import type { ChangeRequestStatus, MemberRole, PickKind, PickStatus, SuggestableField } from "./enums.js";
+import type { ChangeRequestStatus, ChangeRequestType, MemberRole, PickKind, PickStatus, SuggestableField } from "./enums.js";
 
 export interface PublicMember {
   id: string;
@@ -170,7 +170,12 @@ export interface FieldChange {
 
 export interface ChangeRequest {
   id: string;
+  /** "edit": apply `changes`; "removal": delete the pick. */
+  type: ChangeRequestType;
+  /** Null once the pick has been removed. */
   pick: { id: string; title: string; kind: PickKind } | null;
+  /** The pick's title when the request was made (kept after a removal). */
+  pick_title: string | null;
   /** Who suggested it. */
   member: { id: string; username: string };
   owner: { id: string; username: string } | null;

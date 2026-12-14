@@ -1,18 +1,19 @@
 /**
- * Suggested changes. Someone who can't edit a pick directly (permissions.ts) suggests new values;
- * the pick's owner, an editor or an admin approves (the change is applied as an ordinary edit)
- * or rejects it. Admins also assign the editor and admin roles.
+ * Suggested changes and removal requests. Someone who can't edit a pick directly (permissions.ts)
+ * suggests new values, and someone who can't delete it asks for it to be removed, with a reason.
+ * The pick's owner, an editor or an admin approves (the change is applied as an ordinary edit, or
+ * the pick is deleted) or rejects it. Admins also assign the editor and admin roles.
  *
  * While the migration that adds the collection is pending, lists say `available: false` and
  * writes answer 503 instead of failing inside Directus.
  */
 import { SUGGESTABLE_FIELDS, type SuggestableField } from "../../shared/enums.js";
-import { pickUpdateSchema, type ChangeRequestCreateInput, type ChangeReviewInput } from "../../shared/schemas.js";
+import { pickUpdateSchema, type ChangeRequestCreateInput, type ChangeReviewInput, type RemovalRequestInput } from "../../shared/schemas.js";
 import type { ChangeRequest, ChangeRequestList, FieldChange, StaffMember } from "../../shared/types.js";
 import { COLLECTIONS, type ChangeRequestRow, type MemberRow, type PickRow, type Storage } from "../storage.js";
 import { badRequest, conflict, forbidden, notFound, unavailable } from "./errors.js";
-import { canEditPick, canReviewChange, canSuggestChange, canViewPick, isAdmin, isStaff, roleOf, type Viewer } from "./permissions.js";
-import { assertCategoriesOf, storedCategories, type PickService } from "./picks.js";
+import { canDeletePick, canEditPick, canRequestRemoval, canReviewChange, canSuggestChange, canViewPick, isAdmin, isStaff, roleOf, type Viewer } from "./permissions.js";
+import { assertCategoriesOf, closePendingRequests, storedCategories, type PickService } from "./picks.js";
 
 export const CHANGE_PAGE_SIZE = 20;
 
@@ -51,7 +52,9 @@ export function toChangeRequestDto(row: ChangeRequestRow, viewer: Viewer, curren
   }));
   return {
     id: row.id,
+    type: row.type === "removal" ? "removal" : "edit",
     pick: row.pick ? { id: row.pick.id, title: row.pick.title, kind: row.pick.kind } : null,
+    pick_title: row.pick?.title ?? row.pick_title ?? null,
     member: { id: row.member?.id ?? "", username: row.member?.username ?? "someone" },
     owner: row.owner ? { id: row.owner.id, username: row.owner.username } : null,
     changes,
@@ -101,12 +104,41 @@ export function createChangeRequestService(storage: Storage, picks: PickService)
       if (after.categories) after.categories = assertCategoriesOf((after.kind as PickRow["kind"]) ?? pick.kind, after.categories as string[]);
       // Never retried (a create may insert and then fail on its response).
       const row = await storage.createChangeRequest({
+        type: "edit",
+        pick_title: pick.title,
         pick: pick.id,
         member: member.id,
         owner: pick.member.id,
         changes: after,
         before,
         message: input.message ?? null,
+        status: "pending",
+      });
+      return toChangeRequestDto(row, member, pick);
+    },
+
+    async requestRemoval(member: MemberRow, pickId: string, input: RemovalRequestInput): Promise<ChangeRequest> {
+      if (!(await available()) || (await storage.pendingMigration()).includes(`${COLLECTIONS.changeRequests}.type`)) {
+        throw unavailable("Removal requests aren't available yet — try again shortly");
+      }
+      const pick = await storage.getPick(pickId);
+      if (!pick || !canViewPick(member, pick)) throw notFound("Pick not found");
+      if (!canRequestRemoval(member, pick)) {
+        if (canDeletePick(member, pick)) throw badRequest("You can delete this yourself");
+        throw forbidden("Only shared picks can be reported for removal");
+      }
+      const open = await storage.listChangeRequests({ pickId: pick.id, memberId: member.id, status: "pending", limit: 50 });
+      if (open.some((r) => r.type === "removal")) throw conflict("You've already asked for this to be removed — it's waiting for review");
+      // Never retried (a create may insert and then fail on its response).
+      const row = await storage.createChangeRequest({
+        type: "removal",
+        pick_title: pick.title,
+        pick: pick.id,
+        member: member.id,
+        owner: pick.member.id,
+        changes: {},
+        before: {},
+        message: input.message,
         status: "pending",
       });
       return toChangeRequestDto(row, member, pick);
@@ -135,7 +167,14 @@ export function createChangeRequestService(storage: Storage, picks: PickService)
       }
       if (row.status !== "pending") throw conflict(`Already ${row.status}`);
       let current: PickRow | undefined;
-      if (input.decision === "approve") {
+      if (input.decision === "approve" && row.type === "removal") {
+        const pick = row.pick ? await storage.getPick(row.pick.id) : null;
+        if (!pick) throw notFound("The pick is already gone");
+        // Its open requests are settled first; this one is then saved as approved below, and
+        // survives the delete (its link to the pick is cleared, its title kept).
+        await closePendingRequests(storage, pick.id, viewer.id, "The item was removed");
+        await picks.removeApproved(pick);
+      } else if (input.decision === "approve") {
         const pick = row.pick ? await storage.getPick(row.pick.id) : null;
         if (!pick) throw notFound("The pick is gone");
         // Re-validated as an edit: the rules an owner's own edit follows apply here too.

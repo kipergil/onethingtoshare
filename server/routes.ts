@@ -9,6 +9,7 @@ import { IMAGE_WIDTHS, MAX_IMAGE_BYTES, sniffImageType } from "../shared/images.
 import { myOneUpdateSchema,
   changeListQuerySchema,
   changeRequestCreateSchema,
+  removalRequestSchema,
   changeReviewSchema,
   memberListQuerySchema,
   memberRoleUpdateSchema,
@@ -300,6 +301,17 @@ export function buildRoutes(deps: RouteDeps): Router {
       parse(changeRequestCreateSchema.shape.changes, (req.body as { changes?: unknown } | undefined)?.changes ?? {});
       const input = parse(changeRequestCreateSchema, req.body);
       res.status(201).json(await changes.create(member, String(req.params.id), input));
+    }),
+  );
+
+  router.post(
+    "/picks/:id/removal",
+    suggestLimiter,
+    isAuthenticated,
+    wrap(async (req, res) => {
+      const member = await requireMember(req);
+      const input = parse(removalRequestSchema, req.body);
+      res.status(201).json(await changes.requestRemoval(member, String(req.params.id), input));
     }),
   );
 

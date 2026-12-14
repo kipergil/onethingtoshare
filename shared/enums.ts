@@ -101,6 +101,10 @@ export function isMemberRole(value: unknown): value is MemberRole {
 }
 
 /** A suggested change waits for review, then is approved (applied to the pick) or rejected. */
+/** A change request either edits a pick or asks for it to be removed. */
+export const CHANGE_REQUEST_TYPES = ["edit", "removal"] as const;
+export type ChangeRequestType = (typeof CHANGE_REQUEST_TYPES)[number];
+
 export const CHANGE_REQUEST_STATUSES = ["pending", "approved", "rejected"] as const;
 export type ChangeRequestStatus = (typeof CHANGE_REQUEST_STATUSES)[number];
 

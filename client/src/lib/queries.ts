@@ -2,7 +2,7 @@ import type { Cover, CoverLookupRequest } from "@shared/covers";
 import type { ShareDraft, ShareDraftRequest } from "@shared/share";
 import { keepPreviousData, useMutation, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import type { PickKind } from "@shared/enums";
-import type { ChangeRequestCreateInput, ChangeReviewInput, CommentCreateInput, PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "@shared/schemas";
+import type { ChangeRequestCreateInput, ChangeReviewInput, CommentCreateInput, RemovalRequestInput, PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "@shared/schemas";
 import type { ChangeRequest, ChangeRequestList, StaffMember } from "@shared/types";
 import type { ChangeRequestStatus, MemberRole } from "@shared/enums";
 import type { Comment, DiscoverResponse, FavoritesResponse, FeedResponse, LikeResponse, LinkPreview, Me, MeResponse, MyPicksResponse, Pick, PickSocial, SimilarResponse, ProfileResponse, UploadedImage } from "@shared/types";
@@ -314,6 +314,15 @@ export function useSuggestChange(pickId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: ChangeRequestCreateInput) => api.post<ChangeRequest>(`/picks/${pickId}/changes`, input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["changes"] }),
+  });
+}
+
+export function useRequestRemoval(pickId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: RemovalRequestInput) => api.post<ChangeRequest>(`/picks/${pickId}/removal`, input),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["changes"] }),
   });
 }

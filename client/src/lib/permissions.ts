@@ -17,6 +17,8 @@ export function viewerCan(me: Me | undefined, pick: Pick) {
     remove: owner || me?.role === "admin",
     /** Suggest a change for review (signed-out visitors are sent to sign in first). */
     suggest: !edit && pick.status === "published",
+    /** Ask for it to be removed, for review (whoever can't delete it themselves). */
+    requestRemoval: !(owner || me?.role === "admin") && pick.status === "published",
     /** Approve or reject suggestions on it. */
     review: edit,
   };

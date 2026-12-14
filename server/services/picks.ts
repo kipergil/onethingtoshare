@@ -6,7 +6,7 @@ import { MAX_IMAGES_PER_PICK } from "../../shared/images.js";
 import { completenessOf } from "../../shared/completeness.js";
 import type { PickCreateInput, PickUpdateInput } from "../../shared/schemas.js";
 import type { FeedResponse, MyPicksResponse, Pick as PickDto, SimilarResponse } from "../../shared/types.js";
-import type { MemberRow, PickRow, Storage } from "../storage.js";
+import { COLLECTIONS, type MemberRow, type PickRow, type Storage } from "../storage.js";
 import { AppError, badRequest, forbidden, notFound } from "./errors.js";
 import { shapePickCreate, shapePickUpdate } from "./payload.js";
 import { canDeletePick, canEditPick, canViewPick, isOwner, type Viewer } from "./permissions.js";
@@ -112,7 +112,25 @@ export function rankSimilar(pick: PickRow, candidates: PickRow[], limit = SIMILA
   return scored.slice(0, limit).map((s) => s.c);
 }
 
+/**
+ * Settle the open requests on a pick that's going away, so none is left waiting on nothing.
+ * A removal being approved is closed here too and then marked approved by its caller.
+ */
+export async function closePendingRequests(storage: Storage, pickId: string, reviewerId: string, note: string) {
+  if (!(await storage.hasCollection(COLLECTIONS.changeRequests))) return;
+  const open = await storage.listChangeRequests({ pickId, status: "pending", limit: 200 });
+  const now = new Date().toISOString();
+  for (const r of open) {
+    await storage.updateChangeRequest(r.id, { status: "rejected", reviewer: reviewerId, review_note: note, date_reviewed: now });
+  }
+}
+
 export function createPickService(storage: Storage) {
+  async function deletePickAndImages(pick: PickRow) {
+    await storage.deletePick(pick.id);
+    await deleteImages(storage, Array.isArray(pick.images) ? pick.images : []);
+  }
+
   async function loadEditable(viewer: Viewer, id: string): Promise<PickRow> {
     const pick = await storage.getPick(id);
     if (!pick || !canViewPick(viewer, pick)) throw notFound("Pick not found");
@@ -303,9 +321,12 @@ export function createPickService(storage: Storage) {
     async remove(member: MemberRow, id: string) {
       const pick = await loadVisible(member, id);
       if (!canDeletePick(member, pick)) throw forbidden("Only the person who shared this can delete it");
-      await storage.deletePick(id);
-      await deleteImages(storage, Array.isArray(pick.images) ? pick.images : []);
+      await closePendingRequests(storage, pick.id, member.id, "The item was deleted");
+      await deletePickAndImages(pick);
     },
+
+    /** Delete a pick a removal request was approved for (the reviewer's right was checked there). */
+    removeApproved: (pick: PickRow) => deletePickAndImages(pick),
   };
 }
 export type PickService = ReturnType<typeof createPickService>;

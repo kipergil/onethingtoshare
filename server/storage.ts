@@ -4,7 +4,7 @@
  * migration degrades instead of failing.
  */
 import { aggregate, createItem, deleteFile, deleteItem, readFile, readFolders, readItem, readItems, updateItem, uploadFiles } from "@directus/sdk";
-import type { ChangeRequestStatus, MemberRole, PickKind, PickStatus } from "../shared/enums.js";
+import type { ChangeRequestStatus, ChangeRequestType, MemberRole, PickKind, PickStatus } from "../shared/enums.js";
 import type { AllowedImageType } from "../shared/images.js";
 import { createDirectusClient, createFieldProbe, isDirectusResponseError, type DirectusClient } from "./lib/directus.js";
 import { SchemaGuard } from "./lib/schema-guard.js";
@@ -90,7 +90,11 @@ export interface CommentRow {
 
 export interface ChangeRequestRow {
   id: string;
+  /** "edit" (the default) or "removal". Absent before the field's migration. */
+  type?: ChangeRequestType | null;
+  /** Null once the pick is removed; pick_title keeps its name. */
   pick: { id: string; title: string; kind: PickKind } | null;
+  pick_title?: string | null;
   /** Who suggested it. */
   member: PickMemberRef;
   /** Whose pick it is. */
@@ -109,6 +113,8 @@ export interface ChangeRequestWrite {
   pick: string;
   member: string;
   owner: string;
+  type: ChangeRequestType;
+  pick_title: string;
   changes: Record<string, unknown>;
   before: Record<string, unknown>;
   message: string | null;
@@ -274,6 +280,8 @@ const COMMENT_FIELDS = ["id", "pick", "body", "date_created", "member.id", "memb
 
 const CHANGE_FIELDS = [
   "id",
+  "type",
+  "pick_title",
   "changes",
   "before",
   "message",
@@ -649,8 +657,10 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     },
 
     async listChangeRequests(q) {
-      return req<ChangeRequestRow[]>(
-        readItems(CR as never, { fields: [...CHANGE_FIELDS], filter: changeFilter(q), sort: ["-date_created"], limit: q.limit, offset: q.offset ?? 0 } as never),
+      return guard.run(CR, [...CHANGE_FIELDS], (fields) =>
+        req<ChangeRequestRow[]>(
+          readItems(CR as never, { fields, filter: changeFilter(q), sort: ["-date_created"], limit: q.limit, offset: q.offset ?? 0 } as never),
+        ),
       );
     },
 
@@ -661,7 +671,7 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
 
     async getChangeRequest(id) {
       try {
-        return await req<ChangeRequestRow>(readItem(CR as never, id, { fields: [...CHANGE_FIELDS] } as never));
+        return await guard.run(CR, [...CHANGE_FIELDS], (fields) => req<ChangeRequestRow>(readItem(CR as never, id, { fields } as never)));
       } catch (err) {
         if (isNotFound(err)) return null;
         throw err;
@@ -669,12 +679,16 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     },
 
     async createChangeRequest(data) {
-      // Never retried: a create may insert and only then fail on the response projection.
-      return req<ChangeRequestRow>(createItem(CR as never, { ...data } as never, { fields: [...CHANGE_FIELDS] } as never));
+      // Never retried: the schema question is settled first (fields the live schema lacks are dropped),
+      // because a create may insert and only then fail on the response projection.
+      return guard.create(CR, [...CHANGE_FIELDS], { ...data }, (fields, payload) =>
+        req<ChangeRequestRow>(createItem(CR as never, payload as never, { fields } as never)),
+      );
     },
 
     async updateChangeRequest(id, patch) {
-      return req<ChangeRequestRow>(updateItem(CR as never, id, { ...patch } as never, { fields: [...CHANGE_FIELDS] } as never));
+      const payload: Record<string, unknown> = { ...patch };
+      return guard.run(CR, [...CHANGE_FIELDS], (fields) => req<ChangeRequestRow>(updateItem(CR as never, id, payload as never, { fields } as never)), payload);
     },
 
     async listMembers(q) {

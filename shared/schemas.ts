@@ -87,6 +87,17 @@ export const changeRequestCreateSchema = z
   .strict();
 export type ChangeRequestCreateInput = z.infer<typeof changeRequestCreateSchema>;
 
+/** Asking for someone else's pick to be removed: a short reason is required. */
+export const removalRequestSchema = z
+  .object({
+    message: z
+      .string()
+      .transform((v) => v.trim())
+      .pipe(z.string().min(3, "Say briefly why it should be removed").max(500)),
+  })
+  .strict();
+export type RemovalRequestInput = z.infer<typeof removalRequestSchema>;
+
 export const changeReviewSchema = z
   .object({
     decision: z.enum(["approve", "reject"]),
