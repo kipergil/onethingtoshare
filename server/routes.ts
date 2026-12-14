@@ -38,6 +38,7 @@ import type { MessageReader, ReaderImage } from "./lib/anthropic.js";
 /** Wide enough to read a pack or a caption, small enough to keep the model call quick. */
 const READER_IMAGE_WIDTH = 1280;
 import { shareDraftRequestSchema } from "../shared/share.js";
+import { feedbackRecord, feedbackSchema } from "../shared/feedback.js";
 import { coverLookupRequestSchema } from "../shared/covers.js";
 import type { CoverFinder } from "./lib/covers.js";
 import { draftFromShare } from "./services/share.js";
@@ -88,6 +89,7 @@ export function buildRoutes(deps: RouteDeps): Router {
   const likeLimiter = limiter(60_000, 60); // like / unlike taps
   const commentLimiter = limiter(10 * 60_000, 20); // comments: spam protection
   const suggestLimiter = limiter(10 * 60_000, 20); // suggested changes: spam protection
+  const feedbackLimiter = limiter(60 * 60_000, 10); // the feedback widget: anyone may send, so keep it tight
   const social = createSocialService(storage);
   const changes = createChangeRequestService(storage, picks);
 
@@ -429,6 +431,24 @@ export function buildRoutes(deps: RouteDeps): Router {
         if (err instanceof SsrfError) throw badRequest(err.message);
         throw new AppError(502, "preview_failed", "Couldn't read that page");
       }
+    }),
+  );
+
+  // The feedback widget (kipergil.github.io/feedback) posts here as <data-endpoint>/items/feedback.
+  // Anyone may send; the server checks the message, fixes the app name and forwards it to the
+  // shared Directus collection, so the browser never talks to Directus.
+  router.post(
+    "/feedback/items/feedback",
+    feedbackLimiter,
+    wrap(async (req, res) => {
+      const input = parse(feedbackSchema, req.body);
+      try {
+        await storage.sendFeedback(feedbackRecord(input, req.hostname));
+      } catch (err) {
+        console.warn("[feedback] not sent:", err instanceof Error ? err.message : err);
+        throw new AppError(502, "feedback_failed", "Couldn't send that just now");
+      }
+      res.status(204).end();
     }),
   );
 

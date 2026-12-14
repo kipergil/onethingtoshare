@@ -20,6 +20,8 @@ export interface FakeCollection {
   setNull?: string[];
   /** fields that must be unique */
   unique?: string[];
+  /** Anyone (no token) may create rows here, as Directus's public role does for the shared feedback collection. */
+  publicCreate?: boolean;
   rows: Array<Record<string, unknown>>;
 }
 
@@ -321,7 +323,8 @@ export async function startFakeDirectus(schema: FakeSchema, opts: { token?: stri
     req.on("data", (c) => chunks.push(c));
     req.on("end", async () => {
       const url = new URL(req.url ?? "/", "http://fake");
-      if (req.headers.authorization !== `Bearer ${token}`) {
+      const publicCreate = !req.headers.authorization && req.method === "POST" && schema[/^\/items\/([^/]+)$/.exec(url.pathname)?.[1] ?? ""]?.publicCreate;
+      if (!publicCreate && req.headers.authorization !== `Bearer ${token}`) {
         res.writeHead(401, { "content-type": "application/json" });
         return res.end(JSON.stringify({ errors: [{ message: "Invalid token", extensions: { code: "INVALID_CREDENTIALS" } }] }));
       }

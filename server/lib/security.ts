@@ -33,7 +33,8 @@ export function buildCspDirectives(opts: { clerkFrontendApi: string | null; dev:
     objectSrc: ["'none'"],
     frameAncestors: ["'none'"],
     formAction: ["'self'"],
-    scriptSrc: ["'self'", ...clerk, clerkProtect, turnstile, ...(opts.dev ? ["'unsafe-inline'"] : [])],
+    // kipergil.github.io: the feedback widget's script (it posts to our own /api/feedback).
+    scriptSrc: ["'self'", ...clerk, clerkProtect, turnstile, "https://kipergil.github.io", ...(opts.dev ? ["'unsafe-inline'"] : [])],
     styleSrc: ["'self'", "'unsafe-inline'"],
     imgSrc: ["'self'", "data:", "blob:", "https:"],
     fontSrc: ["'self'", "data:"],
