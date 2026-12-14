@@ -114,6 +114,7 @@ Every name is listed in `.env.example`. Only `VITE_*` values reach the browser.
 | `CLERK_SECRET_KEY` | server | Clerk backend key (session verification, JIT profile lookup) |
 | `CLERK_WEBHOOK_SIGNING_SECRET` | server | Svix signing secret of the Clerk webhook endpoint |
 | `ANTHROPIC_API_KEY` | server, optional | Lets Claude read forwarded messages. Without it, shares are still drafted from the link's page and the raw text |
+| `DRIVE_BRIDGE_URL`, `DRIVE_BRIDGE_TOKEN` | weekly WhatsApp import (GitHub Action) only | The Drive bridge web app and its secret — see `docs/whatsapp-import/README.md`. Never set on Vercel. |
 
 ---
 
@@ -211,3 +212,7 @@ The suite tests rules rather than plumbing: permission resolution, image rules (
 `npm run directus:backfill:pick-completeness [-- --dry-run]` sets `completeness` on every pick from its picture and link. Run it once after `schema:apply` first adds the field; it only writes picks whose score differs, so re-running it changes nothing.
 
 `docs/imports/uk-oburlar/review.html` is the review list for the WhatsApp group import posted under **@uk-oburlar**: recommendations extracted by Claude, with no member names or phone numbers.
+
+### Weekly WhatsApp import
+
+`.github/workflows/whatsapp-import.yml` runs every Monday (and on demand). If an export is waiting in the Drive folder `uk-oburlar-exports`, it posts the new recommendations under **@uk-oburlar** and deletes the file; with no file it stops. The code is in `importer/` (`npm run importer:whatsapp`), the run log is the `otts_import_runs` collection, and setup — the Drive bridge script and the five secrets — is in [`docs/whatsapp-import/README.md`](docs/whatsapp-import/README.md).

@@ -16,7 +16,7 @@ export default defineConfig({
           name: "server",
           environment: "node",
           globals: true,
-          include: ["shared/**/*.test.ts", "server/**/*.test.ts"],
+          include: ["shared/**/*.test.ts", "server/**/*.test.ts", "importer/**/*.test.ts"],
         },
       },
       {

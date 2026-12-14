@@ -103,6 +103,10 @@ const COLLECTION_PERMISSIONS: PermissionDef[] = [
     },
   }),
   P("otts_likes", "delete"),
+  P("otts_import_runs", "read"),
+  P("otts_import_runs", "create", {
+    validation: { _and: [{ source: { _submitted: true } }, { last_message_at: { _submitted: true } }] },
+  }),
   P("otts_dislikes", "read"),
   P("otts_dislikes", "create", {
     validation: {
