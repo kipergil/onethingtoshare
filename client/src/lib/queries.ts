@@ -5,8 +5,8 @@ import type { PickKind, PickStatus } from "@shared/enums";
 import type { ChangeRequestCreateInput, ChangeReviewInput, CommentCreateInput, RemovalRequestInput, PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "@shared/schemas";
 import type { ChangeRequest, ChangeRequestList, StaffMember } from "@shared/types";
 import type { ChangeRequestStatus, MemberRole } from "@shared/enums";
-import type { Comment, DiscoverResponse, FavoritesResponse, FeedResponse, FeedSectionsResponse, LikeResponse, LinkPreview, Me, MeResponse, MyPicksResponse, Pick, PickSocial, SimilarResponse, ProfileResponse, UploadedImage } from "@shared/types";
-import { useMemo } from "react";
+import type { AdjacentResponse, Comment, DiscoverResponse, FavoritesResponse, FeedResponse, FeedSectionsResponse, LikeResponse, LinkPreview, Me, MeResponse, MyPicksResponse, Pick, PickSocial, SimilarResponse, ProfileResponse, UploadedImage } from "@shared/types";
+import { useEffect, useMemo } from "react";
 import { useApi } from "./api";
 
 export const keys = {
@@ -186,6 +186,26 @@ export function findListedPick(qc: QueryClient, id: string): Pick | undefined {
  * One pick. Opened from a list, it shows at once from what the list already had, and the
  * full pick replaces it when it arrives (isPlaceholderData says which one is showing).
  */
+/** The items before and after one, for Previous / Next on its page (server: picks.adjacent). */
+export function useAdjacent(id: string | undefined, category: string | null) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const query = useQuery({
+    queryKey: ["adjacent", id ?? "", category ?? ""],
+    queryFn: () => api.get<AdjacentResponse>(`/picks/${id}/adjacent${category ? `?category=${encodeURIComponent(category)}` : ""}`),
+    enabled: !!id,
+    staleTime: 60_000,
+  });
+  // Fetch the neighbours ahead, so stepping to one shows it straight away.
+  const { prev, next } = query.data ?? {};
+  useEffect(() => {
+    for (const n of [prev, next]) {
+      if (n) void qc.prefetchQuery({ queryKey: keys.pick(n.id), queryFn: () => api.get<Pick>(`/picks/${n.id}`), staleTime: 60_000 });
+    }
+  }, [prev, next, qc, api]);
+  return query;
+}
+
 export function usePick(id: string | undefined) {
   const api = useApi();
   const qc = useQueryClient();

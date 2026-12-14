@@ -130,6 +130,21 @@ export interface SimilarResponse {
   picks: Pick[];
 }
 
+/** A neighbour in the list an item page steps through with Previous / Next. */
+export interface AdjacentPick {
+  id: string;
+  title: string;
+}
+
+/** The items before and after one in feed order, within its type and (when it has one) a tag. */
+export interface AdjacentResponse {
+  kind: string;
+  /** The tag the list is limited to, or null for the whole type. */
+  category: string | null;
+  prev: AdjacentPick | null;
+  next: AdjacentPick | null;
+}
+
 /** One pick in a feed section, with what put it there. */
 export interface SectionItem {
   pick: Pick;

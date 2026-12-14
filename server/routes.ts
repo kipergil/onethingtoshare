@@ -285,6 +285,15 @@ export function buildRoutes(deps: RouteDeps): Router {
   );
 
   router.get(
+    "/picks/:id/adjacent",
+    wrap(async (req, res) => {
+      const viewer = await getCurrentUser(req);
+      const category = typeof req.query.category === "string" ? req.query.category.slice(0, 64) : null;
+      res.json(await picks.adjacent(viewer, String(req.params.id), category));
+    }),
+  );
+
+  router.get(
     "/picks/:id/similar",
     wrap(async (req, res) => {
       const viewer = await getCurrentUser(req);

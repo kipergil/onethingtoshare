@@ -107,6 +107,11 @@ function matches(row: Record<string, unknown>, filter: unknown): boolean {
           if (arg === "") throw new Error('Invalid query. You can\'t filter for an empty string in "_neq".');
           return String(v) !== String(arg);
         case "_gte": return v != null && String(v) >= String(arg);
+        // Like Directus: a uuid can be sorted but not compared.
+        case "_lt": if (field === "id") throw new Error('Invalid query. "uuid" field type does not contain the "_lt" filter operator.');
+          return v != null && (typeof v === "number" ? v < Number(arg) : String(v) < String(arg));
+        case "_gt": if (field === "id") throw new Error('Invalid query. "uuid" field type does not contain the "_gt" filter operator.');
+          return v != null && (typeof v === "number" ? v > Number(arg) : String(v) > String(arg));
         case "_in": return (arg as unknown[]).includes(v);
         // A csv field is stored as "a,b": _contains is a substring match on that text.
         case "_contains": return (Array.isArray(v) ? v.join(",") : String(v ?? "")).includes(String(arg));
