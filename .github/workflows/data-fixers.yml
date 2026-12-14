@@ -1,0 +1,45 @@
+# On-demand data fixers. Each only fills gaps and is safe to re-run.
+# - store-covers: supermarket products with no picture get their supermarket's logo; an empty brand
+#   is filled for a store's own label (rules: shared/stores.ts).
+name: Data fixers
+
+on:
+  workflow_dispatch:
+    inputs:
+      fixer:
+        description: Which fixer to run
+        type: choice
+        options: [store-covers]
+        default: store-covers
+      dry_run:
+        description: Report only (nothing written)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: data-fixers
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    env:
+      DIRECTUS_URL: ${{ secrets.DIRECTUS_URL }}
+      # The fixers only read and update the app's own picks, which the app's service token may do.
+      DIRECTUS_ADMIN_TOKEN: ${{ secrets.DIRECTUS_SERVICE_TOKEN }}
+      APP_URL: https://onethingtoshare.vercel.app
+      FLAGS: ${{ inputs.dry_run && '--dry-run' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm --prefix directus ci
+      - name: Run ${{ inputs.fixer }}
+        run: npm run -s directus:fix:${{ inputs.fixer }} -- $FLAGS

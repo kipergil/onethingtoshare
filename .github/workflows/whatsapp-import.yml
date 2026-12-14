@@ -43,3 +43,8 @@ jobs:
       - run: npm ci
       - name: Import
         run: npm run -s importer:whatsapp $FLAGS
+      - name: Supermarket logos for products with no picture
+        run: npm ci --prefix directus && npm run -s directus:fix:store-covers $FLAGS
+        env:
+          DIRECTUS_ADMIN_TOKEN: ${{ secrets.DIRECTUS_SERVICE_TOKEN }}
+          APP_URL: https://onethingtoshare.vercel.app
