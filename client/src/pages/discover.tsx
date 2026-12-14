@@ -1,4 +1,4 @@
-import { Layers } from "lucide-react";
+import { ArrowUpRight, Heart, Layers, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { FILTER_KIND_ORDER, isPickKind, type PickKind } from "@shared/enums";
@@ -47,11 +47,29 @@ export default function DiscoverPage() {
       <PageNav className="mb-2" />
       <p className="label-caps hidden text-muted-foreground sm:block">Discover</p>
       <h1 className="font-display text-2xl font-semibold tracking-tight sm:mt-2 sm:text-5xl">Find your next one</h1>
-      <p className="mt-1 max-w-xl text-sm text-muted-foreground sm:mt-2 sm:text-base">
-        Swipe right to like, left to skip.<span className="hidden sm:inline"> Likes go to your favorites.</span>
+      <p className="mt-1 max-w-2xl text-sm text-muted-foreground sm:mt-2 sm:text-base">
+        Picks from other members, one card at a time. Decide on each and the next one comes up.
       </p>
+      <ul aria-label="How to use it" className="mt-2 flex max-w-3xl flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground sm:text-sm">
+        <li>
+          <Heart aria-hidden className="mr-1 inline h-3.5 w-3.5 fill-current align-[-2px] text-accent" />
+          <strong className="font-semibold text-foreground">Like</strong>: swipe right, ♥ or →. It's saved to your favorites.
+        </li>
+        <li>
+          <X aria-hidden className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />
+          <strong className="font-semibold text-foreground">Skip</strong>: swipe left, ✕ or ←.
+        </li>
+        <li>
+          <RotateCcw aria-hidden className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />
+          <strong className="font-semibold text-foreground">Undo</strong> takes back the last one.
+        </li>
+        <li>
+          <ArrowUpRight aria-hidden className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />
+          <strong className="font-semibold text-foreground">Details</strong> opens the full story beside the cards.
+        </li>
+      </ul>
 
-      <nav aria-label="What to discover" className="mt-3 flex flex-wrap gap-1.5 sm:mt-5">
+      <nav aria-label="What to discover" className="mt-3 flex flex-wrap gap-1.5 sm:mt-5 lg:flex-nowrap lg:overflow-x-auto lg:[scrollbar-width:none]">
         <KindChip active={!kind} onClick={() => navigate("/discover")}>
           <Layers className="h-3.5 w-3.5" aria-hidden /> Everything
         </KindChip>

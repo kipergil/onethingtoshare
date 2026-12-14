@@ -209,10 +209,10 @@ export function SiteHeader() {
 
         {/* Wider screens: everything inline. */}
         <nav className="ml-auto hidden items-center gap-1 sm:flex" aria-label="Main">
+          <SearchLink />
           <NavLink href="/">Feed</NavLink>
           <NavLink href="/discover">Discover</NavLink>
           <NavLink href="/how-it-works">How it works</NavLink>
-          <SearchLink />
           <Show when="signed-in">
             <NavLink href="/me">My picks</NavLink>
             <NavLink href="/favorites">Favorites</NavLink>

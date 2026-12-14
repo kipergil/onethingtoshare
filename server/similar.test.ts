@@ -1,6 +1,6 @@
 /**
  * Similar picks under an item: same kind first, then more shared tags, then the same maker;
- * never the pick itself or a draft, at most five.
+ * never the pick itself or a draft, at most six.
  */
 import request from "supertest";
 import { afterEach, describe, expect, it } from "vitest";
@@ -47,12 +47,12 @@ describe("similar picks", () => {
     expect(ids(res.body)).toEqual(["both-tags", "one-tag", "same-author", "plain"]);
   });
 
-  it("shows at most five", async () => {
+  it("shows at most six", async () => {
     const { app, pick } = await boot();
     pick("me", { categories: "crime" });
     for (let i = 0; i < 8; i++) pick(`b${i}`, { categories: "crime" });
     const res = await request(app).get("/api/picks/me/similar");
-    expect(res.body.picks).toHaveLength(5);
+    expect(res.body.picks).toHaveLength(6);
     expect(ids(res.body)).not.toContain("me");
   });
 

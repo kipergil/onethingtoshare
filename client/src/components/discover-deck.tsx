@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type PanInfo } from "framer-motion";
-import { ArrowUpRight, Heart, RotateCcw, X } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Heart, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { PICK_KIND_CREATOR } from "@shared/enums";
@@ -13,6 +13,7 @@ import { MemberAvatar } from "./member-avatar";
 import { MyOneBadge } from "./my-one";
 import { coverOf, pickHref } from "./pick-card";
 import { KIND_BG, PickCover } from "./pick-cover";
+import { PickSheet } from "./pick-sheet";
 
 interface Decision {
   pick: Pick;
@@ -43,12 +44,15 @@ export function DiscoverDeck({
   const [history, setHistory] = useState<Decision[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [lastAction, setLastAction] = useState<SwipeAction>("skip");
+  // The pick whose details are open in the side panel.
+  const [details, setDetails] = useState<Pick | null>(null);
 
   const decided = useMemo(() => new Set(history.map((h) => h.pick.id)), [history]);
   const skipped = useMemo(() => new Set(skips), [skips]);
   const queue = useMemo(() => picks.filter((p) => !decided.has(p.id) && !skipped.has(p.id)), [picks, decided, skipped]);
   const current = queue[0];
   const next = queue[1];
+  const after = queue[2];
 
   const decide = useCallback(
     (action: SwipeAction) => {
@@ -85,7 +89,7 @@ export function DiscoverDeck({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (details || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       if (e.key === "ArrowRight") decide("like");
       else if (e.key === "ArrowLeft") decide("skip");
@@ -94,7 +98,7 @@ export function DiscoverDeck({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [decide]);
+  }, [decide, details]);
 
   const last = history[history.length - 1];
   const likedCount = history.filter((h) => h.action === "like").length;
@@ -103,16 +107,29 @@ export function DiscoverDeck({
     <div className="mx-auto w-full max-w-md">
       <div className="relative">
         {current ? (
-          <div className="grid [&>*]:col-start-1 [&>*]:row-start-1">
-            {next ? <DeckCard key={`under-${next.id}`} pick={next} under /> : null}
-            <AnimatePresence initial={false} custom={lastAction}>
-              <SwipeCard key={current.id} pick={current} onDecide={decide} />
-            </AnimatePresence>
-          </div>
+          <>
+            {/* The next cards fan out behind the top one, so it's plain there are more to go. */}
+            <div className="grid [&>*]:col-start-1 [&>*]:row-start-1">
+              {after ? <DeckCard key={`under2-${after.id}`} pick={after} depth={2} /> : null}
+              {next ? <DeckCard key={`under-${next.id}`} pick={next} depth={1} /> : null}
+              <AnimatePresence initial={false} custom={lastAction}>
+                <SwipeCard key={current.id} pick={current} onDecide={decide} onDetails={() => setDetails(current)} />
+              </AnimatePresence>
+            </div>
+            {/* Arrows beside the card do what a swipe does: left skips, right likes. */}
+            <SideArrow side="left" onClick={() => decide("skip")} />
+            <SideArrow side="right" onClick={() => decide("like")} />
+          </>
         ) : (
           empty
         )}
       </div>
+      <PickSheet
+        pick={details}
+        onClose={() => setDetails(null)}
+        onSkip={details && details.id === current?.id ? () => (setDetails(null), decide("skip")) : undefined}
+        onLike={details && details.id === current?.id ? () => (setDetails(null), decide("like")) : undefined}
+      />
 
       {/* On phones the buttons stay pinned to the bottom of the screen while the deck is in view. */}
       <div className="sticky bottom-3 z-sticky mx-auto mt-4 flex w-fit items-center justify-center gap-5 rounded-full bg-background/85 px-3 py-2 backdrop-blur sm:static sm:mt-5 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
@@ -176,8 +193,26 @@ const exitVariants = {
   }),
 };
 
+function SideArrow({ side, onClick }: { side: "left" | "right"; onClick: () => void }) {
+  const Icon = side === "left" ? ChevronLeft : ChevronRight;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={side === "left" ? "Skip (swipe left)" : "Like (swipe right)"}
+      title={side === "left" ? "Skip · ←" : "Like · →"}
+      className={cn(
+        "absolute top-1/2 z-sticky hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-border bg-card/95 text-foreground shadow-md backdrop-blur transition-transform hover:border-foreground/40 active:scale-90 sm:grid",
+        side === "left" ? "-left-16" : "-right-16",
+      )}
+    >
+      <Icon className="h-6 w-6" aria-hidden />
+    </button>
+  );
+}
+
 /** The top card: draggable sideways, tilting as it goes, with LIKE / SKIP showing through. */
-function SwipeCard({ pick, onDecide }: { pick: Pick; onDecide: (a: SwipeAction) => void }) {
+function SwipeCard({ pick, onDecide, onDetails }: { pick: Pick; onDecide: (a: SwipeAction) => void; onDetails: () => void }) {
   const reduce = useReducedMotion();
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-240, 240], [-12, 12]);
@@ -199,7 +234,7 @@ function SwipeCard({ pick, onDecide }: { pick: Pick; onDecide: (a: SwipeAction) 
       exit="exit"
       data-testid="discover-card"
     >
-      <DeckCard pick={pick} />
+      <DeckCard pick={pick} onDetails={onDetails} />
       <motion.span
         style={{ opacity: likeOpacity }}
         className="label-caps pointer-events-none absolute left-4 top-4 -rotate-12 rounded-md border-2 border-accent bg-background/80 px-2.5 py-1 text-lg text-accent"
@@ -219,14 +254,16 @@ function SwipeCard({ pick, onDecide }: { pick: Pick; onDecide: (a: SwipeAction) 
 }
 
 /** A pick's face in the deck: the whole picture, then kind, tags, title, maker, note and who. */
-function DeckCard({ pick, under = false }: { pick: Pick; under?: boolean }) {
+function DeckCard({ pick, depth = 0, onDetails }: { pick: Pick; depth?: 0 | 1 | 2; onDetails?: () => void }) {
   const by = PICK_KIND_CREATOR[pick.kind];
+  const under = depth > 0;
   return (
     <article
       aria-hidden={under || undefined}
       className={cn(
         "flex flex-col overflow-hidden rounded-2xl bg-card text-card-foreground shadow-lg",
-        under && "pointer-events-none translate-y-2 scale-[0.96] opacity-70 shadow-sm",
+        depth === 1 && "pointer-events-none translate-x-3 translate-y-2 rotate-2 scale-[0.96] opacity-80 shadow-md",
+        depth === 2 && "pointer-events-none translate-x-6 translate-y-4 rotate-[4deg] scale-[0.92] opacity-60 shadow-sm",
       )}
     >
       <div className="relative">
@@ -241,7 +278,8 @@ function DeckCard({ pick, under = false }: { pick: Pick; under?: boolean }) {
         <MyOneBadge pick={pick} className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)]" />
       </div>
       <div className="flex flex-col p-4">
-        <div className="flex flex-wrap items-center gap-1.5">
+        {/* One line on wider screens: tags that don't fit fade out at the edge. */}
+        <div className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap sm:overflow-hidden sm:[mask-image:linear-gradient(to_right,black_85%,transparent)] sm:[&>*]:shrink-0 sm:[&_li]:shrink-0 [&_li]:whitespace-nowrap">
           <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold text-kind-ink", KIND_BG[pick.kind])}>
             <KindIcon kind={pick.kind} className="h-3.5 w-3.5" strokeWidth={2} />
             {kindLabel(pick.kind)}
@@ -264,6 +302,12 @@ function DeckCard({ pick, under = false }: { pick: Pick; under?: boolean }) {
             <Link
               href={pickHref(pick.id)}
               onPointerDownCapture={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                // A plain click opens the details beside the deck; a new tab still gets the page.
+                if (!onDetails || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                e.preventDefault();
+                onDetails();
+              }}
               className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-accent hover:bg-accent/10 active:scale-[0.97]"
             >
               Details <ArrowUpRight className="h-4 w-4" aria-hidden />
