@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Pick, SimilarResponse } from "@shared/types";
 import { SimilarPicks } from "./similar-picks";
@@ -37,5 +37,28 @@ describe("SimilarPicks", () => {
     const { container, fetchMock } = renderWith({ picks: [] });
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
     await vi.waitFor(() => expect(container).toBeEmptyDOMElement());
+  });
+});
+
+describe("SimilarPicks loading", () => {
+  it("waits until the section is near the screen before asking", async () => {
+    let fire: (hit: boolean) => void = () => undefined;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(cb: (e: Array<{ isIntersecting: boolean }>) => void) {
+          fire = (hit) => cb([{ isIntersecting: hit }]);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const { fetchMock } = renderWith({ picks: [pick("a")] });
+    expect(screen.getByRole("heading", { name: "More like this" })).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(fetchMock).not.toHaveBeenCalled();
+    act(() => fire(true));
+    expect(await screen.findByRole("link", { name: "Book a" })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

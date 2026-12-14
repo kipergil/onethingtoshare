@@ -31,6 +31,9 @@ export function PickCover({
   alt,
   plain = false,
   onError,
+  srcSet,
+  sizes,
+  priority = false,
 }: {
   kind: PickKind;
   title: string;
@@ -43,25 +46,38 @@ export function PickCover({
   plain?: boolean;
   /** Told when the picture fails to load, so a card can drop its cover area instead. */
   onError?: () => void;
+  /** Sizes of an uploaded photo, so a phone downloads a phone-sized one. */
+  srcSet?: string;
+  sizes?: string;
+  /** The page's main picture: fetched first, not when scrolled to. */
+  priority?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   if (imageUrl && !failed) {
     // The whole picture always shows, whatever its shape: it sits on a blurred, cropped
-    // copy of itself instead of being cut to fit the frame.
+    // copy of itself instead of being cut to fit the frame. Both use the same file, so it
+    // downloads once.
+    const load = priority ? { loading: "eager" as const, ...({ fetchpriority: "high" } as object) } : { loading: "lazy" as const };
     return (
       <div className={cn("relative overflow-hidden bg-muted", className)}>
         <img
           src={imageUrl}
+          srcSet={srcSet}
+          sizes={sizes}
           alt=""
           aria-hidden
-          loading="lazy"
+          {...load}
+          decoding="async"
           referrerPolicy="no-referrer"
           className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl"
         />
         <img
           src={imageUrl}
+          srcSet={srcSet}
+          sizes={sizes}
           alt={alt ?? ""}
-          loading="lazy"
+          {...load}
+          decoding="async"
           referrerPolicy="no-referrer"
           onError={() => {
             setFailed(true);

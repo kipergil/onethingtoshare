@@ -1,42 +1,74 @@
 import { ClerkProvider, useAuth } from "@clerk/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { Route, Switch, useLocation, useSearch } from "wouter";
 import { arrive, scrollToWhenReady } from "@/lib/nav-memory";
 import { RequireAuth } from "@/components/require-auth";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { TokenContext } from "@/lib/api";
 import { makeQueryClient } from "@/lib/query-client";
-import { SignInPage, SignUpPage } from "@/pages/auth";
-import EditPickPage from "@/pages/edit-pick";
-import FeedPage from "@/pages/feed";
-import MyPicksPage from "@/pages/my-picks";
-import FavoritesPage from "@/pages/favorites";
-import DiscoverPage from "@/pages/discover";
-import ShareHelpPage from "@/pages/share-help";
-import HowItWorksPage from "@/pages/how-it-works";
-import SearchPage from "@/pages/search";
-import FeedSettingsPage from "@/pages/feed-settings";
-import NewPickPage from "@/pages/new-pick";
 import NotFound from "@/pages/not-found";
-import PickPage from "@/pages/pick";
-import ProfilePage from "@/pages/profile";
-import SettingsPage from "@/pages/settings";
-import SuggestChangePage from "@/pages/suggest-change";
-import ReviewPage from "@/pages/review";
+
+/**
+ * Each page is its own chunk, so opening one link (a pick shared in a chat, say) downloads
+ * that page and not the whole app. `preload` fetches a chunk ahead of need.
+ */
+// Route components take whatever wouter passes (route params), hence `any`.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function page(load: () => Promise<{ default: ComponentType<any> }>) {
+  return Object.assign(lazy(load), { preload: load });
+}
+const FeedPage = page(() => import("@/pages/feed"));
+const PickPage = page(() => import("@/pages/pick"));
+const ProfilePage = page(() => import("@/pages/profile"));
+const SignInPage = page(() => import("@/pages/auth").then((m) => ({ default: m.SignInPage })));
+const SignUpPage = page(() => import("@/pages/auth").then((m) => ({ default: m.SignUpPage })));
+const EditPickPage = page(() => import("@/pages/edit-pick"));
+const MyPicksPage = page(() => import("@/pages/my-picks"));
+const FavoritesPage = page(() => import("@/pages/favorites"));
+const DiscoverPage = page(() => import("@/pages/discover"));
+const ShareHelpPage = page(() => import("@/pages/share-help"));
+const HowItWorksPage = page(() => import("@/pages/how-it-works"));
+const SearchPage = page(() => import("@/pages/search"));
+const FeedSettingsPage = page(() => import("@/pages/feed-settings"));
+const NewPickPage = page(() => import("@/pages/new-pick"));
+const SettingsPage = page(() => import("@/pages/settings"));
+const SuggestChangePage = page(() => import("@/pages/suggest-change"));
+const ReviewPage = page(() => import("@/pages/review"));
+
+/** The pages most visits move between, fetched once the browser is idle so the first tap on a card doesn't wait. */
+function usePreloadCommonPages() {
+  useEffect(() => {
+    const go = () => [FeedPage, PickPage, ProfilePage].forEach((p) => void p.preload().catch(() => undefined));
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(go, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = setTimeout(go, 2000);
+    return () => clearTimeout(t);
+  }, []);
+}
 
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as string | undefined;
+
+/** Answers that are the same whoever asks ("More like this" of a published pick). */
+const viewerIndependent = (key: readonly unknown[]) => key[0] === "similar";
 
 /** Feeds the Clerk session token to the API helper; clears cached private data on sign-out. */
 function AuthBridge({ children, client }: { children: React.ReactNode; client: ReturnType<typeof makeQueryClient> }) {
   const { getToken, isSignedIn, isLoaded } = useAuth();
   // Public reads never wait for Clerk: until it has loaded (or if it can't), requests go
-  // out anonymously. When the session state settles or changes, everything refetches so
-  // an owner sees their own drafts and a signed-out visitor sees nothing private.
+  // out anonymously. When the session changes from what those requests were sent as,
+  // everything refetches so an owner sees their own drafts and a signed-out visitor sees
+  // nothing private. A visitor who turns out to be signed out changed nothing: the anonymous
+  // answers stand, rather than every request going out twice.
+  const sentAs = useRef<boolean>(false);
   useEffect(() => {
     if (!isLoaded) return;
-    if (!isSignedIn) client.removeQueries({ queryKey: ["me"] });
-    client.invalidateQueries();
+    const signedIn = !!isSignedIn;
+    if (!signedIn) client.removeQueries({ queryKey: ["me"] });
+    if (signedIn !== sentAs.current) client.invalidateQueries({ predicate: (q) => !viewerIndependent(q.queryKey) });
+    sentAs.current = signedIn;
   }, [isLoaded, isSignedIn, client]);
   const tokenGetter = useCallback(
     () => (isLoaded && isSignedIn ? getToken() : Promise.resolve(null)),
@@ -128,6 +160,7 @@ function Routes() {
 
 export default function App() {
   const [client] = useState(makeQueryClient);
+  usePreloadCommonPages();
   const [, navigate] = useLocation();
   if (!PUBLISHABLE_KEY) {
     return (
@@ -154,7 +187,10 @@ export default function App() {
             </a>
             <SiteHeader />
             <main id="main" className="flex-1">
-              <Routes />
+              {/* While a page's chunk arrives: hold the space, so the footer doesn't flash up. */}
+              <Suspense fallback={<div className="min-h-[70vh]" aria-busy />}>
+                <Routes />
+              </Suspense>
             </main>
             <SiteFooter />
           </div>

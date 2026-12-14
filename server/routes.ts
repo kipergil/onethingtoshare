@@ -37,6 +37,9 @@ import type { MessageReader, ReaderImage } from "./lib/anthropic.js";
 
 /** Wide enough to read a pack or a caption, small enough to keep the model call quick. */
 const READER_IMAGE_WIDTH = 1280;
+
+/** "More like this" of a published pick: a minute in the browser, five on the CDN, ten more stale while it refreshes. */
+export const SIMILAR_CACHE_CONTROL = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
 import { shareDraftRequestSchema } from "../shared/share.js";
 import { feedbackRecord, feedbackSchema } from "../shared/feedback.js";
 import { coverLookupRequestSchema } from "../shared/covers.js";
@@ -277,7 +280,12 @@ export function buildRoutes(deps: RouteDeps): Router {
     "/picks/:id/similar",
     wrap(async (req, res) => {
       const viewer = await getCurrentUser(req);
-      res.json(await picks.similar(viewer, String(req.params.id)));
+      const { body, shared } = await picks.similar(viewer, String(req.params.id));
+      // A published pick's list is the same for everyone: the browser keeps it a minute, the CDN
+      // five, then serves the old one for up to ten more while it fetches a fresh one.
+      if (shared) res.set("cache-control", SIMILAR_CACHE_CONTROL);
+      else res.set("cache-control", "private, no-store");
+      res.json(body);
     }),
   );
 

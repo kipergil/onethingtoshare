@@ -1,6 +1,6 @@
 import type { Cover, CoverLookupRequest } from "@shared/covers";
 import type { ShareDraft, ShareDraftRequest } from "@shared/share";
-import { keepPreviousData, useMutation, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, useInfiniteQuery, type QueryClient } from "@tanstack/react-query";
 import type { PickKind, PickStatus } from "@shared/enums";
 import type { ChangeRequestCreateInput, ChangeReviewInput, CommentCreateInput, RemovalRequestInput, PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "@shared/schemas";
 import type { ChangeRequest, ChangeRequestList, StaffMember } from "@shared/types";
@@ -130,14 +130,57 @@ export function useMyPicks(filters: MyPicksFilters = {}, enabled = true) {
   });
 }
 
-export function useSimilar(id: string | undefined) {
+/** How long a "More like this" list is reused without asking again, and kept after leaving. */
+export const SIMILAR_STALE_MS = 10 * 60_000;
+const SIMILAR_GC_MS = 30 * 60_000;
+
+/**
+ * "More like this" under a pick. It's the same for everyone and changes slowly, so it's kept
+ * for a while and left alone when someone signs in or out. `enabled` lets the page wait until
+ * the section is nearly on screen.
+ */
+export function useSimilar(id: string | undefined, enabled = true) {
   const api = useApi();
-  return useQuery({ queryKey: ["similar", id ?? ""], queryFn: () => api.get<SimilarResponse>(`/picks/${id}/similar`), enabled: !!id, staleTime: 60_000 });
+  return useQuery({
+    queryKey: ["similar", id ?? ""],
+    queryFn: () => api.get<SimilarResponse>(`/picks/${id}/similar`),
+    enabled: !!id && enabled,
+    staleTime: SIMILAR_STALE_MS,
+    gcTime: SIMILAR_GC_MS,
+  });
 }
 
+/** Every pick inside a cached answer: a feed or profile's pages, a list, a profile's "ones". */
+function picksIn(data: unknown): Pick[] {
+  if (!data || typeof data !== "object") return [];
+  const d = data as { pages?: unknown[]; picks?: unknown; ones?: unknown };
+  if (Array.isArray(d.pages)) return d.pages.flatMap(picksIn);
+  return [...(Array.isArray(d.picks) ? (d.picks as Pick[]) : []), ...(Array.isArray(d.ones) ? (d.ones as Pick[]) : [])];
+}
+
+/** A pick already loaded by a list (the feed, a profile, "More like this"…), to show while its own page loads. */
+export function findListedPick(qc: QueryClient, id: string): Pick | undefined {
+  for (const query of qc.getQueryCache().getAll()) {
+    if (query.queryKey[0] === "pick") continue;
+    const found = picksIn(query.state.data).find((p) => p?.id === id);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/**
+ * One pick. Opened from a list, it shows at once from what the list already had, and the
+ * full pick replaces it when it arrives (isPlaceholderData says which one is showing).
+ */
 export function usePick(id: string | undefined) {
   const api = useApi();
-  return useQuery({ queryKey: keys.pick(id ?? ""), queryFn: () => api.get<Pick>(`/picks/${id}`), enabled: !!id });
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: keys.pick(id ?? ""),
+    queryFn: () => api.get<Pick>(`/picks/${id}`),
+    enabled: !!id,
+    placeholderData: () => (id ? findListedPick(qc, id) : undefined),
+  });
 }
 
 function useInvalidatePicks() {
