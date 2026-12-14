@@ -21,6 +21,7 @@ import { Link } from "wouter";
 import { PICK_KINDS } from "@shared/enums";
 import { MAX_CATEGORIES_PER_PICK } from "@shared/categories";
 import { MAX_IMAGES_PER_PICK } from "@shared/images";
+import { PageHeader } from "@/components/page-header";
 import { KindIcon } from "@/components/kind-icon";
 import { Button } from "@/components/ui/button";
 import { kindPlural } from "@/lib/format";
@@ -136,37 +137,40 @@ export default function HowItWorksPage() {
     if (id) document.getElementById(id)?.scrollIntoView();
   }, []);
   return (
-    <div className="container max-w-4xl py-10 sm:py-14">
+    <div className="container py-10 sm:py-14">
       <PageNav />
-      <section>
-        <p className="label-caps text-muted-foreground">How it works</p>
-        <h1 className="mt-3 break-words font-display text-4xl font-semibold min-[400px]:text-5xl leading-[0.95] tracking-tight sm:text-7xl">
-          Recommendations from people, not algorithms.
-        </h1>
-        <p className="mt-5 max-w-2xl text-lg text-foreground/80">
-          One Thing to Share is where people pass on the things they genuinely rate — one at a time, with a reason. No sponsored lists, no
-          endless top tens: just the thing you'd tell a friend about, and the things your friends would tell you.
-        </p>
-        <div className="mt-7 flex flex-wrap gap-3">
-          <Show when="signed-in">
-            <Button asChild size="lg" className="rounded-full">
-              <Link href={newPickHref}>
-                Share your one thing <ArrowRight />
-              </Link>
+      <PageHeader
+        eyebrow="How it works"
+        title="Recommendations from people, not algorithms."
+        titleClassName="text-4xl min-[400px]:text-5xl sm:text-7xl"
+        description={
+          <p className="text-lg">
+            One Thing to Share is where people pass on the things they genuinely rate — one at a time, with a reason. No sponsored lists, no
+            endless top tens: just the thing you'd tell a friend about, and the things your friends would tell you.
+          </p>
+        }
+        actions={
+          <>
+            <Show when="signed-in">
+              <Button asChild size="lg" className="rounded-full">
+                <Link href={newPickHref}>
+                  Share your one thing <ArrowRight />
+                </Link>
+              </Button>
+            </Show>
+            <Show when="signed-out">
+              <Button asChild size="lg" className="rounded-full">
+                <Link href="/sign-up">
+                  Join and share <ArrowRight />
+                </Link>
+              </Button>
+            </Show>
+            <Button asChild size="lg" variant="outline" className="rounded-full">
+              <Link href="/">Browse the feed</Link>
             </Button>
-          </Show>
-          <Show when="signed-out">
-            <Button asChild size="lg" className="rounded-full">
-              <Link href="/sign-up">
-                Join and share <ArrowRight />
-              </Link>
-            </Button>
-          </Show>
-          <Button asChild size="lg" variant="outline" className="rounded-full">
-            <Link href="/">Browse the feed</Link>
-          </Button>
-        </div>
-      </section>
+          </>
+        }
+      />
 
       <section aria-labelledby="steps" className="mt-16">
         <h2 id="steps" className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">

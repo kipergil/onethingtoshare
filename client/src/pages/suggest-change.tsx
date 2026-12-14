@@ -2,6 +2,7 @@ import { CheckCircle2 } from "lucide-react";
 import { useState } from "react";
 import { Link, Redirect, useParams } from "wouter";
 import type { PickUpdateInput } from "@shared/schemas";
+import { PAGE_BODY, PageHeader } from "@/components/page-header";
 import { PageNav, useGoBack } from "@/components/page-nav";
 import { PickForm, valuesFrom } from "@/components/pick-form";
 import { FormSkeleton } from "@/components/skeletons";
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { nameOf } from "@/lib/format";
 import { viewerCan } from "@/lib/permissions";
 import { useFindCover, useLinkPreview, useMe, usePick, useSuggestChange } from "@/lib/queries";
@@ -34,8 +36,8 @@ export default function SuggestChangePage() {
 
   if (suggest.isSuccess && pick.data) {
     return (
-      <div className="container max-w-2xl py-10 sm:py-14">
-        <div className="rounded-lg border border-border bg-paper p-6 sm:p-8" role="status">
+      <div className="container py-10 sm:py-14">
+        <div className="mx-auto max-w-2xl rounded-lg border border-border bg-paper p-6 sm:p-8" role="status">
           <CheckCircle2 className="h-8 w-8 text-accent" aria-hidden />
           <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight">Sent for review</h1>
           <p className="mt-2 text-foreground/80">
@@ -55,16 +57,18 @@ export default function SuggestChangePage() {
   }
 
   return (
-    <div className="container max-w-2xl py-10 sm:py-14">
+    <div className="container py-10 sm:py-14">
       <PageNav fallback={`/p/${id}`} fallbackLabel="Item" />
-      <p className="label-caps text-muted-foreground">Suggest a change</p>
-      <h1 className="mt-2 font-display text-5xl font-semibold tracking-tight">{pick.data?.title ?? " "}</h1>
-      {pick.data ? (
-        <p className="mt-3 text-foreground/80">
-          Shared by {nameOf(pick.data.member)}. Fix what's wrong or missing — they, an editor or an admin approves it before it shows.
-        </p>
-      ) : null}
-      <div className="mt-8">
+      <PageHeader
+        eyebrow="Suggest a change"
+        title={pick.data?.title ?? " "}
+        description={
+          pick.data ? (
+            <p>Shared by {nameOf(pick.data.member)}. Fix what's wrong or missing — they, an editor or an admin approves it before it shows.</p>
+          ) : null
+        }
+      />
+      <div className={cn(PAGE_BODY, "mt-8")}>
         {!pick.data || !me.data ? (
           <FormSkeleton />
         ) : (

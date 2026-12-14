@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { CHANGE_REQUEST_STATUSES, MEMBER_ROLES, MEMBER_ROLE_LABELS, type ChangeRequestStatus, type MemberRole } from "@shared/enums";
 import type { ChangeRequest, StaffMember } from "@shared/types";
+import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { LoadMore } from "@/components/load-more";
 import { MemberAvatar } from "@/components/member-avatar";
@@ -270,17 +271,21 @@ export default function ReviewPage() {
   const staff = isStaffRole(me.data?.member);
 
   return (
-    <div className="container max-w-3xl py-10 sm:py-14">
+    <div className="container py-10 sm:py-14">
       <PageNav />
-      <p className="label-caps text-muted-foreground">{staff ? `${me.data?.member.role === "admin" ? "Admin" : "Editor"} · review` : "Review"}</p>
-      <h1 className="mt-2 font-display text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">Suggested changes</h1>
-      <p className="mt-3 max-w-2xl text-foreground/80">
-        {staff
-          ? "Changes and removals people asked for on others' items. Approving applies a change straight away, or removes the item."
-          : "Changes and removals people asked for on your items, and the ones you asked for on others'."}
-      </p>
+      <PageHeader
+        eyebrow={staff ? `${me.data?.member.role === "admin" ? "Admin" : "Editor"} · review` : "Review"}
+        title="Suggested changes"
+        description={
+          <p>
+            {staff
+              ? "Changes and removals people asked for on others' items. Approving applies a change straight away, or removes the item."
+              : "Changes and removals people asked for on your items, and the ones you asked for on others'."}
+          </p>
+        }
+      />
 
-      <div className="mt-6 flex flex-wrap gap-1.5">
+      <div className="mt-6 flex flex-wrap justify-center gap-1.5">
         <Tab href={href({ scope: "review" })} on={scope === "review"}>
           {staff ? "To review" : "On your items"}
         </Tab>
@@ -288,7 +293,7 @@ export default function ReviewPage() {
           Your suggestions
         </Tab>
       </div>
-      <div className="mt-2 flex flex-wrap gap-1.5">
+      <div className="mt-2 flex flex-wrap justify-center gap-1.5">
         {CHANGE_REQUEST_STATUSES.map((s) => (
           <Tab key={s} href={href({ status: s })} on={status === s}>
             {STATUS_LABELS[s]}

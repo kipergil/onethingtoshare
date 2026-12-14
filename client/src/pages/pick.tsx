@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils";
 import NotFound from "./not-found";
 
 /** The main picture's width: the whole column on a phone, half the page from md up. */
-export const COVER_SIZES = "(min-width: 1024px) 480px, (min-width: 768px) 45vw, 100vw";
+export const COVER_SIZES = "(min-width: 1120px) 540px, (min-width: 768px) 45vw, 100vw";
 
 /**
  * Every picture a pick has: uploads first (each in several widths, so the browser picks one
@@ -146,7 +146,7 @@ export default function PickPage() {
   const askedRemoval = !!myPending.data?.pages[0]?.requests.some((r) => r.type === "removal");
 
   return (
-    <div className="container max-w-5xl py-6 sm:py-10">
+    <div className="container py-6 sm:py-10">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <PageNav className="mb-0" />
         {p ? <PickStepper id={p.id} kind={p.kind} className="w-full sm:w-auto" /> : null}

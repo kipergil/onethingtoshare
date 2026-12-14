@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { FILTER_KIND_ORDER, isPickKind, type PickKind, type PickStatus } from "@shared/enums";
 import type { Pick } from "@shared/types";
+import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { LoadMore } from "@/components/load-more";
 import { PICK_GRID, PickCard } from "@/components/pick-card";
@@ -102,17 +103,17 @@ export default function MyPicksPage() {
   return (
     <div className="container py-10 sm:py-14">
       <PageNav />
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="label-caps text-muted-foreground">Your picks</p>
-          <h1 className="mt-2 font-display text-5xl font-semibold tracking-tight sm:text-6xl">My picks</h1>
-        </div>
-        <Button asChild size="sm" className="rounded-full">
-          <Link href={kind ? `/new?kind=${kind}` : "/new"}>
-            <Plus aria-hidden /> Share something
-          </Link>
-        </Button>
-      </div>
+      <PageHeader
+        eyebrow="Your picks"
+        title="My picks"
+        actions={
+          <Button asChild className="rounded-full">
+            <Link href={kind ? `/new?kind=${kind}` : "/new"}>
+              <Plus aria-hidden /> Share something
+            </Link>
+          </Button>
+        }
+      />
 
       <section aria-label="Filter your picks" className="mt-8 flex flex-col gap-3 rounded-xl border border-border bg-paper p-3 sm:flex-row sm:items-center">
         <div className="relative min-w-0 flex-1">

@@ -32,19 +32,19 @@ export default function ProfilePage() {
   const rest = pages.flatMap((p) => p.picks).filter((p) => !p.my_one?.length);
 
   return (
-    <div className="container max-w-4xl py-10 sm:py-14">
+    <div className="container py-10 sm:py-14">
       <PageNav />
       {!member ? (
         <ProfileHeaderSkeleton />
       ) : (
-        <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:gap-10">
-          <MemberAvatar member={member} shape="arch" className="aspect-[4/5] w-40 text-5xl sm:w-56" />
-          <div className="min-w-0">
+        <header className="flex flex-col items-center gap-6 text-center">
+          <MemberAvatar member={member} shape="arch" className="aspect-[4/5] w-40 text-5xl sm:w-48" />
+          <div className="flex min-w-0 max-w-3xl flex-col items-center">
             <h1 className="break-words font-sans text-5xl font-extrabold leading-[0.92] tracking-tight sm:text-7xl">{nameOf(member)}</h1>
             <p className="mt-3 text-xl text-foreground/85 sm:text-2xl">
               Shared{total ? <span className="tabular-nums"> · {total.toLocaleString("en-GB")}</span> : null}
             </p>
-            {member.bio ? <p className="mt-3 max-w-prose text-muted-foreground">{member.bio}</p> : null}
+            {member.bio ? <p className="mt-3 max-w-prose text-muted-foreground [text-wrap:pretty]">{member.bio}</p> : null}
             {me.data?.member.username === member.username ? (
               <Button asChild variant="outline" size="sm" className="mt-4 rounded-full">
                 <Link href="/settings">

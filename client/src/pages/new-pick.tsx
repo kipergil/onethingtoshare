@@ -6,12 +6,14 @@ import type { Cover } from "@shared/covers";
 import { isPickKind, type PickKind } from "@shared/enums";
 import type { PickCreateInput } from "@shared/schemas";
 import { shareParamsFromSearch, type ShareDraft } from "@shared/share";
+import { PAGE_BODY, PageHeader } from "@/components/page-header";
 import { PageNav, useGoBack } from "@/components/page-nav";
 import { PickForm, valuesFrom, type PickFormValues } from "@/components/pick-form";
 import { QuickCapture } from "@/components/quick-capture";
 import { FormSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { useCreatePick, useFindCover, useLinkPreview, useMe, useShareDraft, useUploadImage } from "@/lib/queries";
+import { cn } from "@/lib/utils";
 
 /** A draft from a forwarded message or image, as form values. Empty fields stay empty for the member. */
 export function valuesFromDraft(draft: ShareDraft): PickFormValues {
@@ -108,11 +110,10 @@ export default function NewPickPage() {
   const reading = Boolean(shared) && (shareDraft.isPending || shareDraft.isIdle);
 
   return (
-    <div className="container max-w-2xl py-10 sm:py-14">
+    <div className="container py-10 sm:py-14">
       <PageNav />
-      <p className="label-caps text-muted-foreground">Share one thing</p>
-      <h1 className="mt-2 font-display text-5xl font-semibold tracking-tight">What would you tell everyone about?</h1>
-      <div className="mt-8 space-y-6">
+      <PageHeader eyebrow="Share one thing" title="What would you tell everyone about?" />
+      <div className={cn(PAGE_BODY, "mt-8 space-y-6")}>
         {!me.data || reading ? (
           <div className="space-y-3" role="status" aria-label={reading ? "Reading your message" : "Loading"}>
             {reading ? <p className="text-sm text-muted-foreground">Reading your message…</p> : null}

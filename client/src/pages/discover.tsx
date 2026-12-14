@@ -45,13 +45,16 @@ export default function DiscoverPage() {
   return (
     <div className="container py-4 sm:py-12">
       <PageNav className="mb-2" />
-      <p className="label-caps hidden text-muted-foreground sm:block">Discover</p>
-      <h1 className="font-display text-2xl font-semibold tracking-tight sm:mt-2 sm:text-5xl">Find your next one</h1>
-      <p className="mt-1 max-w-xl text-sm text-muted-foreground sm:mt-2 sm:text-base">
-        Swipe right to like, left to skip.<span className="hidden sm:inline"> Likes go to your favorites.</span>
-      </p>
+      {/* Compact on phones, so the cards fit under it; centred like every page's top. */}
+      <header className="mx-auto flex max-w-3xl flex-col items-center text-center">
+        <p className="label-caps hidden text-muted-foreground sm:block">Discover</p>
+        <h1 className="font-display text-2xl font-semibold tracking-tight [text-wrap:balance] sm:mt-3 sm:text-6xl">Find your next one</h1>
+        <p className="mt-1 max-w-xl text-sm text-foreground/80 sm:mt-4 sm:text-base">
+          Swipe right to like, left to skip.<span className="hidden sm:inline"> Likes go to your favorites.</span>
+        </p>
+      </header>
 
-      <nav aria-label="What to discover" className="mt-3 flex flex-wrap gap-1.5 sm:mt-5">
+      <nav aria-label="What to discover" className="mt-3 flex flex-wrap justify-center gap-1.5 sm:mt-6">
         <KindChip active={!kind} onClick={() => navigate("/discover")}>
           <Layers className="h-3.5 w-3.5" aria-hidden /> Everything
         </KindChip>
