@@ -118,7 +118,7 @@ export function FeedSpotlight() {
   };
 
   return (
-    <section aria-labelledby="spotlight-title" className="mt-6 rounded-[1.25rem] border border-border bg-paper p-4 shadow-sm sm:p-5">
+    <section aria-labelledby="spotlight-title" className="mt-8 rounded-[1.25rem] border border-border bg-paper p-4 shadow-sm sm:p-5">
       <h2 id="spotlight-title" className="font-display text-2xl font-semibold tracking-tight">
         This week on One Thing
       </h2>
