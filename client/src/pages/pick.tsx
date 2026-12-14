@@ -24,9 +24,20 @@ import { MyOnePanel, MyOneStatement } from "@/components/my-one";
 import { cn } from "@/lib/utils";
 import NotFound from "./not-found";
 
-/** Every picture a pick has, as [display, thumbnail] pairs: uploads first, else the link's image. */
-export function galleryOf(pick: Pick): Array<{ key: string; full: string; thumb: string }> {
-  const uploads = (pick.images ?? []).map((id) => ({ key: id, full: imageSrc(id, 1600), thumb: imageSrc(id, 160) }));
+/** The main picture's width: the whole column on a phone, half the page from md up. */
+export const COVER_SIZES = "(min-width: 1024px) 480px, (min-width: 768px) 45vw, 100vw";
+
+/**
+ * Every picture a pick has: uploads first (each in several widths, so the browser picks one
+ * for the screen), else the link's image.
+ */
+export function galleryOf(pick: Pick): Array<{ key: string; full: string; thumb: string; srcSet?: string }> {
+  const uploads = (pick.images ?? []).map((id) => ({
+    key: id,
+    full: imageSrc(id, 960),
+    thumb: imageSrc(id, 160),
+    srcSet: [480, 960, 1600].map((w) => `${imageSrc(id, w)} ${w}w`).join(", "),
+  }));
   if (uploads.length) return uploads;
   return pick.image_url ? [{ key: "link", full: pick.image_url, thumb: pick.image_url }] : [];
 }
@@ -149,6 +160,9 @@ export default function PickPage() {
               title={p.title}
               creator={p.creator}
               imageUrl={current?.full}
+              srcSet={current?.srcSet}
+              sizes={current?.srcSet ? COVER_SIZES : undefined}
+              priority
               alt={gallery.length ? `${p.title}${gallery.length > 1 ? ` — photo ${shown + 1} of ${gallery.length}` : ""}` : undefined}
               className="aspect-[4/5] w-full rounded-xl sm:aspect-[4/3] md:aspect-[4/5]"
             />
@@ -166,7 +180,7 @@ export default function PickPage() {
                         i === shown ? "border-primary" : "border-transparent opacity-70 hover:opacity-100",
                       )}
                     >
-                      <img src={g.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-16 w-16 object-cover" />
+                      <img src={g.thumb} alt="" width={64} height={64} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-16 w-16 object-cover" />
                     </button>
                   </li>
                 ))}
@@ -248,7 +262,7 @@ export default function PickPage() {
 
             <FindIt pick={p} />
 
-            {own ? <MyOnePanel pick={p} saving={setMyOne.isPending} onChange={(slots) => setMyOne.mutateAsync(slots)} /> : null}
+            {own && !pick.isPlaceholderData ? <MyOnePanel pick={p} saving={setMyOne.isPending} onChange={(slots) => setMyOne.mutateAsync(slots)} /> : null}
 
             <dl className="mt-10 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-3 border-t border-border pt-6 text-sm">
               <dt className="label-caps self-center whitespace-nowrap text-muted-foreground">Shared by</dt>

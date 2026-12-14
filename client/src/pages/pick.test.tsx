@@ -25,9 +25,13 @@ const base: Pick = {
 describe("galleryOf", () => {
   it("shows every uploaded photo, in order, before the link's picture", () => {
     expect(galleryOf({ ...base, images: [ID, ID2] }).map((g) => g.full)).toEqual([
-      `/api/images/${ID}?w=1600`,
-      `/api/images/${ID2}?w=1600`,
+      `/api/images/${ID}?w=960`,
+      `/api/images/${ID2}?w=960`,
     ]);
+    // Each upload offers three widths; the browser takes the one that fits the screen.
+    expect(galleryOf({ ...base, images: [ID] })[0].srcSet).toBe(
+      `/api/images/${ID}?w=480 480w, /api/images/${ID}?w=960 960w, /api/images/${ID}?w=1600 1600w`,
+    );
   });
   it("falls back to the link's picture, and to nothing", () => {
     expect(galleryOf(base).map((g) => g.full)).toEqual(["https://img.example.com/p.jpg"]);

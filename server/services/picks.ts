@@ -6,6 +6,7 @@ import { MAX_IMAGES_PER_PICK } from "../../shared/images.js";
 import { completenessOf } from "../../shared/completeness.js";
 import type { MyPicksQuery, PickCreateInput, PickUpdateInput } from "../../shared/schemas.js";
 import type { FeedResponse, MyPicksResponse, Pick as PickDto, SimilarResponse } from "../../shared/types.js";
+import { TtlCache } from "../lib/ttl-cache.js";
 import { COLLECTIONS, type MemberRow, type PickRow, type Storage } from "../storage.js";
 import { AppError, badRequest, forbidden, notFound } from "./errors.js";
 import { shapePickCreate, shapePickUpdate } from "./payload.js";
@@ -125,8 +126,17 @@ export async function closePendingRequests(storage: Storage, pickId: string, rev
   }
 }
 
-export function createPickService(storage: Storage) {
+/** How long a published pick's "More like this" list is reused before it's worked out again. */
+export const SIMILAR_TTL_MS = 5 * 60_000;
+const SIMILAR_CACHE_SIZE = 1000;
+
+export function createPickService(storage: Storage, now: () => number = Date.now) {
+  // Published picks only: the same list for everyone, so it can be shared. Any write through this
+  // service empties it; writes elsewhere (Directus, other instances) show within SIMILAR_TTL_MS.
+  const similarCache = new TtlCache<SimilarResponse>(SIMILAR_TTL_MS, SIMILAR_CACHE_SIZE, now);
+
   async function deletePickAndImages(pick: PickRow) {
+    similarCache.clear();
     await storage.deletePick(pick.id);
     await deleteImages(storage, Array.isArray(pick.images) ? pick.images : []);
   }
@@ -180,15 +190,21 @@ export function createPickService(storage: Storage) {
     const nextImages = patch.images === undefined ? undefined : (patch.images ?? []);
     if (nextImages?.length) await assertImagesAttachable(storage, nextImages, current.member.id, before);
     const saved = toPickDto(await storage.updatePick(id, patch));
+    similarCache.clear();
     if (nextImages) await deleteImages(storage, before.filter((img) => !nextImages.includes(img)));
     return saved;
   }
 
   return {
-    /** Up to five published picks like this one, for the bottom of its page. */
-    async similar(viewer: Viewer, id: string): Promise<SimilarResponse> {
+    /**
+     * Up to five published picks like this one, for the bottom of its page. `shared` says the
+     * answer is the same for everyone (the pick is published), so caches may keep it.
+     */
+    async similar(viewer: Viewer, id: string): Promise<{ body: SimilarResponse; shared: boolean }> {
+      const cached = similarCache.get(id);
+      if (cached) return { body: cached, shared: true };
       const pick = await loadVisible(viewer, id);
-      if (!isPickKind(pick.kind)) return { picks: [] };
+      if (!isPickKind(pick.kind)) return { body: { picks: [] }, shared: false };
       const tags = storedCategories(pick.categories);
       const base = { status: "published" as const, order: "best" as const, limit: SIMILAR_SCAN };
       // Picks sharing a tag first; then the rest of the kind, to fill up when few share one.
@@ -196,7 +212,10 @@ export function createPickService(storage: Storage) {
         tags.length ? storage.listPicks({ ...base, include: [{ kind: pick.kind, categories: tags }] }) : Promise.resolve([]),
         storage.listPicks({ ...base, kind: pick.kind }),
       ]);
-      return { picks: rankSimilar(pick, [...tagged, ...sameKind]).map(toPickDto) };
+      const body = { picks: rankSimilar(pick, [...tagged, ...sameKind]).map(toPickDto) };
+      const shared = pick.status === "published";
+      if (shared) similarCache.set(id, body);
+      return { body, shared };
     },
 
     async feed(
@@ -277,7 +296,9 @@ export function createPickService(storage: Storage) {
       if (data.categories) data.categories = assertCategoriesOf(data.kind, storedCategories(data.categories));
       if (data.images?.length) await assertImagesAttachable(storage, data.images, member.id);
       data.completeness = completenessOf(data);
-      return toPickDto(await storage.createPick(data));
+      const created = toPickDto(await storage.createPick(data));
+      similarCache.clear();
+      return created;
     },
 
     async update(member: MemberRow, id: string, input: PickUpdateInput) {
@@ -317,6 +338,7 @@ export function createPickService(storage: Storage) {
       // The others first: if a write fails midway, a slot is briefly empty rather than held twice.
       for (const d of plan.displaced) await storage.updatePick(d.id, { my_one: d.my_one, former_my_one: d.former_my_one });
       const saved = await storage.updatePick(id, plan.target);
+      similarCache.clear();
       return { pick: toPickDto(saved), replaced: plan.displaced.map((d) => ({ id: d.id, title: d.title, slots: d.lost })) };
     },
 
