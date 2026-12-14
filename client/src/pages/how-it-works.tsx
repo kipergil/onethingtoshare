@@ -133,7 +133,7 @@ export default function HowItWorksPage() {
       <PageNav />
       <section>
         <p className="label-caps text-muted-foreground">How it works</p>
-        <h1 className="mt-3 font-display text-5xl font-semibold leading-[0.95] tracking-tight sm:text-7xl">
+        <h1 className="mt-3 break-words font-display text-4xl font-semibold min-[400px]:text-5xl leading-[0.95] tracking-tight sm:text-7xl">
           Recommendations from people, not algorithms.
         </h1>
         <p className="mt-5 max-w-2xl text-lg text-foreground/80">
