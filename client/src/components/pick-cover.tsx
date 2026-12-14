@@ -34,6 +34,7 @@ export function PickCover({
   srcSet,
   sizes,
   priority = false,
+  imageFrameClassName,
 }: {
   kind: PickKind;
   title: string;
@@ -51,15 +52,23 @@ export function PickCover({
   sizes?: string;
   /** The page's main picture: fetched first, not when scrolled to. */
   priority?: boolean;
+  /**
+   * Show a picture at its own shape instead of filling the frame: the frame takes these classes
+   * (not `className`, which stays for the cover without a picture) and is as tall as the picture,
+   * up to 80% of the screen. Until it loads it keeps `className`'s shape, so the page doesn't jump.
+   */
+  imageFrameClassName?: string;
 }) {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const natural = imageFrameClassName !== undefined && loaded;
   if (imageUrl && !failed) {
     // The whole picture always shows, whatever its shape: it sits on a blurred, cropped
     // copy of itself instead of being cut to fit the frame. Both use the same file, so it
     // downloads once.
     const load = priority ? { loading: "eager" as const, ...({ fetchpriority: "high" } as object) } : { loading: "lazy" as const };
     return (
-      <div className={cn("relative overflow-hidden bg-muted", className)}>
+      <div className={cn("relative overflow-hidden bg-muted", natural ? imageFrameClassName : className)}>
         <img
           src={imageUrl}
           srcSet={srcSet}
@@ -79,11 +88,12 @@ export function PickCover({
           {...load}
           decoding="async"
           referrerPolicy="no-referrer"
+          onLoad={() => setLoaded(true)}
           onError={() => {
             setFailed(true);
             onError?.();
           }}
-          className="relative h-full w-full object-contain"
+          className={natural ? "relative block h-auto max-h-[80dvh] w-full object-contain" : "relative h-full w-full object-contain"}
         />
       </div>
     );

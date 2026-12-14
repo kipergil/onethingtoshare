@@ -75,7 +75,8 @@ export function storeOfBrand(brand: string | null | undefined): Store | null {
 }
 
 // "better than Tesco's", "unlike the M&S one": a comparison, not where it's from.
-const COMPARISON = /\b(than|unlike|instead of|vs\.?|versus|compared (to|with)|rather than|cheaper|better)\b[^.!?]{0,30}$/i;
+// "sometimes Ocado", "maybe at Aldi": a guess, not certain.
+const COMPARISON = /\b(than|unlike|instead of|vs\.?|versus|compared (to|with)|rather than|cheaper|better|sometimes|occasionally|maybe|perhaps|might|may)\b[^.!?]{0,30}$/i;
 
 /** Every store named in a note where the mention isn't a comparison with another store. */
 function storesNamedAsSource(note: string): Store[] {

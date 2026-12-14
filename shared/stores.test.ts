@@ -31,6 +31,7 @@ describe("detectStore", () => {
   it("then a note naming one store as where it's from, not as a comparison", () => {
     expect(key({ title: "Chargrilled Chicken", creator: "CP", note: "Handy ready-cooked chicken from Costco." })).toBe("costco/note");
     expect(key({ title: "Dolma", note: "Better than Tesco's version." })).toBeNull();
+    expect(key({ title: "Silver Hill Duck", creator: "Silver Hill", note: "Find it in Asian markets, online and sometimes Ocado." })).toBeNull();
     expect(key({ title: "Stollen", note: "Lidl or Aldi both sell it at Christmas." })).toBeNull();
   });
 
