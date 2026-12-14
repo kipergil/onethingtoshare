@@ -56,3 +56,17 @@ export function feedShowParam(entries: readonly string[] | null | undefined): st
   const normal = toFeedFilters(parseFeedFilters(entries));
   return normal.length ? normal.join(",") : undefined;
 }
+
+/** Show or hide a kind. Hiding forgets its tags; showing it again shows all of it. */
+export function toggleKind(sel: FeedSelection, kind: PickKind): FeedSelection {
+  const next = { ...sel };
+  if (next[kind] !== undefined) delete next[kind];
+  else next[kind] = [];
+  return next;
+}
+
+/** Narrow a kind to a tag (showing the kind if it was hidden), or widen it again. No tags left means the whole kind. */
+export function toggleTag(sel: FeedSelection, kind: PickKind, tag: string): FeedSelection {
+  const tags = sel[kind] ?? [];
+  return { ...sel, [kind]: tags.includes(tag) ? tags.filter((t) => t !== tag) : [...tags, tag] };
+}

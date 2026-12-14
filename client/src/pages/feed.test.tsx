@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Route, Router } from "wouter";
@@ -37,46 +37,89 @@ function renderAt(path: string, picks: Pick[] = [pick], total = picks.length) {
 }
 
 const openFilters = () => fireEvent.click(screen.getByRole("button", { name: /Filters/ }));
+const check = (name: string) => fireEvent.click(screen.getByRole("checkbox", { name }));
+const facet = (name: string) => fireEvent.click(screen.getByRole("tab", { name: new RegExp(`^${name}`) }));
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("FeedPage filters", () => {
-  it("keeps the tag and flags behind a Filters toggle, closed by default", async () => {
+  it("opens a sheet with Type, Tags and Only show, starting from what the page shows", async () => {
     renderAt("/kind/book");
     await screen.findByRole("link", { name: "London Falling" });
-    const toggle = screen.getByRole("button", { name: /Filters/ });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("link", { name: /With a picture/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("navigation", { name: "Categories" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     openFilters();
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("navigation", { name: "Categories" })).toBeInTheDocument();
-    for (const name of [/With a picture/, /With a link/, /Top picks only/]) expect(screen.getByRole("link", { name })).toBeInTheDocument();
+    const dialog = await screen.findByRole("dialog", { name: "Filters" });
+    expect(dialog).toBeInTheDocument();
+    for (const name of [/^Type/, /^Tags/, /^Only show/]) expect(screen.getByRole("tab", { name })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Books" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("checkbox", { name: "Places" })).toHaveAttribute("aria-checked", "false");
   });
 
-  it("starts open, with a count, when one of them is already on", async () => {
+  it("applies several types, tags and flags at once, and asks the server for all of them", async () => {
+    const { loc, api } = renderAt("/");
+    await screen.findByRole("link", { name: "London Falling" });
+    openFilters();
+    check("Places");
+    check("Recipes");
+    facet("Tags");
+    check("Italian");
+    check("Quick & easy");
+    facet("Only show");
+    fireEvent.click(screen.getByRole("switch", { name: /With a picture/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Show 1 pick/ }));
+    expect(loc.history!.at(-1)).toBe("/?types=place,recipe:italian,recipe:quick&img=1");
+    await waitFor(() => expect(api().get("show")).toBe("place,recipe:italian,recipe:quick"));
+    expect(api().get("img")).toBe("1");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("drops the changes when the sheet is closed", async () => {
+    const { loc } = renderAt("/kind/book");
+    await screen.findByRole("link", { name: "London Falling" });
+    openFilters();
+    check("Places");
+    fireEvent.click(screen.getByRole("button", { name: "Close filters" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(loc.history!.at(-1)).toBe("/kind/book");
+  });
+
+  it("clears everything in the sheet but the words", async () => {
+    const { loc } = renderAt("/?types=place,recipe:italian&q=tea&top=1");
+    await screen.findByRole("link", { name: "London Falling" });
+    openFilters();
+    fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Show/ }));
+    expect(loc.history!.at(-1)).toBe("/?q=tea");
+  });
+
+  it("shows a type's tags, and every type's when none is picked", async () => {
+    renderAt("/kind/book");
+    await screen.findByRole("link", { name: "London Falling" });
+    openFilters();
+    facet("Tags");
+    expect(screen.getByRole("region", { name: "Books tags" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Places tags" })).not.toBeInTheDocument();
+    facet("Type");
+    check("Books");
+    facet("Tags");
+    expect(screen.getByRole("region", { name: "Places tags" })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Find a tag" }), { target: { value: "bake" } });
+    expect(screen.getAllByRole("checkbox").map((c) => c.textContent)).toEqual(["Bakery", "Bakery"]);
+  });
+
+  it("counts what's on next to Filters", async () => {
     renderAt("/kind/book?category=fiction&link=1");
     await screen.findByRole("link", { name: "London Falling" });
-    expect(screen.getByRole("button", { name: /Filters/ })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByLabelText("2 on")).toBeInTheDocument();
   });
 
-  it("turns a flag on and off in the URL, keeping the type, tag and words", async () => {
-    const { api } = renderAt("/kind/book?category=fiction&q=dune&img=1");
+  it("lists what's applied as pills, each removing only itself", async () => {
+    renderAt("/?types=place,recipe:italian&img=1");
     await screen.findByRole("link", { name: "London Falling" });
-    expect(api().get("img")).toBe("1");
-    expect(api().get("q")).toBe("dune");
-    const picture = screen.getByRole("link", { name: /With a picture/ });
-    expect(picture).toHaveAttribute("aria-pressed", "true");
-    expect(picture).toHaveAttribute("href", "/kind/book?category=fiction&q=dune");
-    expect(screen.getByRole("link", { name: /With a link/ })).toHaveAttribute("href", "/kind/book?category=fiction&q=dune&img=1&link=1");
-  });
-
-  it("carries the words and flags to another type, but not the tag", async () => {
-    renderAt("/kind/book?category=fiction&q=dune&img=1");
-    await screen.findByRole("link", { name: "London Falling" });
-    expect(screen.getByRole("link", { name: /Movies/ })).toHaveAttribute("href", "/kind/movie?q=dune&img=1");
-    expect(screen.getByRole("link", { name: "Everything" })).toHaveAttribute("href", "/?q=dune&img=1");
+    expect(screen.getByRole("link", { name: "Remove Places" })).toHaveAttribute("href", "/kind/recipe?category=italian&img=1");
+    expect(screen.getByRole("link", { name: "Remove Italian · Recipes" })).toHaveAttribute("href", "/?types=place,recipe&img=1");
+    expect(screen.getByRole("link", { name: "Remove With a picture" })).toHaveAttribute("href", "/?types=place,recipe:italian");
+    expect(screen.getByRole("link", { name: "Clear all" })).toHaveAttribute("href", "/");
   });
 
   it("says when nothing passes the filters, with a way back that keeps the type and tag", async () => {

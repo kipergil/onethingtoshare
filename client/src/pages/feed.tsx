@@ -1,18 +1,17 @@
 import { Show, useAuth } from "@clerk/react";
-import { ArrowRight, Image as ImageIcon, Link2, Search as SearchIcon, SlidersHorizontal, Star, X } from "lucide-react";
+import { ArrowRight, Search as SearchIcon, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
-import { categoryLabel, isCategoryOf } from "@shared/categories";
+import { categoryLabel } from "@shared/categories";
 import { FILTER_KIND_ORDER, isPickKind } from "@shared/enums";
-import { feedShowParam, isCustomFeed, parseFeedFilters, shownKinds } from "@shared/feed";
-import { CategoryFilter } from "@/components/category-tags";
+import { feedShowParam, isCustomFeed, parseFeedFilters, toggleKind, toggleTag } from "@shared/feed";
 import { EmptyState } from "@/components/empty-state";
-import { KindTabs } from "@/components/kind-tabs";
+import { FLAG_OPTIONS, FilterSheet } from "@/components/filter-sheet";
 import { LoadMore } from "@/components/load-more";
 import { PICK_GRID, PickCard } from "@/components/pick-card";
 import { PickListSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
-import { kindPlural } from "@/lib/format";
+import { kindChip, kindPlural } from "@/lib/format";
 import { useFeed, useMe } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { useNewPickHref } from "@/lib/new-pick-href";
@@ -20,29 +19,33 @@ import { resultTitle } from "@/lib/feed-subtitle";
 import {
   FEED_SEARCH_MAX,
   FOCUS_SEARCH_EVENT,
-  advancedCount,
+  activeCount,
   href as feedHref,
-  keepAcrossTypes,
   readFeedSearch,
-  type FeedFlag,
+  selectionEntries,
+  singleKind,
+  type FeedSearchState,
 } from "@/lib/feed-search";
 import NotFound from "./not-found";
 
-const FLAG_CHIPS: ReadonlyArray<readonly [FeedFlag, typeof ImageIcon, string]> = [
-  ["img", ImageIcon, "With a picture"],
-  ["link", Link2, "With a link"],
-  ["top", Star, "Top picks only"],
-];
+/** The feed's `show` for a state: its types and tags, else the member's own feed choice (not while searching words). */
+function showFor(s: FeedSearchState, saved: readonly string[]): string | undefined {
+  const entries = selectionEntries(s.sel);
+  if (entries.length) return entries.join(",");
+  return isCustomFeed(parseFeedFilters(saved)) && !s.q ? feedShowParam(saved) : undefined;
+}
+
+const flagsOf = (s: FeedSearchState) => ({ top: s.top, img: s.img, link: s.link, q: s.q });
 
 export default function FeedPage() {
   const params = useParams<{ kind?: string }>();
-  const kind = params.kind && isPickKind(params.kind) ? params.kind : undefined;
-  const [path, navigate] = useLocation();
-  const state = readFeedSearch(useSearch());
-  // An unknown ?category= is ignored rather than sent: the feed of the whole kind shows instead.
-  const category = kind && state.category && isCategoryOf(kind, state.category) ? state.category : undefined;
-  const current = { ...state, category };
-  const to = (changes: Partial<typeof current>) => feedHref(path, { ...current, ...changes });
+  const pathKind = params.kind && isPickKind(params.kind) ? params.kind : undefined;
+  const [, navigate] = useLocation();
+  // The types and tags come from the path (/kind/book?category=fiction) or ?types=; unknown ones are dropped.
+  const state = readFeedSearch(useSearch(), pathKind);
+  const to = (changes: Partial<FeedSearchState>) => feedHref({ ...state, ...changes });
+  const kind = singleKind(state.sel);
+  const onlyTag = kind && state.sel[kind]!.length === 1 ? state.sel[kind]![0] : undefined;
 
   // The box is typed into freely; the URL (and the results) follow after a short pause.
   const [text, setText] = useState(state.q);
@@ -66,38 +69,46 @@ export default function FeedPage() {
     return () => window.removeEventListener(FOCUS_SEARCH_EVENT, focus);
   }, []);
 
-  // The tag and the flags sit behind a toggle; it starts open when one of them is already on.
-  const active = advancedCount(current);
-  const [open, setOpen] = useState(active > 0);
-
   // A signed-in member's feed choice; until it's known, wait rather than flash everything.
-  // Searching words looks through everything, whatever the member chose for their feed.
+  // Picking types, or searching words, looks through everything, whatever the member chose for their feed.
   const { isSignedIn } = useAuth();
   const me = useMe(isSignedIn === true);
   const saved = me.data?.member.feed_filters ?? [];
-  const selection = parseFeedFilters(saved);
-  const custom = isCustomFeed(selection) && !state.q;
+  const entries = selectionEntries(state.sel);
+  const custom = isCustomFeed(parseFeedFilters(saved)) && !state.q && entries.length === 0;
   const waiting = isSignedIn === true && !me.data && !me.isError;
-  const feed = useFeed(kind, category, custom ? feedShowParam(saved) : undefined, !waiting, {
-    top: state.top,
-    img: state.img,
-    link: state.link,
-    q: state.q,
-  });
+  const feed = useFeed(showFor(state, saved), !waiting, flagsOf(state));
+
+  // The filter sheet edits a draft; the draft is counted as it changes, so "Show N picks" is live.
+  // Its first count is the page's own query, already in the cache.
+  const [draft, setDraft] = useState<FeedSearchState | null>(null);
+  const counted = useFeed(draft ? showFor(draft, saved) : undefined, draft !== null && !waiting, draft ? flagsOf(draft) : {});
+
   const newPickHref = useNewPickHref();
-  if (params.kind && !kind) return <NotFound />;
+  if (params.kind && !pathKind) return <NotFound />;
   const picks = feed.data?.pages.flatMap((p) => p.picks) ?? [];
   const total = feed.data?.pages[0]?.total;
-  const searching = Boolean(state.q) || active > 0 || Boolean(kind);
+  const active = activeCount(state);
+  const searching = Boolean(state.q) || active > 0;
   // Typed but not yet sent, or sent and still coming back.
   const pending = text.trim() !== state.q || (feed.isFetching && !feed.isFetchingNextPage);
+
+  // What's applied, each removable on its own.
+  const pills: Array<readonly [string, string, string]> = [];
+  for (const k of FILTER_KIND_ORDER) {
+    const tags = state.sel[k];
+    if (!tags) continue;
+    if (!tags.length) pills.push([k, kindPlural(k), to({ sel: toggleKind(state.sel, k) })]);
+    for (const t of tags) pills.push([`${k}:${t}`, `${categoryLabel(k, t)} · ${kindChip(k)}`, to({ sel: toggleTag(state.sel, k, t) })]);
+  }
+  for (const [f, , label] of FLAG_OPTIONS) if (state[f]) pills.push([f, label, to({ [f]: false })]);
 
   return (
     <div className="container py-10 sm:py-14">
       <section className="max-w-3xl">
         <p className="label-caps text-muted-foreground">
           {kind ? kindPlural(kind) : "The feed"}
-          {kind && category ? ` · ${categoryLabel(kind, category)}` : ""}
+          {kind && onlyTag ? ` · ${categoryLabel(kind, onlyTag)}` : ""}
         </p>
         <h1 className="mt-3 font-display text-5xl font-semibold leading-[0.95] tracking-tight sm:text-7xl">
           Share what you'd recommend.
@@ -167,17 +178,16 @@ export default function FeedPage() {
           </div>
           <button
             type="button"
-            aria-expanded={open}
-            aria-controls="feed-filters"
-            onClick={() => setOpen((o) => !o)}
+            aria-haspopup="dialog"
+            aria-expanded={draft !== null}
+            onClick={() => setDraft(state)}
             className={cn(
               "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold active:scale-[0.97]",
-              open || active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-paper text-foreground/80 hover:border-foreground/40",
+              active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-paper text-foreground/80 hover:border-foreground/40",
             )}
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden />
-            <span className="hidden sm:inline">Filters</span>
-            <span className="sr-only sm:hidden">Filters</span>
+            Filters
             {active ? (
               <span className="tabular-nums" aria-label={`${active} on`}>
                 · {active}
@@ -187,73 +197,52 @@ export default function FeedPage() {
         </form>
       </div>
 
-      <div className="mt-3">
-        <KindTabs
-          active={kind}
-          kinds={custom ? shownKinds(selection) : FILTER_KIND_ORDER}
-          allLabel={custom ? "Your feed" : "Everything"}
-          keep={keepAcrossTypes(current)}
-          trailing={
-            isSignedIn ? (
-              <Link
-                href="/feed-settings"
-                className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-dashed border-border px-2 text-xs font-medium sm:min-h-8 sm:px-2.5 sm:text-[0.8rem] text-foreground/70 hover:border-foreground/40 hover:text-foreground active:scale-[0.97]"
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
-                Customize
-              </Link>
-            ) : null
-          }
-        />
-        {open ? (
-          <div id="feed-filters" className="mt-3 space-y-3 rounded-lg border border-border bg-paper/60 p-3 sm:p-4">
-            <div>
-              <p className="label-caps mb-1.5 text-muted-foreground">Tags</p>
-              {kind ? (
-                <CategoryFilter kind={kind} active={category} keep={keepAcrossTypes(current)} />
-              ) : (
-                <p className="text-sm text-muted-foreground">Pick a type above to narrow it down by its tags.</p>
-              )}
-            </div>
-            <div>
-              <p className="label-caps mb-1.5 text-muted-foreground">Only show</p>
-              <div className="flex flex-wrap gap-1.5">
-                {FLAG_CHIPS.map(([name, Icon, label]) => (
-                  <Link
-                    key={name}
-                    href={to({ [name]: !current[name] })}
-                    replace
-                    aria-pressed={current[name]}
-                    className={cn(
-                      "inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-[0.8rem] font-semibold active:scale-[0.97]",
-                      current[name] ? "border-primary bg-primary text-primary-foreground" : "border-border bg-paper text-foreground/80 hover:border-foreground/40",
-                    )}
-                  >
-                    <Icon className="h-3.5 w-3.5" aria-hidden />
-                    {label}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </div>
+      <FilterSheet
+        open={draft !== null}
+        onOpenChange={(o) => setDraft(o ? state : null)}
+        draft={draft ?? state}
+        onDraft={setDraft}
+        total={counted.data?.pages[0]?.total}
+        counting={counted.isFetching}
+        signedIn={isSignedIn === true}
+        onApply={() => {
+          if (draft) navigate(feedHref({ ...draft, q: state.q }), { replace: true });
+          setDraft(null);
+        }}
+      />
+
+      <div className="mt-4 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
+        <p role="status" className="text-lg font-semibold tabular-nums text-foreground/80">
+          {pending || total === undefined ? "Searching…" : resultTitle({ total, sel: state.sel, img: state.img, link: state.link, q: state.q })}
+        </p>
+        {custom && isSignedIn ? (
+          <Link href="/feed-settings" className="text-sm font-semibold text-accent underline-offset-4 hover:underline">
+            Your feed · Customize
+          </Link>
         ) : null}
-        <div className="mt-5 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
-          <p role="status" className="text-lg font-semibold tabular-nums text-foreground/80">
-            {pending || total === undefined
-              ? "Searching…"
-              : resultTitle({ total, kind, category, img: state.img, link: state.link, q: state.q })}
-          </p>
-          {searching ? (
-            <Link
-              href={path === "/" || !kind ? "/" : `/kind/${kind}`}
-              onClick={() => setText("")}
-              className="text-sm font-semibold text-accent underline-offset-4 hover:underline"
-            >
-              {kind ? "Clear search and filters" : "Clear all"}
-            </Link>
-          ) : null}
-        </div>
       </div>
+      {pills.length || searching ? (
+        <ul className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Applied filters">
+          {pills.map(([key, label, href]) => (
+            <li key={key}>
+              <Link
+                href={href}
+                replace
+                aria-label={`Remove ${label}`}
+                className="inline-flex min-h-8 items-center gap-1 rounded-full bg-accent/10 pl-3 pr-2 text-[0.8rem] font-semibold text-accent hover:bg-accent/15 active:scale-[0.97]"
+              >
+                {label}
+                <X className="h-3.5 w-3.5" aria-hidden />
+              </Link>
+            </li>
+          ))}
+          <li>
+            <Link href="/" onClick={() => setText("")} className="inline-flex min-h-8 items-center px-1.5 text-sm font-semibold text-accent underline-offset-4 hover:underline">
+              Clear all
+            </Link>
+          </li>
+        </ul>
+      ) : null}
 
       <section className="mt-6" aria-busy={feed.isPending}>
         {feed.isPending ? (
@@ -274,13 +263,19 @@ export default function FeedPage() {
                 Show everything
               </Link>
             </EmptyState>
-          ) : category && kind ? (
-            <EmptyState title={`Nothing in ${categoryLabel(kind, category)} yet`}>
+          ) : kind && onlyTag ? (
+            <EmptyState title={`Nothing in ${categoryLabel(kind, onlyTag)} yet`}>
               <Link href={`/kind/${kind}`} className="font-semibold text-accent underline-offset-4 hover:underline">
                 See all {kindPlural(kind).toLowerCase()}
               </Link>
             </EmptyState>
-          ) : custom && !kind ? (
+          ) : entries.length ? (
+            <EmptyState title="Nothing in these types and tags yet">
+              <Link href="/" className="font-semibold text-accent underline-offset-4 hover:underline">
+                Show everything
+              </Link>
+            </EmptyState>
+          ) : custom ? (
             <EmptyState title="Nothing in your feed yet">
               Nothing matches the types you chose.{" "}
               <Link href="/feed-settings" className="font-semibold text-accent underline-offset-4 hover:underline">
