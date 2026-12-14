@@ -165,6 +165,7 @@ export default function PickPage() {
               priority
               alt={gallery.length ? `${p.title}${gallery.length > 1 ? ` — photo ${shown + 1} of ${gallery.length}` : ""}` : undefined}
               className="aspect-[4/5] w-full rounded-xl sm:aspect-[4/3] md:aspect-[4/5]"
+              imageFrameClassName="w-full rounded-xl"
             />
             {gallery.length > 1 ? (
               <ul className="mt-3 flex gap-2" aria-label="Photos">
