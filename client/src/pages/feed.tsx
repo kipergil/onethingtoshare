@@ -16,7 +16,7 @@ import { kindPlural } from "@/lib/format";
 import { useFeed, useMe } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { useNewPickHref } from "@/lib/new-pick-href";
-import { feedSubtitle } from "@/lib/feed-subtitle";
+import { resultTitle } from "@/lib/feed-subtitle";
 import {
   FEED_SEARCH_MAX,
   FOCUS_SEARCH_EVENT,
@@ -24,7 +24,6 @@ import {
   href as feedHref,
   keepAcrossTypes,
   readFeedSearch,
-  resultLine,
   type FeedFlag,
 } from "@/lib/feed-search";
 import NotFound from "./not-found";
@@ -101,7 +100,7 @@ export default function FeedPage() {
           {kind && category ? ` · ${categoryLabel(kind, category)}` : ""}
         </p>
         <h1 className="mt-3 font-display text-5xl font-semibold leading-[0.95] tracking-tight sm:text-7xl">
-          {kind ? "The ones people swear by." : "Share what you'd recommend."}
+          Share what you'd recommend.
         </h1>
         <div className="mt-6 flex flex-wrap items-center gap-2">
           <Show when="signed-out">
@@ -238,14 +237,13 @@ export default function FeedPage() {
             </div>
           </div>
         ) : null}
-        <p className="mt-5 max-w-2xl text-lg text-foreground/80">
-          {feedSubtitle({ kind, category, img: state.img, link: state.link, custom: custom && !kind })}
-        </p>
-        {searching ? (
-          <div className="mt-2 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
-            <p role="status" className="text-sm font-semibold tabular-nums text-foreground/80">
-              {pending || total === undefined ? "Searching…" : resultLine(total, state.q)}
-            </p>
+        <div className="mt-5 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
+          <p role="status" className="text-lg font-semibold tabular-nums text-foreground/80">
+            {pending || total === undefined
+              ? "Searching…"
+              : resultTitle({ total, kind, category, img: state.img, link: state.link, q: state.q })}
+          </p>
+          {searching ? (
             <Link
               href={path === "/" || !kind ? "/" : `/kind/${kind}`}
               onClick={() => setText("")}
@@ -253,8 +251,8 @@ export default function FeedPage() {
             >
               {kind ? "Clear search and filters" : "Clear all"}
             </Link>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </div>
 
       <section className="mt-6" aria-busy={feed.isPending}>

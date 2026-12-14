@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advancedCount, keepAcrossTypes, readFeedSearch, resultLine, writeFeedSearch } from "./feed-search";
+import { advancedCount, keepAcrossTypes, readFeedSearch, writeFeedSearch } from "./feed-search";
 import { searchRedirect } from "./search";
 
 describe("feed search state", () => {
@@ -17,11 +17,6 @@ describe("feed search state", () => {
   it("counts what sits behind the Filters toggle: the tag and each flag, not the words", () => {
     expect(advancedCount(readFeedSearch("?q=tea"))).toBe(0);
     expect(advancedCount(readFeedSearch("?q=tea&category=fiction&link=1"))).toBe(2);
-  });
-
-  it("says how many results, with the words", () => {
-    expect(resultLine(1, "")).toBe("1 result");
-    expect(resultLine(2738, "granola")).toBe("2,738 results for “granola”");
   });
 });
 
