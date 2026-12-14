@@ -3,7 +3,7 @@
  * this folder is created or changed — including directus_users: app identities live
  * in otts_members instead of custom fields on the system users table.
  */
-import { CHANGE_REQUEST_STATUSES, MEMBER_ROLES, MEMBER_ROLE_LABELS, PICK_KINDS, PICK_KIND_LABELS, PICK_STATUSES } from "../../../shared/enums.js";
+import { CHANGE_REQUEST_STATUSES, CHANGE_REQUEST_TYPES, MEMBER_ROLES, MEMBER_ROLE_LABELS, PICK_KINDS, PICK_KIND_LABELS, PICK_STATUSES } from "../../../shared/enums.js";
 import { ALL_CATEGORY_VALUES, MAX_CATEGORIES_PER_PICK } from "../../../shared/categories.js";
 import { MAX_IMAGES_PER_PICK } from "../../../shared/images.js";
 import { MAX_COMPLETENESS } from "../../../shared/completeness.js";
@@ -44,11 +44,12 @@ const likePick = m2o("pick", "otts_picks", { required: true, onDelete: "CASCADE"
 const likeMember = m2o("member", "otts_members", { required: true, onDelete: "CASCADE", template: "{{username}}", width: "half" });
 const commentPick = m2o("pick", "otts_picks", { required: true, onDelete: "CASCADE", template: "{{title}}", width: "half" });
 const commentMember = m2o("member", "otts_members", { required: true, onDelete: "CASCADE", template: "{{username}}", width: "half", note: "Who wrote it" });
-const changePick = m2o("pick", "otts_picks", { required: true, onDelete: "CASCADE", template: "{{title}}", width: "half" });
+const changePick = m2o("pick", "otts_picks", { onDelete: "SET NULL", template: "{{title}}", width: "half", note: "Cleared when the pick is removed; pick_title keeps its name" });
 const changeMember = m2o("member", "otts_members", { required: true, onDelete: "CASCADE", template: "{{username}}", width: "half", note: "Who suggested it" });
 const changeOwner = m2o("owner", "otts_members", { onDelete: "CASCADE", template: "{{username}}", width: "half", note: "Whose pick it is (they may approve it too)" });
 const changeReviewer = m2o("reviewer", "otts_members", { template: "{{username}}", width: "half", note: "Who approved or rejected it" });
 const changeStatusLabels = { pending: "Pending", approved: "Approved", rejected: "Rejected" } as const;
+const changeTypeLabels = { edit: "Edit", removal: "Removal" } as const;
 
 export const COLLECTIONS: CollectionDef[] = [
   {
@@ -142,6 +143,26 @@ export const COLLECTIONS: CollectionDef[] = [
     relations: [likePick.relation("otts_likes"), likeMember.relation("otts_likes")],
   },
   {
+    collection: "otts_dislikes",
+    schema: {},
+    meta: {
+      group: FOLDER,
+      sort: 6,
+      icon: "thumb_down",
+      note: "A member disliking a pick. `key` (pick:member) is unique, so a member dislikes a pick at most once; liking it removes the dislike.",
+      display_template: "{{member.username}} ✕ {{pick.title}}",
+      hidden: false,
+    },
+    fields: [
+      uuidPk(),
+      likePick.def,
+      likeMember.def,
+      textField("key", { required: true, unique: true, readonly: true, maxLength: 80, note: "pick id:member id" }),
+      dateCreatedField(),
+    ],
+    relations: [likePick.relation("otts_dislikes"), likeMember.relation("otts_dislikes")],
+  },
+  {
     collection: "otts_comments",
     schema: {},
     meta: {
@@ -168,7 +189,7 @@ export const COLLECTIONS: CollectionDef[] = [
       group: FOLDER,
       sort: 5,
       icon: "rate_review",
-      note: "A change someone suggested to another member's pick; applied only once an editor, admin or the owner approves it",
+      note: "A change, or a removal, someone asked for on another member's pick; applied only once the owner, an editor or an admin approves it",
       display_template: "{{member.username}} → {{pick.title}} ({{status}})",
       hidden: false,
     },
@@ -177,6 +198,8 @@ export const COLLECTIONS: CollectionDef[] = [
       changePick.def,
       changeMember.def,
       changeOwner.def,
+      selectField("type", CHANGE_REQUEST_TYPES, { labels: changeTypeLabels, default: "edit", width: "half", note: "edit: apply `changes`; removal: delete the pick" }),
+      textField("pick_title", { maxLength: 200, readonly: true, note: "The pick's title when asked, kept after a removal" }),
       jsonField("changes", { required: true, note: "The suggested values, only for fields that differ" }),
       jsonField("before", { note: "The pick's values for those fields when the suggestion was made" }),
       longTextField("message", { note: "Why, in the suggester's words" }),

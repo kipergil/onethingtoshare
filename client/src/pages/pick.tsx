@@ -10,7 +10,9 @@ import type { Pick } from "@shared/types";
 import { KindIcon } from "@/components/kind-icon";
 import { MemberAvatar } from "@/components/member-avatar";
 import { PickCover } from "@/components/pick-cover";
-import { CommentsSection, LikeButton } from "@/components/pick-social";
+import { CommentsSection, ReactionPanel } from "@/components/pick-social";
+import { SimilarPicks } from "@/components/similar-picks";
+import { RequestRemoval } from "@/components/request-removal";
 import { CategoryTags } from "@/components/category-tags";
 import { PickDetailSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
@@ -147,9 +149,10 @@ export default function PickPage() {
   const own = !!can?.owner;
   // Suggestions waiting on this pick: for whoever may review them, and for the person who made them.
   const reviewQueue = useChanges("review", "pending", !!can?.review && !!me.data, id);
-  const myPending = useChanges("mine", "pending", !!isSignedIn && !!me.data && !can?.edit, id);
+  const myPending = useChanges("mine", "pending", !!isSignedIn && !!me.data && !can?.owner, id);
   const waiting = reviewQueue.data?.pages[0]?.total ?? 0;
   const mineWaiting = myPending.data?.pages[0]?.total ?? 0;
+  const askedRemoval = !!myPending.data?.pages[0]?.requests.some((r) => r.type === "removal");
 
   return (
     <div className="container max-w-5xl py-6 sm:py-10">
@@ -219,8 +222,9 @@ export default function PickPage() {
               </blockquote>
             ) : null}
 
-            <div className="mt-8 flex flex-wrap gap-2">
-              <LikeButton pickId={p.id} viewer={viewer ?? null} social={social.data} signedIn={!!isSignedIn} />
+            <ReactionPanel pickId={p.id} viewer={viewer ?? null} social={social.data} signedIn={!!isSignedIn} />
+
+            <div className="mt-4 flex flex-wrap gap-2">
               <CopyLinkButton />
               {can?.edit ? (
                 <Button asChild variant="ghost" className="rounded-full">
@@ -235,6 +239,10 @@ export default function PickPage() {
                   </Link>
                 </Button>
               ) : null}
+              {/* Signed out, it leads to sign-in first. */}
+              {can?.requestRemoval && !askedRemoval ? (
+                <RequestRemoval pickId={p.id} signedIn={!!isSignedIn} />
+              ) : null}
             </div>
 
             {waiting > 0 ? (
@@ -243,13 +251,13 @@ export default function PickPage() {
                 className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-accent/40 bg-accent/10 px-4 py-3 text-sm hover:bg-accent/15 active:scale-[0.99]"
               >
                 <span>
-                  <span className="font-semibold tabular-nums">{waiting}</span> suggested {waiting === 1 ? "change is" : "changes are"} waiting for review
+                  <span className="font-semibold tabular-nums">{waiting}</span> {waiting === 1 ? "request is" : "requests are"} waiting for review
                 </span>
                 <span className="font-semibold text-accent">Review</span>
               </Link>
             ) : mineWaiting > 0 ? (
               <p className="mt-4 rounded-lg bg-muted/60 px-4 py-3 text-sm text-muted-foreground" role="status">
-                You suggested a change to this — it's waiting for review.{" "}
+                {askedRemoval ? "You asked for this to be removed" : "You suggested a change to this"} — it's waiting for review.{" "}
                 <Link href="/review?scope=mine" className="font-semibold text-accent underline-offset-4 hover:underline">
                   See your suggestions
                 </Link>
@@ -304,6 +312,7 @@ export default function PickPage() {
         </article>
       )}
       {p ? <CommentsSection pickId={p.id} viewer={viewer ?? null} social={social.data} signedIn={!!isSignedIn} failed={social.isError} /> : null}
+      {p && p.status === "published" ? <SimilarPicks pickId={p.id} /> : null}
     </div>
   );
 }

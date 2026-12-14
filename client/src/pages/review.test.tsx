@@ -18,6 +18,8 @@ const pick: Pick = {
 
 const request: ChangeRequest = {
   id: "c1",
+  type: "edit",
+  pick_title: "London Falling",
   pick: { id: "p1", title: "London Falling", kind: "book" },
   member: { id: "m2", username: "ada" },
   owner: { id: "m1", username: "freda" },
@@ -98,5 +100,36 @@ describe("ReviewPage", () => {
     renderPage({ available: true, requests: [], page: 1, hasMore: false, total: 0 }, me("editor"));
     expect(await screen.findByText("Nothing waiting")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "People and roles" })).toBeNull();
+  });
+});
+
+describe("removal requests", () => {
+  const removal: ChangeRequest = { ...request, id: "r1", type: "removal", changes: [], message: "It closed last year" };
+
+  it("only members who can't delete it may ask", () => {
+    expect(viewerCan(me("member"), pick).requestRemoval).toBe(true);
+    expect(viewerCan(me("editor"), pick).requestRemoval).toBe(true);
+    expect(viewerCan(me("member", "m1"), pick).requestRemoval).toBe(false);
+    expect(viewerCan(me("admin"), pick).requestRemoval).toBe(false);
+    expect(viewerCan(me("member"), { ...pick, status: "draft" }).requestRemoval).toBe(false);
+  });
+
+  it("shows the reason, and asks before removing", async () => {
+    const fetchMock = renderPage({ available: true, requests: [removal], page: 1, hasMore: false, total: 1 }, me("editor"));
+    const card = await screen.findByRole("article", { name: "London Falling" });
+    expect(within(card).getByText("Removal request")).toBeInTheDocument();
+    expect(within(card).getByText("It closed last year")).toBeInTheDocument();
+    expect(within(card).queryByText("becomes")).toBeNull();
+    await userEvent.click(within(card).getByRole("button", { name: /Approve removal/ }));
+    expect(fetchMock).not.toHaveBeenCalledWith("/api/changes/r1/review", expect.anything());
+    await userEvent.click(await screen.findByRole("button", { name: "Remove it" }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith("/api/changes/r1/review", expect.objectContaining({ body: JSON.stringify({ decision: "approve" }) })),
+    );
+  });
+
+  it("keeps the title of an item that was removed", async () => {
+    renderPage({ available: true, requests: [{ ...removal, status: "approved", can_review: false, pick: null }], page: 1, hasMore: false, total: 1 }, me("member"));
+    expect(await screen.findByText("London Falling")).toHaveClass("line-through");
   });
 });

@@ -1,4 +1,4 @@
-import type { ChangeRequestStatus, MemberRole, PickKind, PickStatus, SuggestableField } from "./enums.js";
+import type { ChangeRequestStatus, ChangeRequestType, MemberRole, PickKind, PickStatus, SuggestableField } from "./enums.js";
 
 export interface PublicMember {
   id: string;
@@ -80,6 +80,10 @@ export interface PickSocial {
   available: boolean;
   likes: number;
   liked: boolean;
+  dislikes: number;
+  disliked: boolean;
+  /** False while the migration that adds dislikes is pending (likes still work). */
+  dislikes_available: boolean;
   /** Whether the viewer may like and comment (signed in, and the pick is published). */
   can_interact: boolean;
   comments: Comment[];
@@ -114,9 +118,16 @@ export interface MyPicksResponse {
   counts: Partial<Record<PickKind, number>>;
 }
 
+/** A pick's reactions after a like or dislike: a member's like and dislike exclude each other. */
 export interface LikeResponse {
   likes: number;
   liked: boolean;
+  dislikes: number;
+  disliked: boolean;
+}
+
+export interface SimilarResponse {
+  picks: Pick[];
 }
 
 export interface LinkPreview {
@@ -159,7 +170,12 @@ export interface FieldChange {
 
 export interface ChangeRequest {
   id: string;
+  /** "edit": apply `changes`; "removal": delete the pick. */
+  type: ChangeRequestType;
+  /** Null once the pick has been removed. */
   pick: { id: string; title: string; kind: PickKind } | null;
+  /** The pick's title when the request was made (kept after a removal). */
+  pick_title: string | null;
   /** Who suggested it. */
   member: { id: string; username: string };
   owner: { id: string; username: string } | null;

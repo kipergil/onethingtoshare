@@ -3,7 +3,7 @@
  * Named after the app — the Directus instance may be shared with other projects,
  * and a generic name like "Service" would overwrite theirs.
  */
-import { CHANGE_REQUEST_STATUSES, MEMBER_ROLES, PICK_KINDS, PICK_STATUSES } from "../../../shared/enums.js";
+import { CHANGE_REQUEST_STATUSES, CHANGE_REQUEST_TYPES, MEMBER_ROLES, PICK_KINDS, PICK_STATUSES } from "../../../shared/enums.js";
 import { FILE_FOLDER } from "../schema/definitions.js";
 
 export const APP_NAME = "One Thing to Share";
@@ -103,6 +103,18 @@ const COLLECTION_PERMISSIONS: PermissionDef[] = [
     },
   }),
   P("otts_likes", "delete"),
+  P("otts_dislikes", "read"),
+  P("otts_dislikes", "create", {
+    validation: {
+      _and: [
+        { pick: { _submitted: true } },
+        { member: { _submitted: true } },
+        { key: { _submitted: true } },
+        { key: { _nempty: true } },
+      ],
+    },
+  }),
+  P("otts_dislikes", "delete"),
   P("otts_comments", "read"),
   P("otts_comments", "create", {
     validation: {
@@ -124,6 +136,8 @@ const COLLECTION_PERMISSIONS: PermissionDef[] = [
         { owner: { _submitted: true } },
         { changes: { _submitted: true } },
         { status: { _in: ["pending"] } },
+        // An absent type is stored as the default, "edit".
+        { type: { _in: [...CHANGE_REQUEST_TYPES] } },
       ],
     },
   }),

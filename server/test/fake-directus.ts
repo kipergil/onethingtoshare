@@ -16,6 +16,8 @@ export interface FakeCollection {
   fields: string[];
   /** m2o relations: field -> related collection */
   relations?: Record<string, string>;
+  /** m2o fields whose rows keep living (set to null) when the related row is deleted */
+  setNull?: string[];
   /** fields that must be unique */
   unique?: string[];
   rows: Array<Record<string, unknown>>;
@@ -52,9 +54,11 @@ export function currentSchema(): FakeSchema {
   s.otts_picks.fields.push("images", "categories", "my_one", "former_my_one", "completeness");
   s.otts_members.fields.push("feed_filters", "email", "role");
   s.otts_likes = { fields: ["id", "pick", "member", "key", "date_created"], relations: { pick: "otts_picks", member: "otts_members" }, unique: ["key"], rows: [] };
+  s.otts_dislikes = { fields: ["id", "pick", "member", "key", "date_created"], relations: { pick: "otts_picks", member: "otts_members" }, unique: ["key"], rows: [] };
   s.otts_change_requests = {
-    fields: ["id", "pick", "member", "owner", "changes", "before", "message", "status", "reviewer", "review_note", "date_reviewed", "date_created"],
+    fields: ["id", "type", "pick_title", "pick", "member", "owner", "changes", "before", "message", "status", "reviewer", "review_note", "date_reviewed", "date_created"],
     relations: { pick: "otts_picks", member: "otts_members", owner: "otts_members", reviewer: "otts_members" },
+    setNull: ["pick"],
     rows: [],
   };
   s.otts_comments = { fields: ["id", "pick", "member", "body", "date_created"], relations: { pick: "otts_picks", member: "otts_members" }, rows: [] };
@@ -298,7 +302,13 @@ export async function startFakeDirectus(schema: FakeSchema, opts: { token?: stri
       // ON DELETE CASCADE: rows pointing at the deleted one go with it.
       for (const other of Object.values(schema)) {
         for (const [field, rel] of Object.entries(other.relations ?? {})) {
-          if (rel === collection) other.rows = other.rows.filter((r) => r[field] !== id);
+          if (rel !== collection) continue;
+          // ON DELETE SET NULL where declared: the row stays, without the link.
+          if (other.setNull?.includes(field)) {
+            for (const r of other.rows) if (r[field] === id) r[field] = null;
+          } else {
+            other.rows = other.rows.filter((r) => r[field] !== id);
+          }
         }
       }
       return { status: 204 };

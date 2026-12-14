@@ -4,7 +4,7 @@
  * migration degrades instead of failing.
  */
 import { aggregate, createItem, deleteFile, deleteItem, readFile, readFolders, readItem, readItems, updateItem, uploadFiles } from "@directus/sdk";
-import type { ChangeRequestStatus, MemberRole, PickKind, PickStatus } from "../shared/enums.js";
+import type { ChangeRequestStatus, ChangeRequestType, MemberRole, PickKind, PickStatus } from "../shared/enums.js";
 import type { AllowedImageType } from "../shared/images.js";
 import { createDirectusClient, createFieldProbe, isDirectusResponseError, type DirectusClient } from "./lib/directus.js";
 import { SchemaGuard } from "./lib/schema-guard.js";
@@ -13,6 +13,7 @@ export const COLLECTIONS = {
   members: "otts_members",
   picks: "otts_picks",
   likes: "otts_likes",
+  dislikes: "otts_dislikes",
   comments: "otts_comments",
   changeRequests: "otts_change_requests",
 } as const;
@@ -89,7 +90,11 @@ export interface CommentRow {
 
 export interface ChangeRequestRow {
   id: string;
+  /** "edit" (the default) or "removal". Absent before the field's migration. */
+  type?: ChangeRequestType | null;
+  /** Null once the pick is removed; pick_title keeps its name. */
   pick: { id: string; title: string; kind: PickKind } | null;
+  pick_title?: string | null;
   /** Who suggested it. */
   member: PickMemberRef;
   /** Whose pick it is. */
@@ -108,6 +113,8 @@ export interface ChangeRequestWrite {
   pick: string;
   member: string;
   owner: string;
+  type: ChangeRequestType;
+  pick_title: string;
   changes: Record<string, unknown>;
   before: Record<string, unknown>;
   message: string | null;
@@ -215,6 +222,10 @@ export interface Storage {
   /** Adds the like; "exists" when this member already likes the pick (never a duplicate row). */
   createLike(pickId: string, memberId: string): Promise<"created" | "exists">;
   deleteLike(pickId: string, memberId: string): Promise<void>;
+  /** Dislikes work like likes (one per member per pick), in their own collection. */
+  listDislikes(pickId: string): Promise<LikeRow[]>;
+  createDislike(pickId: string, memberId: string): Promise<"created" | "exists">;
+  deleteDislike(pickId: string, memberId: string): Promise<void>;
   listComments(pickId: string): Promise<CommentRow[]>;
   getComment(id: string): Promise<CommentRow | null>;
   createComment(data: CommentWrite): Promise<CommentRow>;
@@ -269,6 +280,8 @@ const COMMENT_FIELDS = ["id", "pick", "body", "date_created", "member.id", "memb
 
 const CHANGE_FIELDS = [
   "id",
+  "type",
+  "pick_title",
   "changes",
   "before",
   "message",
@@ -334,12 +347,40 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     return parts.length ? { _and: parts } : undefined;
   };
 
-  async function findLike(pickId: string, memberId: string): Promise<LikeRow | null> {
-    const rows = await req<LikeRow[]>(
-      readItems(L as never, { fields: ["id", "member"], filter: { key: { _eq: likeKey(pickId, memberId) } }, limit: 1 } as never),
-    );
-    return rows[0] ?? null;
+  /** Likes and dislikes share one shape: a row per member per pick, made unique by `key`. */
+  function reactions(collection: string) {
+    async function find(pickId: string, memberId: string): Promise<LikeRow | null> {
+      const rows = await req<LikeRow[]>(
+        readItems(collection as never, { fields: ["id", "member"], filter: { key: { _eq: likeKey(pickId, memberId) } }, limit: 1 } as never),
+      );
+      return rows[0] ?? null;
+    }
+    return {
+      list: (pickId: string) =>
+        req<LikeRow[]>(readItems(collection as never, { fields: ["id", "member"], filter: { pick: { _eq: pickId } }, limit: -1 } as never)),
+      async create(pickId: string, memberId: string): Promise<"created" | "exists"> {
+        // Sent once, never retried. The unique key makes a double tap (or a race) a no-op, not a second row.
+        try {
+          await req(createItem(collection as never, { pick: pickId, member: memberId, key: likeKey(pickId, memberId) } as never, { fields: ["id"] } as never));
+          return "created";
+        } catch (err) {
+          if (isNotUnique(err)) return "exists";
+          throw err;
+        }
+      },
+      async remove(pickId: string, memberId: string): Promise<void> {
+        const row = await find(pickId, memberId);
+        if (!row) return;
+        try {
+          await req(deleteItem(collection as never, row.id));
+        } catch (err) {
+          if (!isNotFound(err)) throw err;
+        }
+      },
+    };
   }
+  const likes = reactions(L);
+  const dislikes = reactions(COLLECTIONS.dislikes);
 
   async function findOneMember(filter: Filter): Promise<MemberRow | null> {
     const rows = await guard.run(M, memberFields(), (fields) =>
@@ -568,9 +609,12 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
 
     hasCollection: (collection) => guard.hasCollection(collection),
 
-    async listLikes(pickId) {
-      return req<LikeRow[]>(readItems(L as never, { fields: ["id", "member"], filter: { pick: { _eq: pickId } }, limit: -1 } as never));
-    },
+    listLikes: likes.list,
+    createLike: likes.create,
+    deleteLike: likes.remove,
+    listDislikes: dislikes.list,
+    createDislike: dislikes.create,
+    deleteDislike: dislikes.remove,
 
     async listLikedPickIds(memberId, limit) {
       const rows = await req<Array<{ pick: string | null }>>(
@@ -579,26 +623,6 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
       return rows.map((r) => r.pick).filter((id): id is string => !!id);
     },
 
-    async createLike(pickId, memberId) {
-      // Sent once, never retried. The unique key makes a double tap (or a race) a no-op, not a second like.
-      try {
-        await req(createItem(L as never, { pick: pickId, member: memberId, key: likeKey(pickId, memberId) } as never, { fields: ["id"] } as never));
-        return "created";
-      } catch (err) {
-        if (isNotUnique(err)) return "exists";
-        throw err;
-      }
-    },
-
-    async deleteLike(pickId, memberId) {
-      const like = await findLike(pickId, memberId);
-      if (!like) return;
-      try {
-        await req(deleteItem(L as never, like.id));
-      } catch (err) {
-        if (!isNotFound(err)) throw err;
-      }
-    },
 
     async listComments(pickId) {
       return req<CommentRow[]>(
@@ -633,8 +657,10 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     },
 
     async listChangeRequests(q) {
-      return req<ChangeRequestRow[]>(
-        readItems(CR as never, { fields: [...CHANGE_FIELDS], filter: changeFilter(q), sort: ["-date_created"], limit: q.limit, offset: q.offset ?? 0 } as never),
+      return guard.run(CR, [...CHANGE_FIELDS], (fields) =>
+        req<ChangeRequestRow[]>(
+          readItems(CR as never, { fields, filter: changeFilter(q), sort: ["-date_created"], limit: q.limit, offset: q.offset ?? 0 } as never),
+        ),
       );
     },
 
@@ -645,7 +671,7 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
 
     async getChangeRequest(id) {
       try {
-        return await req<ChangeRequestRow>(readItem(CR as never, id, { fields: [...CHANGE_FIELDS] } as never));
+        return await guard.run(CR, [...CHANGE_FIELDS], (fields) => req<ChangeRequestRow>(readItem(CR as never, id, { fields } as never)));
       } catch (err) {
         if (isNotFound(err)) return null;
         throw err;
@@ -653,12 +679,16 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     },
 
     async createChangeRequest(data) {
-      // Never retried: a create may insert and only then fail on the response projection.
-      return req<ChangeRequestRow>(createItem(CR as never, { ...data } as never, { fields: [...CHANGE_FIELDS] } as never));
+      // Never retried: the schema question is settled first (fields the live schema lacks are dropped),
+      // because a create may insert and only then fail on the response projection.
+      return guard.create(CR, [...CHANGE_FIELDS], { ...data }, (fields, payload) =>
+        req<ChangeRequestRow>(createItem(CR as never, payload as never, { fields } as never)),
+      );
     },
 
     async updateChangeRequest(id, patch) {
-      return req<ChangeRequestRow>(updateItem(CR as never, id, { ...patch } as never, { fields: [...CHANGE_FIELDS] } as never));
+      const payload: Record<string, unknown> = { ...patch };
+      return guard.run(CR, [...CHANGE_FIELDS], (fields) => req<ChangeRequestRow>(updateItem(CR as never, id, payload as never, { fields } as never)), payload);
     },
 
     async listMembers(q) {

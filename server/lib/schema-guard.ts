@@ -23,10 +23,11 @@
 export const OPTIONAL_FIELDS: Record<string, readonly string[]> = {
   otts_picks: ["images", "categories", "my_one", "former_my_one", "completeness"],
   otts_members: ["feed_filters", "email", "role"],
+  otts_change_requests: ["type", "pick_title"],
 };
 
 /** Collections added since the last applied migration. */
-export const OPTIONAL_COLLECTIONS: readonly string[] = ["otts_likes", "otts_comments", "otts_change_requests"];
+export const OPTIONAL_COLLECTIONS: readonly string[] = ["otts_likes", "otts_dislikes", "otts_comments", "otts_change_requests"];
 
 export const PROBE_TTL_MS = 5 * 60 * 1000;
 

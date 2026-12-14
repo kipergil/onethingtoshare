@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Loader2, Shield, X } from "lucide-react";
+import { ArrowRight, Check, Loader2, Shield, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { CHANGE_REQUEST_STATUSES, MEMBER_ROLES, MEMBER_ROLE_LABELS, type ChangeRequestStatus, type MemberRole } from "@shared/enums";
@@ -7,6 +7,17 @@ import { EmptyState } from "@/components/empty-state";
 import { LoadMore } from "@/components/load-more";
 import { MemberAvatar } from "@/components/member-avatar";
 import { PickListSkeleton } from "@/components/skeletons";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -40,17 +51,29 @@ function ChangeCard({ request }: { request: ChangeRequest }) {
   const [note, setNote] = useState("");
   const [noting, setNoting] = useState(false);
   const kind = kindAfter(request);
+  const removal = request.type === "removal";
   const decide = (decision: "approve" | "reject") => review.mutate({ id: request.id, decision, ...(note.trim() ? { note: note.trim() } : {}) });
+  const approveButton = (
+    <Button className="rounded-full" variant={removal ? "destructive" : "default"} disabled={review.isPending} onClick={removal ? undefined : () => decide("approve")}>
+      {review.isPending && review.variables?.decision === "approve" ? <Loader2 className="animate-spin" /> : removal ? <Trash2 aria-hidden /> : <Check aria-hidden />}{" "}
+      {removal ? "Approve removal" : "Approve"}
+    </Button>
+  );
   return (
     <article className="rounded-lg border border-border bg-paper p-4 sm:p-5" aria-labelledby={`cr-${request.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
         <div className="min-w-0">
-          <p className="label-caps text-muted-foreground">{request.pick ? kindLabel(request.pick.kind) : "Removed item"}</p>
+          <p className="label-caps flex flex-wrap items-center gap-2 text-muted-foreground">
+            {removal ? <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-destructive">Removal request</span> : null}
+            {request.pick ? kindLabel(request.pick.kind) : "Removed item"}
+          </p>
           <h2 id={`cr-${request.id}`} className="mt-1 font-display text-xl font-semibold leading-tight tracking-tight">
             {request.pick ? (
               <Link href={`/p/${request.pick.id}`} className="hover:text-accent">
                 {request.pick.title}
               </Link>
+            ) : request.pick_title ? (
+              <span className="text-muted-foreground line-through decoration-foreground/30">{request.pick_title}</span>
             ) : (
               "This item was deleted"
             )}
@@ -65,8 +88,14 @@ function ChangeCard({ request }: { request: ChangeRequest }) {
         </p>
       </div>
 
+      {removal ? (
+        <p className="mt-3 text-sm text-foreground/80">
+          <span className="font-semibold">Asked to remove it{request.message ? ", because:" : "."}</span>
+        </p>
+      ) : null}
       {request.message ? <blockquote className="mt-3 border-l-2 border-accent pl-3 text-sm italic text-foreground/80">{request.message}</blockquote> : null}
 
+      {removal ? null : (
       <dl className="mt-4 divide-y divide-border/70 rounded-md border border-border/70">
         {request.changes.map((c) => (
           <div key={c.field} className="grid gap-1 px-3 py-2.5 text-sm sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-3">
@@ -84,6 +113,7 @@ function ChangeCard({ request }: { request: ChangeRequest }) {
           </div>
         ))}
       </dl>
+      )}
 
       {request.status !== "pending" ? (
         <p className="mt-3 text-sm text-muted-foreground">
@@ -98,11 +128,27 @@ function ChangeCard({ request }: { request: ChangeRequest }) {
             <Textarea aria-label="Note to the suggester" value={note} maxLength={500} rows={2} onChange={(e) => setNote(e.target.value)} placeholder="Optional — e.g. why it was rejected" />
           ) : null}
           <div className="flex flex-wrap items-center gap-2">
-            <Button className="rounded-full" disabled={review.isPending} onClick={() => decide("approve")}>
-              {review.isPending && review.variables?.decision === "approve" ? <Loader2 className="animate-spin" /> : <Check aria-hidden />} Approve
-            </Button>
+            {removal ? (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>{approveButton}</AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Remove “{request.pick_title ?? "this item"}”?</AlertDialogTitle>
+                    <AlertDialogDescription>It's deleted for everyone, with its photos, likes and comments. This can't be undone.</AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => decide("approve")} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                      Remove it
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            ) : (
+              approveButton
+            )}
             <Button variant="outline" className="rounded-full" disabled={review.isPending} onClick={() => decide("reject")}>
-              {review.isPending && review.variables?.decision === "reject" ? <Loader2 className="animate-spin" /> : <X aria-hidden />} Reject
+              {review.isPending && review.variables?.decision === "reject" ? <Loader2 className="animate-spin" /> : <X aria-hidden />} {removal ? "Keep it" : "Reject"}
             </Button>
             {!noting ? (
               <button type="button" onClick={() => setNoting(true)} className="text-sm font-semibold text-accent underline-offset-4 hover:underline">
@@ -228,8 +274,8 @@ export default function ReviewPage() {
       <h1 className="mt-2 font-display text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">Suggested changes</h1>
       <p className="mt-3 max-w-2xl text-foreground/80">
         {staff
-          ? "Changes people suggested to others' items. Approve to apply a change straight away, or reject it."
-          : "Changes people suggested to your items, and the ones you suggested to others'."}
+          ? "Changes and removals people asked for on others' items. Approving applies a change straight away, or removes the item."
+          : "Changes and removals people asked for on your items, and the ones you asked for on others'."}
       </p>
 
       <div className="mt-6 flex flex-wrap gap-1.5">
