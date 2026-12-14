@@ -30,7 +30,10 @@ export const shareDraftRequestSchema = z
   });
 export type ShareDraftRequest = z.infer<typeof shareDraftRequestSchema>;
 
-/** What Claude is allowed to say about a message. Links and images never come from the model. */
+/**
+ * What Claude is allowed to say about a message. Images never come from the model; a link
+ * only when it searched the web and the page was among its results (see verifiedLink).
+ */
 export interface MessageReading {
   /** Null when the message is about something none of the kinds fit. */
   kind: PickKind | null;
@@ -41,6 +44,8 @@ export interface MessageReading {
   categories: string[];
   /** Whether the shared image shows the thing itself (a usable cover), not a screenshot or something else. */
   image_is_item: boolean;
+  /** The item's own page, found by web search when nothing was linked; null otherwise. */
+  link_url?: string | null;
 }
 
 /** The pre-filled form the member reviews before anything is saved. */
@@ -57,8 +62,8 @@ export interface ShareDraft {
   categories: string[];
   /** Uploaded image ids to attach (the shared photo, when it shows the thing itself). */
   images: string[];
-  /** Which sources contributed: the page's metadata, Claude, a shared image, a catalogue cover, or only the raw text. */
-  sources: Array<"page" | "ai" | "image" | "catalog" | "text">;
+  /** Which sources contributed: the page's metadata, Claude, a web search for the link, a shared image, a catalogue cover, or only the raw text. */
+  sources: Array<"page" | "ai" | "web" | "image" | "catalog" | "text">;
 }
 
 // http(s) URLs, plus bare "www." links; stops at whitespace and trailing punctuation.
@@ -110,6 +115,7 @@ export function cleanReading(raw: unknown): MessageReading | null {
       note: z.string().nullable().optional(),
       categories: z.array(z.string()).nullable().optional(),
       image_is_item: z.boolean().nullable().optional(),
+      link_url: z.string().nullable().optional(),
     })
     .safeParse(raw);
   if (!parsed.success) return null;
@@ -125,7 +131,38 @@ export function cleanReading(raw: unknown): MessageReading | null {
     note: clip(parsed.data.note, 600),
     categories: kind ? keepCategories(kind, parsed.data.categories) : [],
     image_is_item: parsed.data.image_is_item === true,
+    link_url: normalizeLink(parsed.data.link_url ?? undefined)?.startsWith("https://") ? normalizeLink(parsed.data.link_url ?? undefined) : null,
   };
+}
+
+/** The address without "www.", the fragment or a trailing slash, for comparing links. */
+const linkKey = (url: string) => {
+  try {
+    const u = new URL(url);
+    return `${u.hostname.replace(/^www\./, "")}${u.pathname.replace(/\/+$/, "")}${u.search}`.toLowerCase();
+  } catch {
+    return url.toLowerCase();
+  }
+};
+
+/** Search and listing pages, which say nothing about one item. */
+const NOT_AN_ITEM_PAGE = /(^|\.)google\.[a-z.]+\/search|[?&](q|query|search|k)=|\/search(\/|\?|$)|(^|\.)(facebook|instagram|tiktok|x|twitter|pinterest)\.com\//i;
+
+/**
+ * The link the model proposes, kept only when it is one of the pages its web search actually
+ * returned (so it can't be made up), is https, and is an item's page rather than a search page.
+ */
+export function verifiedLink(proposed: string | null | undefined, searchResults: string[]): string | null {
+  const link = normalizeLink(proposed ?? undefined);
+  if (!link?.startsWith("https://")) return null;
+  const key = linkKey(link);
+  if (NOT_AN_ITEM_PAGE.test(key)) return null;
+  return searchResults.some((r) => linkKey(r) === key) ? link : null;
+}
+
+/** A page's picture that is the site's logo or a generic share card, not the item. */
+export function looksLikeLogo(imageUrl: string): boolean {
+  return /logo|og[-_]?default|og[-_]?image|sharegraphic|social[-_]?(media|share|preview)|bookmark|favicon|opengraph|placeholder|\/share\/|apple-touch-icon/i.test(imageUrl);
 }
 
 /**
@@ -160,7 +197,7 @@ export function buildShareDraft(input: {
     creator: reading?.creator ?? clip(preview?.creator, 200),
     note: reading ? reading.note : clip(words, 600),
     link_url: link,
-    image_url: preview?.image?.startsWith("https://") ? preview.image : null,
+    image_url: preview?.image?.startsWith("https://") && !looksLikeLogo(preview.image) ? preview.image : null,
     cover_source: null,
     // Only the reading's own kind can carry its categories.
     categories: kind && reading?.kind === kind ? reading.categories : [],
