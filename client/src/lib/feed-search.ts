@@ -52,11 +52,5 @@ export function href(path: string, s: Partial<FeedSearchState>): string {
   return qs ? `${path}?${qs}` : path;
 }
 
-/** "1 result", "2,738 results for “granola”". */
-export function resultLine(total: number, q: string): string {
-  const n = `${total.toLocaleString("en-GB")} ${total === 1 ? "result" : "results"}`;
-  return q ? `${n} for “${q}”` : n;
-}
-
 /** The top bar's magnifier asks the feed to focus its search box. */
 export const FOCUS_SEARCH_EVENT = "otts:focus-search";

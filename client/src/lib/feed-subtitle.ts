@@ -1,25 +1,22 @@
 import { categoryLabel } from "@shared/categories";
-import type { PickKind } from "@shared/enums";
-import { kindPlural } from "./format";
-
-/** The feed's own line when nothing is chosen. */
-export const FEED_SUBTITLE = "One pick, one line on why. Find your next favourite in what others pass on.";
+import { PICK_KIND_LABELS, type PickKind } from "@shared/enums";
 
 /**
- * The line under the feed's filters: what's being shown, following the type, tag and
- * picture/link choices; the feed's own line when nothing is chosen.
+ * The line under the feed's filters: how many were found, and of what —
+ * "Results (889) places found", "Results (12) places tagged “Bakery” with a picture found for “börek”".
  */
-export function feedSubtitle(s: { kind?: PickKind; category?: string; img?: boolean; link?: boolean; custom?: boolean }): string {
-  const what = s.kind
-    ? s.category
-      ? `${kindPlural(s.kind)} tagged “${categoryLabel(s.kind, s.category)}”`
-      : kindPlural(s.kind)
-    : s.custom
-      ? "The types you chose"
-      : s.img || s.link
-        ? "Everything"
-        : null;
-  if (!what) return FEED_SUBTITLE;
+export function resultTitle(s: {
+  total: number;
+  kind?: PickKind;
+  category?: string;
+  img?: boolean;
+  link?: boolean;
+  q?: string;
+}): string {
+  const one = s.total === 1;
+  const noun = s.kind ? (one ? PICK_KIND_LABELS[s.kind].label : PICK_KIND_LABELS[s.kind].plural).toLowerCase() : one ? "item" : "items";
+  const tagged = s.kind && s.category ? ` tagged “${categoryLabel(s.kind, s.category)}”` : "";
   const having = [s.img && "a picture", s.link && "a link"].filter(Boolean).join(" and ");
-  return `${what}${having ? ` with ${having}` : ""} — the ones people here swear by, each with a line on why.`;
+  const words = s.q?.trim() ? ` for “${s.q.trim()}”` : "";
+  return `Results (${s.total.toLocaleString("en-GB")}) ${noun}${tagged}${having ? ` with ${having}` : ""} found${words}`;
 }

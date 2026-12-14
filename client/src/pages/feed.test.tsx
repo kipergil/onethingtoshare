@@ -6,7 +6,6 @@ import { Route, Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import type { FeedResponse, Pick } from "@shared/types";
 import FeedPage from "./feed";
-import { FEED_SUBTITLE } from "@/lib/feed-subtitle";
 
 vi.mock("@clerk/react", () => ({
   useAuth: () => ({ isSignedIn: false }),
@@ -86,15 +85,21 @@ describe("FeedPage filters", () => {
     expect(screen.getByRole("link", { name: "Show everything" })).toHaveAttribute("href", "/kind/book?category=fiction");
   });
 
-  it("puts a line under the filters that follows them, and is the feed's own line with none", async () => {
-    renderAt("/kind/book?category=fiction&img=1");
-    expect(await screen.findByText(/^Books tagged “Fiction” with a picture — /)).toBeInTheDocument();
+  it("keeps the same headline on a type's feed", async () => {
+    renderAt("/kind/book");
+    expect(await screen.findByRole("heading", { level: 1, name: "Share what you'd recommend." })).toBeInTheDocument();
   });
 
-  it("shows the feed's own line, and no count, when nothing is chosen", async () => {
-    renderAt("/");
-    expect(await screen.findByText(FEED_SUBTITLE)).toBeInTheDocument();
-    expect(screen.queryByText(/results?\b|Searching…/)).not.toBeInTheDocument();
+  it("counts the results under the filters, naming the type, tag and filters", async () => {
+    renderAt("/kind/book?category=fiction&img=1", [pick], 12);
+    expect(await screen.findByText("Results (12) books tagged “Fiction” with a picture found")).toBeInTheDocument();
+  });
+
+  it("counts everything when nothing is chosen, with no Clear link", async () => {
+    renderAt("/", [pick], 2738);
+    expect(await screen.findByText("Results (2,738) items found")).toBeInTheDocument();
+    expect(screen.queryByText("One pick, one line on why. Find your next favourite in what others pass on.")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Clear all" })).toBeNull();
   });
 });
 
@@ -103,7 +108,7 @@ describe("FeedPage search", () => {
 
   it("reads the words from the URL, asks the server, and says how many match", async () => {
     const { api } = renderAt("/?q=granola", [pick], 27);
-    expect(await screen.findByRole("status")).toHaveTextContent("27 results for “granola”");
+    expect(await screen.findByRole("status")).toHaveTextContent("Results (27) items found for “granola”");
     expect(screen.getByRole("searchbox", { name: "Search" })).toHaveValue("granola");
     expect(api().get("q")).toBe("granola");
   });
@@ -135,6 +140,6 @@ describe("FeedPage search", () => {
   it("says so when nothing matches the words", async () => {
     renderAt("/?q=zzz", [], 0);
     expect(await screen.findByText("Nothing matches “zzz”")).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("0 results for “zzz”");
+    expect(screen.getByRole("status")).toHaveTextContent("Results (0) items found for “zzz”");
   });
 });
