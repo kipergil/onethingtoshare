@@ -53,7 +53,7 @@ const sameList = (a: string[], b: string[]) => a.length === b.length && a.every(
  * Create: send what the member filled in. Edit: send ONLY what changed, so an edit
  * never overwrites a field the member didn't touch (a cleared field is sent as "").
  */
-export function buildPayload(mode: "create" | "edit", initial: PickFormValues, values: PickFormValues): PickCreateInput | PickUpdateInput {
+export function buildPayload(mode: "create" | "edit" | "suggest", initial: PickFormValues, values: PickFormValues): PickCreateInput | PickUpdateInput {
   if (mode === "create") {
     const out: Record<string, unknown> = { kind: values.kind, title: values.title, status: values.status };
     for (const f of TEXT_FIELDS) if (f !== "title" && values[f].trim()) out[f] = values[f];
@@ -63,9 +63,10 @@ export function buildPayload(mode: "create" | "edit", initial: PickFormValues, v
   }
   const out: Record<string, unknown> = {};
   if (values.kind !== initial.kind) out.kind = values.kind;
-  if (values.status !== initial.status) out.status = values.status;
+  // A suggestion never carries photos or visibility: those stay with the owner.
+  if (mode === "edit" && values.status !== initial.status) out.status = values.status;
   for (const f of TEXT_FIELDS) if (values[f] !== initial[f]) out[f] = values[f];
-  if (!sameList(values.images, initial.images)) out.images = values.images;
+  if (mode === "edit" && !sameList(values.images, initial.images)) out.images = values.images;
   if (!sameList(values.categories, initial.categories)) out.categories = values.categories;
   return out as PickUpdateInput;
 }
@@ -176,8 +177,10 @@ export function PickForm({
   onUpload,
   onFindCover,
   initialCover,
+  beforeSubmit,
 }: {
-  mode: "create" | "edit";
+  /** "suggest": someone else's pick — no photos or visibility, and the change goes for review. */
+  mode: "create" | "edit" | "suggest";
   initial: PickFormValues;
   submitting?: boolean;
   error?: unknown;
@@ -188,6 +191,8 @@ export function PickForm({
   onFindCover?: (q: CoverLookupRequest) => Promise<Cover | null>;
   /** A catalogue cover already in `initial` (from a share draft), to credit its source. */
   initialCover?: Cover | null;
+  /** Extra fields shown just above the submit button (e.g. why a change is suggested). */
+  beforeSubmit?: React.ReactNode;
 }) {
   const [values, setValues] = useState<PickFormValues>(initial);
   const [preview, setPreview] = useState<PreviewState>({ status: "idle" });
@@ -377,12 +382,17 @@ export function PickForm({
       <section aria-labelledby="photos-label" className="space-y-2">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="photos-label" className="text-sm font-medium">
-            Photos
+            {mode === "suggest" ? "Cover" : "Photos"}
           </h2>
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {values.images.length}/{MAX_IMAGES_PER_PICK} · the first is the cover
-          </span>
+          {mode === "suggest" ? (
+            <span className="text-xs text-muted-foreground">Photos stay with the person who shared it</span>
+          ) : (
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {values.images.length}/{MAX_IMAGES_PER_PICK} · the first is the cover
+            </span>
+          )}
         </div>
+        {mode === "suggest" ? null : (
         <ul className="flex flex-wrap gap-3">
           {values.images.map((id, i) => (
             <li key={id} className="relative">
@@ -439,6 +449,7 @@ export function PickForm({
             </li>
           ) : null}
         </ul>
+        )}
         {values.images.length === 0 && values.image_url ? (
           <div className="flex items-center gap-3 rounded-lg bg-muted/60 p-2 pr-3">
             <img src={values.image_url} alt="" referrerPolicy="no-referrer" className="h-14 w-11 rounded object-cover" />
@@ -479,6 +490,7 @@ export function PickForm({
         ) : null}
       </section>
 
+      {mode === "suggest" ? null : (
       <Disclosure title="Visibility" hint="Publish now, or keep it as a private draft">
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Visibility">
           {(["published", "draft"] as const).map((s) => (
@@ -498,6 +510,9 @@ export function PickForm({
           ))}
         </div>
       </Disclosure>
+      )}
+
+      {beforeSubmit}
 
       {generalError ? (
         <p className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive" role="alert">
@@ -508,7 +523,7 @@ export function PickForm({
       <div className="flex items-center gap-3">
         <Button type="submit" size="lg" disabled={!canSubmit}>
           {submitting ? <Loader2 className="animate-spin" /> : null}
-          {mode === "create" ? "Share it" : "Save changes"}
+          {mode === "create" ? "Share it" : mode === "suggest" ? "Send for review" : "Save changes"}
         </Button>
         {uploading > 0 ? <span className="text-sm text-muted-foreground">Waiting for photos to finish uploading…</span> : null}
       </div>

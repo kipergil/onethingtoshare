@@ -9,7 +9,7 @@ import type { FeedResponse, MyPicksResponse, Pick as PickDto } from "../../share
 import type { MemberRow, PickRow, Storage } from "../storage.js";
 import { AppError, badRequest, forbidden, notFound } from "./errors.js";
 import { shapePickCreate, shapePickUpdate } from "./payload.js";
-import { canEditPick, canViewPick, type Viewer } from "./permissions.js";
+import { canDeletePick, canEditPick, canViewPick, isOwner, type Viewer } from "./permissions.js";
 
 export const FEED_PAGE_SIZE = 24;
 
@@ -85,8 +85,54 @@ export function createPickService(storage: Storage) {
   async function loadEditable(viewer: Viewer, id: string): Promise<PickRow> {
     const pick = await storage.getPick(id);
     if (!pick || !canViewPick(viewer, pick)) throw notFound("Pick not found");
-    if (!canEditPick(viewer, pick)) throw forbidden("Only the person who shared this can change it");
+    if (!canEditPick(viewer, pick)) throw forbidden("Only the person who shared this can change it — suggest a change instead");
     return pick;
+  }
+
+  async function loadVisible(viewer: Viewer, id: string): Promise<PickRow> {
+    const pick = await storage.getPick(id);
+    if (!pick || !canViewPick(viewer, pick)) throw notFound("Pick not found");
+    return pick;
+  }
+
+  /** Apply an update to a pick the caller has already been allowed to change. */
+  async function applyUpdate(current: PickRow, input: PickUpdateInput) {
+    const id = current.id;
+    const patch = shapePickUpdate(input);
+    const kind = patch.kind ?? current.kind;
+    if (patch.categories !== undefined) {
+      patch.categories = assertCategoriesOf(kind, storedCategories(patch.categories));
+    } else if (patch.kind && patch.kind !== current.kind && current.categories !== undefined) {
+      // A new kind keeps only the tags that also belong to it (a "Comedy" movie that becomes a series stays "Comedy").
+      const before = storedCategories(current.categories);
+      const kept = keepCategories(kind, before);
+      if (kept.length !== before.length) patch.categories = kept;
+    }
+    // "My one" follows the pick: a new kind or a draft gives every slot up, and a dropped tag
+    // gives up that tag's slot. Only sent when something actually changes.
+    if (current.my_one !== undefined || current.former_my_one !== undefined) {
+      const nextCategories = patch.categories !== undefined ? storedCategories(patch.categories) : storedCategories(current.categories);
+      const kindChanged = patch.kind !== undefined && patch.kind !== current.kind;
+      for (const field of ["my_one", "former_my_one"] as const) {
+        if (current[field] === undefined) continue;
+        const before = storedCategories(current[field]);
+        // A new kind starts afresh; a draft gives up its slots but keeps its history.
+        const clear = kindChanged || (field === "my_one" && patch.status === "draft");
+        const after = clear ? [] : before.filter((v) => isMyOneSlot(kind, nextCategories, v));
+        if (after.length !== before.length) patch[field] = after;
+      }
+    }
+    if (Object.keys(patch).length === 0) return toPickDto(current);
+    if (patch.image_url !== undefined || patch.images !== undefined || patch.link_url !== undefined) {
+      patch.completeness = completenessOf({ ...current, ...patch });
+    }
+    const before = Array.isArray(current.images) ? current.images : [];
+    // null means "no photos any more" (payload.ts stores an emptied list as null).
+    const nextImages = patch.images === undefined ? undefined : (patch.images ?? []);
+    if (nextImages?.length) await assertImagesAttachable(storage, nextImages, current.member.id, before);
+    const saved = toPickDto(await storage.updatePick(id, patch));
+    if (nextImages) await deleteImages(storage, before.filter((img) => !nextImages.includes(img)));
+    return saved;
   }
 
   return {
@@ -170,43 +216,14 @@ export function createPickService(storage: Storage) {
     },
 
     async update(member: MemberRow, id: string, input: PickUpdateInput) {
-      const current = await loadEditable(member, id);
-      const patch = shapePickUpdate(input);
-      const kind = patch.kind ?? current.kind;
-      if (patch.categories !== undefined) {
-        patch.categories = assertCategoriesOf(kind, storedCategories(patch.categories));
-      } else if (patch.kind && patch.kind !== current.kind && current.categories !== undefined) {
-        // A new kind keeps only the tags that also belong to it (a "Comedy" movie that becomes a series stays "Comedy").
-        const before = storedCategories(current.categories);
-        const kept = keepCategories(kind, before);
-        if (kept.length !== before.length) patch.categories = kept;
-      }
-      // "My one" follows the pick: a new kind or a draft gives every slot up, and a dropped tag
-      // gives up that tag's slot. Only sent when something actually changes.
-      if (current.my_one !== undefined || current.former_my_one !== undefined) {
-        const nextCategories = patch.categories !== undefined ? storedCategories(patch.categories) : storedCategories(current.categories);
-        const kindChanged = patch.kind !== undefined && patch.kind !== current.kind;
-        for (const field of ["my_one", "former_my_one"] as const) {
-          if (current[field] === undefined) continue;
-          const before = storedCategories(current[field]);
-          // A new kind starts afresh; a draft gives up its slots but keeps its history.
-          const clear = kindChanged || (field === "my_one" && patch.status === "draft");
-          const after = clear ? [] : before.filter((v) => isMyOneSlot(kind, nextCategories, v));
-          if (after.length !== before.length) patch[field] = after;
-        }
-      }
-      if (Object.keys(patch).length === 0) return toPickDto(current);
-      if (patch.image_url !== undefined || patch.images !== undefined || patch.link_url !== undefined) {
-        patch.completeness = completenessOf({ ...current, ...patch });
-      }
-      const before = Array.isArray(current.images) ? current.images : [];
-      // null means "no photos any more" (payload.ts stores an emptied list as null).
-      const nextImages = patch.images === undefined ? undefined : (patch.images ?? []);
-      if (nextImages?.length) await assertImagesAttachable(storage, nextImages, current.member.id, before);
-      const saved = toPickDto(await storage.updatePick(id, patch));
-      if (nextImages) await deleteImages(storage, before.filter((img) => !nextImages.includes(img)));
-      return saved;
+      return applyUpdate(await loadEditable(member, id), input);
     },
+
+    /** An approved suggestion: change-requests.ts decided who may approve it. */
+    applyApprovedChange: (current: PickRow, input: PickUpdateInput) => applyUpdate(current, input),
+
+    /** Not exported as a route: the approve path reads the pick through here. */
+    loadVisible,
 
     /**
      * Make a published pick its member's one for exactly `slots`. A slot another of their
@@ -216,7 +233,9 @@ export function createPickService(storage: Storage) {
       if ((await storage.pendingMigration()).includes(`otts_picks.my_one`)) {
         throw new AppError(503, "not_available", "Marking your one isn't available yet — try again shortly");
       }
-      const current = await loadEditable(member, id);
+      const current = await loadVisible(member, id);
+      // Only the person who shared it decides what it's their one for — not an editor or admin.
+      if (!isOwner(member, current)) throw forbidden("Only the person who shared this can mark it as their one");
       if (current.status !== "published") throw badRequest("Publish it first: only shared picks can be your one");
       const categories = storedCategories(current.categories);
       const foreign = slots.filter((s) => !isMyOneSlot(current.kind, categories, s));
@@ -237,7 +256,8 @@ export function createPickService(storage: Storage) {
     },
 
     async remove(member: MemberRow, id: string) {
-      const pick = await loadEditable(member, id);
+      const pick = await loadVisible(member, id);
+      if (!canDeletePick(member, pick)) throw forbidden("Only the person who shared this can delete it");
       await storage.deletePick(id);
       await deleteImages(storage, Array.isArray(pick.images) ? pick.images : []);
     },

@@ -57,11 +57,20 @@ api/index.ts   Vercel serverless entrypoint (builds the app once per cold start)
 
 Nothing outside this folder is created or changed. That includes `directus_users`: app identities live in `otts_members`, so Directus panel accounts and app users stay separate.
 
-**`otts_members`**: `id`, `external_user_id` (unique, Clerk id), `username` (unique), `display_name`, `avatar_url`, `bio`, `email` (private: only the member sees it, in Settings; prefilled once from Clerk at sign-up), `is_admin`, `feed_filters` (csv: the kinds the home feed shows, e.g. `movie`, optionally narrowed to tags, e.g. `book:fiction`; empty shows everything), `date_created`, `date_updated`
+**`otts_members`**: `id`, `external_user_id` (unique, Clerk id), `username` (unique), `display_name`, `avatar_url`, `bio`, `email` (private: only the member sees it, in Settings; prefilled once from Clerk at sign-up), `is_admin`, `role` (`member`/`editor`/`admin`; set by admins on the Review page; `is_admin` also counts as admin), `feed_filters` (csv: the kinds the home feed shows, e.g. `movie`, optionally narrowed to tags, e.g. `book:fiction`; empty shows everything), `date_created`, `date_updated`
 
 **`otts_picks`**: `id`, `member` (m2o → otts_members, cascade), `kind` (`movie`, `series`, `book`, `music`, `podcast`, `place`, `service`, `supermarket_product`, `clothing`, `recipe`, `electronics`), `title`, `creator` (labelled per kind: Director, Author, Artist, Brand…), `note`, `link_url`, `image_url` (picture from the linked page), `images` (JSON list of up to 3 uploaded file ids; the first is the cover), `categories` (csv list of up to 5 category values for the kind, shown as tags), `my_one` (csv of the slots this pick is its member's "one" for: `*` for the kind overall, or a category value), `former_my_one` (csv of slots it held before being replaced), `completeness` (0–2: one point each for a picture and a link, set by the app; feeds, search and profiles show the most complete first, then newest), `status` (`published`/`draft`), `date_created`, `date_updated`
 
 **`otts_likes`**: `id`, `pick` (m2o → otts_picks, cascade), `member` (m2o → otts_members, cascade), `key` (`<pick id>:<member id>`, unique, so a member likes a pick at most once), `date_created`
+
+**`otts_change_requests`**: `id`, `pick` (m2o → otts_picks, cascade), `member` (who suggested it), `owner` (the pick's owner when suggested), `changes` (JSON: only the fields that would change, with their new values), `before` (JSON: those fields' values when suggested), `message` (optional reason), `status` (`pending`/`approved`/`rejected`), `reviewer` (m2o → otts_members, set null), `review_note`, `date_reviewed`, `date_created`
+
+**Roles and suggested changes**:
+- **Members** edit and delete their own picks. On anyone else's published pick they get **Suggest a change** (`/picks/:id/suggest`): the same form, minus photos and visibility, plus an optional reason. Only the fields that differ are stored.
+- **Editors** edit any pick directly and review every suggestion. They can't delete other people's picks.
+- **Admins** do everything editors do, delete any pick, and assign roles on the Review page (`PATCH /api/admin/members/:id`). An `is_admin` member is always an admin and can't be demoted from the app; nobody can demote themselves.
+- **Review** (`/review`): editors and admins see every suggestion; a member sees the ones on their own picks, which they may also approve or reject, and under **Your suggestions** the ones they made. Nobody reviews their own suggestion. Approving applies the change through the same rules as a direct edit; a suggestion can be decided once.
+- **Email**: the Directus flow **"[One Thing to Share] Notify admins of a suggested change"** fires when a suggestion is created and emails every admin who has an email address (set in Settings), using the Directus instance's own mail settings (`EMAIL_*`). Editors and owners aren't emailed; they see waiting suggestions in the app.
 
 **My one**: a member marks a published pick as their one for its kind overall and/or for any of its categories (`PUT /api/picks/:id/my-one`). Each slot is held by at most one of a member's picks of that kind: taking a slot moves it from the previous holder into that pick's `former_my_one` (shown as "Previously …'s one"). Editing a pick keeps only the slots that still match its categories; changing its kind clears both lists, and turning it back into a draft clears `my_one`. Profiles show a member's ones first, and `?top=1` on the feed (or **Top picks only** on the search page) shows only picks that are someone's one. The feed itself offers **With a picture** (`?img=1`) and **With a link** (`?link=1`).
 
@@ -110,7 +119,7 @@ npm install                        # also covers the directus/ CLI locally
 cp .env.example .env               # fill in the values
 npm run directus:schema:apply      # 1. collections, fields, the uploads file folder (idempotent; a second run is a no-op)
 npm run directus:permissions:apply # 2. "One Thing to Share Service" policy + role (+ service user if configured); needs step 1's file folder
-npm run directus:flows:apply       # 3. flows (none declared today; a safe no-op)
+npm run directus:flows:apply       # 3. flows (the admin email for suggested changes)
 npm run dev                        # 4. http://localhost:5000
 ```
 
@@ -118,7 +127,7 @@ Every apply script accepts `-- --dry-run` to print the plan without changing any
 
 Then, in the dashboards:
 - **Clerk** → Webhooks → endpoint `https://<host>/api/webhooks/clerk`, events `user.created`, `user.updated`, `user.deleted`.
-- **Directus**: to make someone an app admin, tick `is_admin` on their `otts_members` row.
+- **Directus**: to make the first app admin, set `role` to `admin` (or tick `is_admin`) on their `otts_members` row and give them an `email`. After that, admins assign roles on `/review`.
 
 ### Sample data (optional)
 
@@ -159,7 +168,7 @@ The kinds `activity` and `other` were retired. Picks with a retired kind are lef
 
 **Adding a collection:** declare it, and add it to `OPTIONAL_COLLECTIONS`. Its callers ask `hasCollection` first (cached for the same 5 minutes) and degrade: likes and comments read as unavailable and their writes answer 503, while the rest of the app serves normally. The health route lists the missing collection by name.
 
-The service policy is named **"One Thing to Share Service"**, never a bare "Service", so it cannot collide with another project's policy on a shared Directus. It has CRUD on `otts_members` and `otts_picks`, read/create/delete on `otts_likes` and `otts_comments` (no updates), and can read, create and delete files **only inside the `onethingtoshare` file folder** (plus read that one folder's id). It has no admin access, no panel login, and no schema, role, policy or user access.
+The service policy is named **"One Thing to Share Service"**, never a bare "Service", so it cannot collide with another project's policy on a shared Directus. It has CRUD on `otts_members` and `otts_picks`, read/create/delete on `otts_likes` and `otts_comments` (no updates), read/create/update/delete on `otts_change_requests`, and can read, create and delete files **only inside the `onethingtoshare` file folder** (plus read that one folder's id). It has no admin access, no panel login, and no schema, role, policy or user access.
 
 ---
 

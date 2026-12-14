@@ -5,6 +5,7 @@
 import { parseFeedFilters, toFeedFilters } from "../../shared/feed.js";
 import { isValidUsername, slugifyUsername } from "../../shared/text.js";
 import type { Me, PublicMember } from "../../shared/types.js";
+import { roleOf } from "./permissions.js";
 import type { MemberPatch, MemberRow, Storage } from "../storage.js";
 import { conflict } from "./errors.js";
 
@@ -88,7 +89,7 @@ export function toPublicMember(m: Pick<MemberRow, "id" | "username" | "display_n
 
 export function toMe(m: MemberRow): Me {
   const stored = Array.isArray(m.feed_filters) ? m.feed_filters : typeof m.feed_filters === "string" && m.feed_filters ? m.feed_filters.split(",") : [];
-  const me: Me = { ...toPublicMember(m), is_admin: m.is_admin === true, feed_filters: toFeedFilters(parseFeedFilters(stored)) };
+  const me: Me = { ...toPublicMember(m), is_admin: m.is_admin === true, role: roleOf(m) ?? "member", feed_filters: toFeedFilters(parseFeedFilters(stored)) };
   if (m.email !== undefined) me.email = m.email;
   return me;
 }

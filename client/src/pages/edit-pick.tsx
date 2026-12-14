@@ -1,9 +1,10 @@
-import { useLocation, useParams } from "wouter";
+import { Redirect, useLocation, useParams } from "wouter";
 import type { PickUpdateInput } from "@shared/schemas";
 import { PickForm, valuesFrom } from "@/components/pick-form";
 import { FormSkeleton } from "@/components/skeletons";
 import { ApiError } from "@/lib/api";
 import { useFindCover, useLinkPreview, useMe, usePick, useUpdatePick, useUploadImage } from "@/lib/queries";
+import { viewerCan } from "@/lib/permissions";
 import NotFound from "./not-found";
 
 export default function EditPickPage() {
@@ -17,8 +18,8 @@ export default function EditPickPage() {
   const findCover = useFindCover();
 
   if (pick.error instanceof ApiError && pick.error.status === 404) return <NotFound />;
-  const forbidden = pick.data && me.data && pick.data.member.id !== me.data.member.id && !me.data.member.is_admin;
-  if (forbidden) return <NotFound />;
+  // Someone who can't edit it directly suggests a change instead.
+  if (pick.data && me.data && !viewerCan(me.data.member, pick.data).edit) return <Redirect to={`/picks/${pick.data.id}/suggest`} replace />;
 
   return (
     <div className="container max-w-2xl py-10 sm:py-14">

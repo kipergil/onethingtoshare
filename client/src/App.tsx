@@ -22,6 +22,8 @@ import NotFound from "@/pages/not-found";
 import PickPage from "@/pages/pick";
 import ProfilePage from "@/pages/profile";
 import SettingsPage from "@/pages/settings";
+import SuggestChangePage from "@/pages/suggest-change";
+import ReviewPage from "@/pages/review";
 
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as string | undefined;
 
@@ -97,6 +99,16 @@ function Routes() {
       <Route path="/picks/:id/edit">
         <RequireAuth>
           <EditPickPage />
+        </RequireAuth>
+      </Route>
+      <Route path="/picks/:id/suggest">
+        <RequireAuth>
+          <SuggestChangePage />
+        </RequireAuth>
+      </Route>
+      <Route path="/review">
+        <RequireAuth>
+          <ReviewPage />
         </RequireAuth>
       </Route>
       <Route path="/feed-settings">

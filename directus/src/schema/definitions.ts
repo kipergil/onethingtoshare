@@ -3,13 +3,14 @@
  * this folder is created or changed — including directus_users: app identities live
  * in otts_members instead of custom fields on the system users table.
  */
-import { PICK_KINDS, PICK_KIND_LABELS, PICK_STATUSES } from "../../../shared/enums.js";
+import { CHANGE_REQUEST_STATUSES, MEMBER_ROLES, MEMBER_ROLE_LABELS, PICK_KINDS, PICK_KIND_LABELS, PICK_STATUSES } from "../../../shared/enums.js";
 import { ALL_CATEGORY_VALUES, MAX_CATEGORIES_PER_PICK } from "../../../shared/categories.js";
 import { MAX_IMAGES_PER_PICK } from "../../../shared/images.js";
 import { MAX_COMPLETENESS } from "../../../shared/completeness.js";
 import {
   booleanField,
   dateCreatedField,
+  dateTimeField,
   dateUpdatedField,
   integerField,
   jsonField,
@@ -43,6 +44,11 @@ const likePick = m2o("pick", "otts_picks", { required: true, onDelete: "CASCADE"
 const likeMember = m2o("member", "otts_members", { required: true, onDelete: "CASCADE", template: "{{username}}", width: "half" });
 const commentPick = m2o("pick", "otts_picks", { required: true, onDelete: "CASCADE", template: "{{title}}", width: "half" });
 const commentMember = m2o("member", "otts_members", { required: true, onDelete: "CASCADE", template: "{{username}}", width: "half", note: "Who wrote it" });
+const changePick = m2o("pick", "otts_picks", { required: true, onDelete: "CASCADE", template: "{{title}}", width: "half" });
+const changeMember = m2o("member", "otts_members", { required: true, onDelete: "CASCADE", template: "{{username}}", width: "half", note: "Who suggested it" });
+const changeOwner = m2o("owner", "otts_members", { onDelete: "CASCADE", template: "{{username}}", width: "half", note: "Whose pick it is (they may approve it too)" });
+const changeReviewer = m2o("reviewer", "otts_members", { template: "{{username}}", width: "half", note: "Who approved or rejected it" });
+const changeStatusLabels = { pending: "Pending", approved: "Approved", rejected: "Rejected" } as const;
 
 export const COLLECTIONS: CollectionDef[] = [
   {
@@ -71,6 +77,7 @@ export const COLLECTIONS: CollectionDef[] = [
       longTextField("bio"),
       textField("email", { maxLength: 254, note: "Private contact email the member manages in Settings; never shown publicly" }),
       booleanField("is_admin", { default: false, width: "half" }),
+      selectField("role", MEMBER_ROLES, { labels: MEMBER_ROLE_LABELS, default: "member", width: "half", note: "Editors and admins review suggested changes; admins assign roles. is_admin counts as admin." }),
       tagsField("feed_filters", [], { note: "The member's home feed: kinds (\"movie\") and kind tags (\"book:fiction\"); empty shows everything" }),
       dateCreatedField(),
       dateUpdatedField(),
@@ -153,5 +160,32 @@ export const COLLECTIONS: CollectionDef[] = [
       dateCreatedField(),
     ],
     relations: [commentPick.relation("otts_comments"), commentMember.relation("otts_comments")],
+  },
+  {
+    collection: "otts_change_requests",
+    schema: {},
+    meta: {
+      group: FOLDER,
+      sort: 5,
+      icon: "rate_review",
+      note: "A change someone suggested to another member's pick; applied only once an editor, admin or the owner approves it",
+      display_template: "{{member.username}} → {{pick.title}} ({{status}})",
+      hidden: false,
+    },
+    fields: [
+      uuidPk(),
+      changePick.def,
+      changeMember.def,
+      changeOwner.def,
+      jsonField("changes", { required: true, note: "The suggested values, only for fields that differ" }),
+      jsonField("before", { note: "The pick's values for those fields when the suggestion was made" }),
+      longTextField("message", { note: "Why, in the suggester's words" }),
+      selectField("status", CHANGE_REQUEST_STATUSES, { labels: changeStatusLabels, default: "pending", width: "half" }),
+      changeReviewer.def,
+      longTextField("review_note"),
+      dateTimeField("date_reviewed", { width: "half", readonly: true }),
+      dateCreatedField(),
+    ],
+    relations: [changePick.relation("otts_change_requests"), changeMember.relation("otts_change_requests"), changeOwner.relation("otts_change_requests"), changeReviewer.relation("otts_change_requests")],
   },
 ];

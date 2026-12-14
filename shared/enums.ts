@@ -90,3 +90,20 @@ export type PickStatus = (typeof PICK_STATUSES)[number];
 export function isPickKind(value: unknown): value is PickKind {
   return typeof value === "string" && (PICK_KINDS as readonly string[]).includes(value);
 }
+
+/** What a member may do beyond their own picks. Editors and admins review suggested changes; admins also assign roles. */
+export const MEMBER_ROLES = ["member", "editor", "admin"] as const;
+export type MemberRole = (typeof MEMBER_ROLES)[number];
+export const MEMBER_ROLE_LABELS: Record<MemberRole, string> = { member: "Member", editor: "Editor", admin: "Admin" };
+
+export function isMemberRole(value: unknown): value is MemberRole {
+  return typeof value === "string" && (MEMBER_ROLES as readonly string[]).includes(value);
+}
+
+/** A suggested change waits for review, then is approved (applied to the pick) or rejected. */
+export const CHANGE_REQUEST_STATUSES = ["pending", "approved", "rejected"] as const;
+export type ChangeRequestStatus = (typeof CHANGE_REQUEST_STATUSES)[number];
+
+/** The pick fields someone else may suggest a change to. Photos stay with the owner. */
+export const SUGGESTABLE_FIELDS = ["kind", "title", "creator", "note", "link_url", "image_url", "categories"] as const;
+export type SuggestableField = (typeof SUGGESTABLE_FIELDS)[number];
