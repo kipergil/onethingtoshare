@@ -21,7 +21,7 @@
 
 /** Fields added since the last applied migration, per collection (top-level names only). */
 export const OPTIONAL_FIELDS: Record<string, readonly string[]> = {
-  otts_picks: ["images", "categories", "my_one", "former_my_one", "completeness"],
+  otts_picks: ["images", "categories", "my_one", "former_my_one", "completeness", "like_count"],
   otts_members: ["feed_filters", "email", "role"],
   otts_change_requests: ["type", "pick_title"],
 };

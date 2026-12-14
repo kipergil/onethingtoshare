@@ -92,7 +92,6 @@ export default function PickPage() {
     <div className="container py-6 sm:py-10">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <PageNav className="mb-0" />
-        {p && !wide ? <PickStepper id={p.id} kind={p.kind} className="w-full" /> : null}
       </div>
 
       {!p ? (
@@ -141,7 +140,8 @@ export default function PickPage() {
           </div>
 
           <div className="min-w-0">
-            {wide ? <PickStepper id={p.id} kind={p.kind} className="mb-5 w-full justify-between" /> : null}
+            {/* Under the picture on a phone, above the title beside it from md up. */}
+            <PickStepper id={p.id} kind={p.kind} className="mb-5 w-full justify-between" />
             <div className="flex items-center gap-2">
               <KindIcon kind={p.kind} className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
               <Link href={`/kind/${p.kind}`} className="label-caps text-muted-foreground hover:text-foreground">

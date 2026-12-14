@@ -75,6 +75,16 @@ export function createSocialService(storage: Storage) {
 
   const dislikesOn = () => storage.hasCollection(COLLECTIONS.dislikes);
 
+  /**
+   * The likes after a change, also stored on the pick so the feed can sort by them. Storing the
+   * count is best effort: the like itself is what matters, and the backfill repairs any drift.
+   */
+  async function counted(pickId: string, viewer: Viewer): Promise<LikeResponse> {
+    const state = await likeState(pickId, viewer);
+    await storage.setLikeCount(pickId, state.likes).catch(() => undefined);
+    return state;
+  }
+
   async function likeState(pickId: string, viewer: Viewer): Promise<LikeResponse> {
     const [likes, dislikes] = await Promise.all([
       storage.listLikes(pickId),
@@ -142,7 +152,7 @@ export function createSocialService(storage: Storage) {
       await storage.createLike(pick.id, viewer.id);
       // Liking takes back a dislike.
       if (await dislikesOn()) await storage.deleteDislike(pick.id, viewer.id);
-      return likeState(pick.id, viewer);
+      return counted(pick.id, viewer);
     },
 
     async dislike(viewer: MemberRow, pickId: string): Promise<LikeResponse> {
@@ -152,7 +162,7 @@ export function createSocialService(storage: Storage) {
       await storage.createDislike(pick.id, viewer.id);
       // Disliking takes back a like (and with it, the favorite).
       await storage.deleteLike(pick.id, viewer.id);
-      return likeState(pick.id, viewer);
+      return counted(pick.id, viewer);
     },
 
     async undislike(viewer: MemberRow, pickId: string): Promise<LikeResponse> {
@@ -167,7 +177,7 @@ export function createSocialService(storage: Storage) {
       await requireAvailable();
       const pick = await loadVisible(viewer, pickId);
       await storage.deleteLike(pick.id, viewer.id);
-      return likeState(pick.id, viewer);
+      return counted(pick.id, viewer);
     },
 
     async comment(viewer: MemberRow, pickId: string, input: CommentCreateInput): Promise<Comment> {

@@ -25,6 +25,7 @@ import { myOneUpdateSchema,
 } from "../shared/schemas.js";
 import type { AppStatus, MeResponse, UploadedImage } from "../shared/types.js";
 import { normalizeLink } from "../shared/text.js";
+import { isFeedSort } from "../shared/enums.js";
 import type { createAuthHelpers } from "./auth.js";
 import { SsrfError } from "./lib/security.js";
 import { AppError, badRequest, notFound, unauthorized } from "./services/errors.js";
@@ -143,7 +144,7 @@ export function buildRoutes(deps: RouteDeps): Router {
     "/feed",
     wrap(async (req, res) => {
       const q = parse(feedQuerySchema, req.query);
-      res.json(await picks.feed(q.kind, q.page, q.category, q.show, q.top === "1", { text: q.q, hasImage: q.img === "1", hasLink: q.link === "1" }));
+      res.json(await picks.feed(q.kind, q.page, q.category, q.show, q.top === "1", { text: q.q, hasImage: q.img === "1", hasLink: q.link === "1" }, q.sort));
     }),
   );
 
@@ -289,7 +290,8 @@ export function buildRoutes(deps: RouteDeps): Router {
     wrap(async (req, res) => {
       const viewer = await getCurrentUser(req);
       const category = typeof req.query.category === "string" ? req.query.category.slice(0, 64) : null;
-      res.json(await picks.adjacent(viewer, String(req.params.id), category));
+      const order = isFeedSort(req.query.sort) ? req.query.sort : undefined;
+      res.json(await picks.adjacent(viewer, String(req.params.id), category, order));
     }),
   );
 

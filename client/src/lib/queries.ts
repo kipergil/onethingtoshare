@@ -1,7 +1,7 @@
 import type { Cover, CoverLookupRequest } from "@shared/covers";
 import type { ShareDraft, ShareDraftRequest } from "@shared/share";
 import { keepPreviousData, useMutation, useQuery, useQueryClient, useInfiniteQuery, type QueryClient } from "@tanstack/react-query";
-import type { PickKind, PickStatus } from "@shared/enums";
+import type { FeedSort, PickKind, PickStatus } from "@shared/enums";
 import type { ChangeRequestCreateInput, ChangeReviewInput, CommentCreateInput, RemovalRequestInput, PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "@shared/schemas";
 import type { ChangeRequest, ChangeRequestList, StaffMember } from "@shared/types";
 import type { ChangeRequestStatus, MemberRole } from "@shared/enums";
@@ -11,7 +11,7 @@ import { useApi } from "./api";
 
 export const keys = {
   feed: (show?: string, flags: FeedFlags = {}) =>
-    ["feed", show ?? "everything", flags.top ? "top" : "any", flags.img ? "img" : "-", flags.link ? "link" : "-", flags.q ?? ""] as const,
+    ["feed", show ?? "everything", flags.top ? "top" : "any", flags.img ? "img" : "-", flags.link ? "link" : "-", flags.q ?? "", flags.sort ?? "best"] as const,
   profile: (username: string) => ["profile", username] as const,
   me: ["me"] as const,
   myPicks: ["me", "picks"] as const,
@@ -63,6 +63,7 @@ export interface FeedFlags {
   link?: boolean;
   /** Search words. */
   q?: string;
+  sort?: FeedSort;
 }
 
 /** The feed, narrowed to `show` (types and type:tag entries, comma-separated; none = everything). */
@@ -79,6 +80,7 @@ export function useFeed(show: string | undefined, enabled = true, flags: FeedFla
       if (flags.img) q.set("img", "1");
       if (flags.link) q.set("link", "1");
       if (flags.q) q.set("q", flags.q);
+      if (flags.sort && flags.sort !== "best") q.set("sort", flags.sort);
       return api.get<FeedResponse>(`/feed?${q}`);
     },
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
@@ -187,12 +189,17 @@ export function findListedPick(qc: QueryClient, id: string): Pick | undefined {
  * full pick replaces it when it arrives (isPlaceholderData says which one is showing).
  */
 /** The items before and after one, for Previous / Next on its page (server: picks.adjacent). */
-export function useAdjacent(id: string | undefined, category: string | null) {
+export function useAdjacent(id: string | undefined, category: string | null, sort: FeedSort = "best") {
   const api = useApi();
   const qc = useQueryClient();
   const query = useQuery({
-    queryKey: ["adjacent", id ?? "", category ?? ""],
-    queryFn: () => api.get<AdjacentResponse>(`/picks/${id}/adjacent${category ? `?category=${encodeURIComponent(category)}` : ""}`),
+    queryKey: ["adjacent", id ?? "", category ?? "", sort],
+    queryFn: () => {
+      const q = new URLSearchParams();
+      if (category) q.set("category", category);
+      if (sort !== "best") q.set("sort", sort);
+      return api.get<AdjacentResponse>(`/picks/${id}/adjacent${q.size ? `?${q}` : ""}`);
+    },
     enabled: !!id,
     staleTime: 60_000,
   });

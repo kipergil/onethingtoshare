@@ -116,6 +116,11 @@ export const COLLECTIONS: CollectionDef[] = [
         default: 0,
         note: "1 for a picture + 1 for a link (shared/completeness.ts); feeds sort by it, then newest. Set by the app.",
       }),
+      integerField("like_count", {
+        min: 0,
+        default: 0,
+        note: "How many members like it, kept by the app for sorting the feed (backfill: like-counts).",
+      }),
       selectField("status", PICK_STATUSES, { labels: statusLabels, default: "published", width: "half" }),
       dateCreatedField(),
       dateUpdatedField(),

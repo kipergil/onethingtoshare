@@ -1,4 +1,4 @@
-import { PICK_KIND_LABELS, isPickKind, type PickKind } from "../../shared/enums.js";
+import { PICK_KIND_LABELS, isPickKind, type FeedSort, type PickKind } from "../../shared/enums.js";
 import { categoryLabel, isCategoryOf, keepCategories } from "../../shared/categories.js";
 import { parseFeedFilters, toFeedFilters } from "../../shared/feed.js";
 import { isMyOneSlot, keepMyOne, planMyOne, type MyOneHolder } from "../../shared/my-one.js";
@@ -252,14 +252,14 @@ export function createPickService(storage: Storage, now: () => number = Date.now
      * picks of the same type that share `category` (one of its tags; otherwise its first tag), or
      * the whole type when it has no tags.
      */
-    async adjacent(viewer: Viewer, id: string, category?: string | null): Promise<AdjacentResponse> {
+    async adjacent(viewer: Viewer, id: string, category?: string | null, order: FeedSort = "best"): Promise<AdjacentResponse> {
       const pick = await loadVisible(viewer, id);
       const tags = isPickKind(pick.kind) ? storedCategories(pick.categories) : [];
       const tag = category && tags.includes(category) ? category : (tags[0] ?? null);
       if (!isPickKind(pick.kind) || pick.status !== "published") return { kind: pick.kind, category: tag, prev: null, next: null };
       const scope = { kind: pick.kind, category: tag };
-      const anchor = { id: pick.id, date_created: pick.date_created, completeness: completenessOf(pick) };
-      const [prev, next] = await Promise.all([storage.adjacentPick(scope, anchor, "prev"), storage.adjacentPick(scope, anchor, "next")]);
+      const anchor = { id: pick.id, date_created: pick.date_created, completeness: completenessOf(pick), like_count: pick.like_count ?? 0, title: pick.title };
+      const [prev, next] = await Promise.all([storage.adjacentPick(scope, anchor, "prev", order), storage.adjacentPick(scope, anchor, "next", order)]);
       const brief = (r: PickRow | null) => (r ? { id: r.id, title: r.title } : null);
       return { kind: pick.kind, category: tag, prev: brief(prev), next: brief(next) };
     },
@@ -310,6 +310,7 @@ export function createPickService(storage: Storage, now: () => number = Date.now
       show?: string,
       myOneOnly = false,
       find: { text?: string; hasImage?: boolean; hasLink?: boolean } = {},
+      order: FeedSort = "best",
     ) {
       if (category && (!kind || !isCategoryOf(kind, category))) throw badRequest("Unknown category");
       // A member's feed choice applies to the whole feed only; a kind's own tab shows that kind.
@@ -327,7 +328,7 @@ export function createPickService(storage: Storage, now: () => number = Date.now
       };
       // How many match in all comes with page 1 only: later pages don't repeat the count.
       const [rows, total] = await Promise.all([
-        storage.listPicks({ ...query, order: "best", limit: FEED_PAGE_SIZE + 1, offset: (page - 1) * FEED_PAGE_SIZE }),
+        storage.listPicks({ ...query, order, limit: FEED_PAGE_SIZE + 1, offset: (page - 1) * FEED_PAGE_SIZE }),
         page === 1 ? storage.countPicks(query) : Promise.resolve(undefined),
       ]);
       const out: FeedResponse = { picks: rows.slice(0, FEED_PAGE_SIZE).filter(hasKnownKind).map(toPickDto), page, hasMore: rows.length > FEED_PAGE_SIZE };

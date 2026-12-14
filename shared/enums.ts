@@ -111,3 +111,16 @@ export type ChangeRequestStatus = (typeof CHANGE_REQUEST_STATUSES)[number];
 /** The pick fields someone else may suggest a change to. Photos stay with the owner. */
 export const SUGGESTABLE_FIELDS = ["kind", "title", "creator", "note", "link_url", "image_url", "categories"] as const;
 export type SuggestableField = (typeof SUGGESTABLE_FIELDS)[number];
+
+/** The feed's orders. "best": a picture and a link first, then newest (the default). */
+export const FEED_SORTS = ["best", "title", "newest", "oldest", "most_liked", "least_liked"] as const;
+export type FeedSort = (typeof FEED_SORTS)[number];
+export const FEED_SORT_LABELS: Record<FeedSort, string> = {
+  best: "Best first",
+  title: "Name A–Z",
+  newest: "Newest first",
+  oldest: "Oldest first",
+  most_liked: "Most liked",
+  least_liked: "Least liked",
+};
+export const isFeedSort = (v: unknown): v is FeedSort => typeof v === "string" && (FEED_SORTS as readonly string[]).includes(v);
