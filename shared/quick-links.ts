@@ -74,7 +74,7 @@ export function quickLinkFor(item: Item): QuickLink | null {
       link = { id: "amazon", label: "Amazon", href: `https://www.amazon.co.uk/s?k=${q(words(item.title, item.creator))}` };
       break;
     default:
-      link = { id: "google", label: "Google", href: `https://www.google.com/search?q=${q(words(item.title, item.creator))}` };
+      link = { id: "google", label: "Search on Google", href: `https://www.google.com/search?q=${q(words(item.title, item.creator))}` };
   }
   return alreadyThere(link.id, item.link_url) ? null : link;
 }
