@@ -32,19 +32,19 @@ export default function ProfilePage() {
   const rest = pages.flatMap((p) => p.picks).filter((p) => !p.my_one?.length);
 
   return (
-    <div className="container max-w-4xl py-10 sm:py-14">
+    <div className="container py-10 sm:py-14">
       <PageNav />
       {!member ? (
         <ProfileHeaderSkeleton />
       ) : (
-        <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:gap-10">
-          <MemberAvatar member={member} shape="arch" className="aspect-[4/5] w-40 text-5xl sm:w-56" />
-          <div className="min-w-0">
-            <h1 className="break-words font-sans text-5xl font-extrabold leading-[0.92] tracking-tight sm:text-7xl">{nameOf(member)}</h1>
-            <p className="mt-3 text-xl text-foreground/85 sm:text-2xl">
+        <header className="flex flex-col items-center gap-6 text-center">
+          <MemberAvatar member={member} shape="arch" className="aspect-[4/5] w-40 text-5xl sm:w-48" />
+          <div className="flex min-w-0 max-w-3xl flex-col items-center">
+            <h1 className="type-page-title">{nameOf(member)}</h1>
+            <p className="type-lead mt-3">
               Shared{total ? <span className="tabular-nums"> · {total.toLocaleString("en-GB")}</span> : null}
             </p>
-            {member.bio ? <p className="mt-3 max-w-prose text-muted-foreground">{member.bio}</p> : null}
+            {member.bio ? <p className="mt-2 max-w-prose text-muted-foreground [text-wrap:pretty]">{member.bio}</p> : null}
             {me.data?.member.username === member.username ? (
               <Button asChild variant="outline" size="sm" className="mt-4 rounded-full">
                 <Link href="/settings">
@@ -63,7 +63,7 @@ export default function ProfilePage() {
       ) : (
         <>
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2 className="font-display text-4xl font-semibold leading-none tracking-tight sm:text-6xl">{sharedHeadline(total)}</h2>
+            <h2 className="type-section-title">{sharedHeadline(total)}</h2>
           </div>
           <div className="mt-8">
             {total === 0 ? (
@@ -72,7 +72,7 @@ export default function ProfilePage() {
               <>
                 {ones.length ? (
                   <section aria-labelledby="their-ones" className="mb-10">
-                    <h3 id="their-ones" className="flex items-center gap-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+                    <h3 id="their-ones" className="type-panel-title flex items-center gap-2">
                       <Star className="h-6 w-6 fill-accent text-accent" aria-hidden />
                       {member ? `${firstName(member)}'s ones` : "Their ones"}
                     </h3>
@@ -86,7 +86,7 @@ export default function ProfilePage() {
                 ) : null}
                 {rest.length ? (
                   <section aria-label="Everything else">
-                    {ones.length ? <h3 className="mb-4 font-display text-2xl font-semibold tracking-tight">Everything else they've shared</h3> : null}
+                    {ones.length ? <h3 className="type-panel-title mb-4">Everything else they've shared</h3> : null}
                     <div className={PICK_GRID}>
                       {rest.map((p) => (
                         <PickCard key={p.id} pick={p} showMember={false} />

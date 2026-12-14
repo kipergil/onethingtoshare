@@ -1,10 +1,12 @@
 import { ArrowLeft, Check } from "lucide-react";
 import { useState } from "react";
 import { Link } from "wouter";
+import { PAGE_BODY, PageHeader } from "@/components/page-header";
 import { FeedCustomizer } from "@/components/feed-customizer";
 import { FormSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { useMe, useUpdateProfile } from "@/lib/queries";
+import { cn } from "@/lib/utils";
 import { PageNav } from "@/components/page-nav";
 
 /** /feed-settings — which types (and tags) the member's home feed shows. */
@@ -15,18 +17,20 @@ export default function FeedSettingsPage() {
   const [round, setRound] = useState(0);
 
   return (
-    <div className="container max-w-2xl py-10 sm:py-14">
+    <div className="container py-10 sm:py-14">
       <PageNav />
       <Button asChild variant="ghost" size="sm" className="-ml-3 mb-4 rounded-full text-muted-foreground">
         <Link href="/">
           <ArrowLeft aria-hidden /> Feed
         </Link>
       </Button>
-      <p className="label-caps text-muted-foreground">Settings</p>
-      <h1 className="mt-2 font-display text-5xl font-semibold tracking-tight">Your feed</h1>
-      <p className="mt-3 text-foreground/80">Choose what your home feed shows. Everything else stays one tap away in the type tabs.</p>
+      <PageHeader
+        eyebrow="Settings"
+        title="Your feed"
+        description={<p>Choose what your home feed shows. Everything else stays one tap away in the filters.</p>}
+      />
 
-      <div className="mt-8">
+      <div className={cn(PAGE_BODY, "mt-8")}>
         {!me.data ? (
           <FormSkeleton />
         ) : (

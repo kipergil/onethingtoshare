@@ -89,7 +89,7 @@ export default function PickPage() {
   const askedRemoval = !!myPending.data?.pages[0]?.requests.some((r) => r.type === "removal");
 
   return (
-    <div className="container max-w-5xl py-6 sm:py-10">
+    <div className="container py-6 sm:py-10">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <PageNav className="mb-0" />
         {p && !wide ? <PickStepper id={p.id} kind={p.kind} className="w-full" /> : null}
@@ -149,7 +149,7 @@ export default function PickPage() {
               </Link>
               {p.status === "draft" ? <span className="label-caps rounded-full bg-accent/10 px-2 py-0.5 text-accent">Draft · only you see this</span> : null}
             </div>
-            <h1 className="mt-3 break-words font-display text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">{p.title}</h1>
+            <h1 className="type-page-title mt-3">{p.title}</h1>
             {p.creator ? (
               <p className="mt-2 text-lg text-foreground/80">
                 <span className="text-muted-foreground">{PICK_KIND_CREATOR[p.kind].label}: </span>

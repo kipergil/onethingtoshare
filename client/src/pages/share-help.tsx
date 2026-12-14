@@ -1,6 +1,8 @@
 import { Check, Copy, Laptop, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { Link } from "wouter";
+import { PAGE_BODY, PageHeader } from "@/components/page-header";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { PageNav } from "@/components/page-nav";
 
@@ -41,17 +43,22 @@ export default function ShareHelpPage() {
   const bookmarklet = `javascript:location.href='${origin}/share?url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)`;
 
   return (
-    <div className="container max-w-2xl py-10 sm:py-14">
+    <div className="container py-10 sm:py-14">
       <PageNav />
-      <p className="label-caps text-muted-foreground">Share from anywhere</p>
-      <h1 className="mt-2 font-display text-5xl font-semibold tracking-tight">Forward it, and it's filled in</h1>
-      <p className="mt-4 text-muted-foreground">
-        Send a WhatsApp message, an Instagram post or any link to One Thing to Share. We read the link's page and
-        the message, fill in the kind, title, maker and why it's worth sharing, and you check it before it's posted.
-      </p>
+      <PageHeader
+        eyebrow="Share from anywhere"
+        title="Forward it, and it's filled in"
+        description={
+          <p>
+            Send a WhatsApp message, an Instagram post or any link to One Thing to Share. We read the link's page and
+            the message, fill in the kind, title, maker and why it's worth sharing, and you check it before it's posted.
+          </p>
+        }
+      />
 
+      <div className={PAGE_BODY}>
       <section className="mt-10 rounded-xl bg-card p-6">
-        <h2 className="flex items-center gap-2 text-xl font-semibold">
+        <h2 className="type-panel-title flex items-center gap-2">
           <Smartphone className="h-5 w-5" aria-hidden /> Android
         </h2>
         <Steps>
@@ -66,7 +73,7 @@ export default function ShareHelpPage() {
       </section>
 
       <section className="mt-6 rounded-xl bg-card p-6">
-        <h2 className="flex items-center gap-2 text-xl font-semibold">
+        <h2 className="type-panel-title flex items-center gap-2">
           <Smartphone className="h-5 w-5" aria-hidden /> iPhone (Shortcuts app)
         </h2>
         <Steps>
@@ -92,7 +99,7 @@ export default function ShareHelpPage() {
       </section>
 
       <section className="mt-6 rounded-xl bg-card p-6">
-        <h2 className="flex items-center gap-2 text-xl font-semibold">
+        <h2 className="type-panel-title flex items-center gap-2">
           <Laptop className="h-5 w-5" aria-hidden /> On a computer
         </h2>
         <Steps>
@@ -111,6 +118,7 @@ export default function ShareHelpPage() {
           </li>
         </Steps>
       </section>
+      </div>
     </div>
   );
 }

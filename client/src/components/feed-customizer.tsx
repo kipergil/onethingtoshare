@@ -42,7 +42,7 @@ export function FeedCustomizer({
   return (
     <section aria-labelledby="customize-title" className="rounded-xl border border-border bg-paper p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="customize-title" className="font-display text-xl font-semibold tracking-tight">
+        <h2 id="customize-title" className="type-panel-title">
           Customize your feed
         </h2>
         <span className="text-xs text-muted-foreground tabular-nums">

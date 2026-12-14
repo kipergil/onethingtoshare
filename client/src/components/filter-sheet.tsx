@@ -101,7 +101,7 @@ export function FilterSheet({
           )}
         >
           <div className="flex items-center justify-between border-b border-border py-2.5 pl-5 pr-2.5">
-            <Dialog.Title className="font-display text-2xl font-semibold tracking-tight">Filters</Dialog.Title>
+            <Dialog.Title className="type-section-title">Filters</Dialog.Title>
             <Dialog.Description className="sr-only">Pick any number of types, tags and options, then show the results.</Dialog.Description>
             <Dialog.Close
               aria-label="Close filters"

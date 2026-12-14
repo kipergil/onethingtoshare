@@ -57,7 +57,7 @@ export function ReactionPanel({
   return (
     <section aria-labelledby="reactions-title" className="mt-8 rounded-xl border border-border bg-paper p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="reactions-title" className="font-display text-xl font-semibold tracking-tight">
+        <h2 id="reactions-title" className="type-panel-title">
           What did you think?
         </h2>
         <p className="text-sm text-muted-foreground tabular-nums">{total ? `${plural(total, "vote")} · ${share}% liked it` : "No votes yet — be the first"}</p>
@@ -255,7 +255,7 @@ export function CommentsSection({
 
   return (
     <section id="comments" aria-labelledby="comments-title" className={cn("max-w-2xl scroll-mt-24 border-t border-border pt-6", className ?? "mt-10 md:mt-14")}>
-      <h2 id="comments-title" className="flex items-center gap-2 font-display text-2xl font-semibold tracking-tight">
+      <h2 id="comments-title" className="type-section-title flex items-center gap-2">
         <MessageCircle aria-hidden className="h-5 w-5 text-muted-foreground" strokeWidth={1.75} />
         Comments
         {social && count ? <span className="text-base font-normal text-muted-foreground tabular-nums">{count}</span> : null}

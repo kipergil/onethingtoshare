@@ -5,7 +5,7 @@ import type { Pick } from "@shared/types";
 import { Button } from "@/components/ui/button";
 
 /** The main picture's width: the whole column on a phone, half the page from md up. */
-export const COVER_SIZES = "(min-width: 1024px) 480px, (min-width: 768px) 45vw, 100vw";
+export const COVER_SIZES = "(min-width: 1120px) 540px, (min-width: 768px) 45vw, 100vw";
 
 /**
  * Every picture a pick has: uploads first (each in several widths, so the browser picks one

@@ -119,7 +119,7 @@ export function QuickCapture({
       }}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="quick-title" className="font-display text-xl font-semibold tracking-tight">
+        <h2 id="quick-title" className="type-panel-title">
           Add it the quick way
         </h2>
         {kind ? (

@@ -55,11 +55,10 @@ export function PickListSkeleton({ count = 4 }: { count?: number }) {
 
 export function ProfileHeaderSkeleton() {
   return (
-    <div className="flex flex-col gap-6 sm:flex-row sm:items-end" role="status" aria-label="Loading profile">
-      <Skeleton className="arch aspect-[4/5] w-40 sm:w-56" />
-      <div className="flex-1 space-y-3">
+    <div className="flex flex-col items-center gap-6" role="status" aria-label="Loading profile">
+      <Skeleton className="arch aspect-[4/5] w-40 sm:w-48" />
+      <div className="flex w-full max-w-xl flex-col items-center space-y-3">
         <Skeleton className="h-14 w-2/3" />
-        <Skeleton className="h-14 w-1/2" />
         <Skeleton className="h-5 w-40" />
       </div>
     </div>

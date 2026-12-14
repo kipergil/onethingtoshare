@@ -147,6 +147,36 @@
   .label-caps {
     @apply font-sans text-[0.7rem] font-semibold uppercase tracking-label;
   }
+  /*
+   * The type scale: every heading uses one of these, so the same level looks the same on every page.
+   *   page-title    the page's h1 (36px, 48px from sm)
+   *   section-title a part of a page: "More like this", "Comments", "Four steps…" (24px, 30px from sm)
+   *   card-title    a pick's name on a card or deck (20px, 24px from sm)
+   *   panel-title   a box inside a page: "What did you think?", a review request (20px)
+   *   lead          the line or two under a page title (16px, 18px from sm)
+   *   count         how many results a list holds, above it (16px)
+   */
+  .type-page-title {
+    @apply break-words font-display text-4xl font-semibold leading-[1] tracking-tight sm:text-5xl;
+    text-wrap: balance;
+  }
+  .type-section-title {
+    @apply font-display text-2xl font-semibold leading-tight tracking-tight sm:text-3xl;
+    text-wrap: balance;
+  }
+  .type-card-title {
+    @apply break-words font-display text-xl font-semibold leading-tight tracking-tight sm:text-2xl;
+  }
+  .type-panel-title {
+    @apply font-display text-xl font-semibold leading-tight tracking-tight;
+  }
+  .type-count {
+    @apply text-base font-semibold tabular-nums text-foreground/80;
+  }
+  .type-lead {
+    @apply text-base text-foreground/80 sm:text-lg;
+    text-wrap: pretty;
+  }
   .rule {
     @apply h-px flex-1 bg-foreground/25;
   }

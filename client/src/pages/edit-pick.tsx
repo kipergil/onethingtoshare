@@ -1,9 +1,11 @@
 import { Redirect, useParams } from "wouter";
 import type { PickUpdateInput } from "@shared/schemas";
+import { PAGE_BODY, PageHeader } from "@/components/page-header";
 import { PageNav, useGoBack } from "@/components/page-nav";
 import { PickForm, valuesFrom } from "@/components/pick-form";
 import { FormSkeleton } from "@/components/skeletons";
 import { ApiError } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { useFindCover, useLinkPreview, useMe, usePick, useUpdatePick, useUploadImage } from "@/lib/queries";
 import { viewerCan } from "@/lib/permissions";
 import NotFound from "./not-found";
@@ -23,11 +25,10 @@ export default function EditPickPage() {
   if (pick.data && me.data && !viewerCan(me.data.member, pick.data).edit) return <Redirect to={`/picks/${pick.data.id}/suggest`} replace />;
 
   return (
-    <div className="container max-w-2xl py-10 sm:py-14">
+    <div className="container py-10 sm:py-14">
       <PageNav fallback={`/p/${id}`} fallbackLabel="Item" />
-      <p className="label-caps text-muted-foreground">Edit</p>
-      <h1 className="mt-2 font-display text-5xl font-semibold tracking-tight">{pick.data?.title ?? " "}</h1>
-      <div className="mt-8">
+      <PageHeader eyebrow="Edit" title={pick.data?.title ?? " "} />
+      <div className={cn(PAGE_BODY, "mt-8")}>
         {!pick.data || !me.data ? (
           <FormSkeleton />
         ) : (
