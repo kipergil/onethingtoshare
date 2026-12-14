@@ -5,7 +5,7 @@ import { isMyOneSlot, keepMyOne, planMyOne, type MyOneHolder } from "../../share
 import { MAX_IMAGES_PER_PICK } from "../../shared/images.js";
 import { completenessOf } from "../../shared/completeness.js";
 import type { MyPicksQuery, PickCreateInput, PickUpdateInput } from "../../shared/schemas.js";
-import type { FeedResponse, FeedSectionsResponse, MyPicksResponse, Pick as PickDto, SectionItem, SimilarResponse } from "../../shared/types.js";
+import type { AdjacentResponse, FeedResponse, FeedSectionsResponse, MyPicksResponse, Pick as PickDto, SectionItem, SimilarResponse } from "../../shared/types.js";
 import { TtlCache } from "../lib/ttl-cache.js";
 import { COLLECTIONS, type MemberRow, type PickRow, type Storage } from "../storage.js";
 import { AppError, badRequest, forbidden, notFound } from "./errors.js";
@@ -245,6 +245,23 @@ export function createPickService(storage: Storage, now: () => number = Date.now
       const shared = pick.status === "published";
       if (shared) similarCache.set(id, body);
       return { body, shared };
+    },
+
+    /**
+     * The items before and after this one in feed order, for Previous / Next on its page: published
+     * picks of the same type that share `category` (one of its tags; otherwise its first tag), or
+     * the whole type when it has no tags.
+     */
+    async adjacent(viewer: Viewer, id: string, category?: string | null): Promise<AdjacentResponse> {
+      const pick = await loadVisible(viewer, id);
+      const tags = isPickKind(pick.kind) ? storedCategories(pick.categories) : [];
+      const tag = category && tags.includes(category) ? category : (tags[0] ?? null);
+      if (!isPickKind(pick.kind) || pick.status !== "published") return { kind: pick.kind, category: tag, prev: null, next: null };
+      const scope = { kind: pick.kind, category: tag };
+      const anchor = { id: pick.id, date_created: pick.date_created, completeness: completenessOf(pick) };
+      const [prev, next] = await Promise.all([storage.adjacentPick(scope, anchor, "prev"), storage.adjacentPick(scope, anchor, "next")]);
+      const brief = (r: PickRow | null) => (r ? { id: r.id, title: r.title } : null);
+      return { kind: pick.kind, category: tag, prev: brief(prev), next: brief(next) };
     },
 
     /** The feed's spotlight: trending this week, the newest and the most loved, published only. */

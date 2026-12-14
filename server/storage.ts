@@ -205,6 +205,15 @@ export interface Storage {
   /** Posts a feedback-widget message to the shared `feedback` collection as Directus's public role (no token: the app's token has no access to it). */
   sendFeedback(record: Record<string, unknown>): Promise<void>;
   listPicks(q: PickQuery): Promise<PickRow[]>;
+  /**
+   * The published pick just before ("prev") or after ("next") `anchor` in feed order (most complete,
+   * then newest, then id), among picks of `kind` — and tagged `category`, when given.
+   */
+  adjacentPick(
+    scope: { kind: PickKind; category?: string | null },
+    anchor: { id: string; date_created: string; completeness: number },
+    dir: "prev" | "next",
+  ): Promise<PickRow | null>;
   /** How many picks match (only member / status / kind filters, which every schema version has). */
   countPicks(q: Omit<PickQuery, "limit" | "offset" | "order">): Promise<number>;
   /** How many picks of each kind match (kinds with none are absent). */
@@ -537,7 +546,8 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
       const { q, noImagesColumn } = settled;
       // Sorting by a field Directus doesn't have yet would fail the read: newest first until it lands.
       const best = q.order === "best" && !(await guard.missingFields(P)).has("completeness");
-      const sort = best ? ["-completeness", "-date_created"] : ["-date_created"];
+      // id last: picks imported together can share a creation time, and prev/next needs one exact order.
+      const sort = best ? ["-completeness", "-date_created", "-id"] : ["-date_created", "-id"];
       return guard.run(P, pickFields(), (fields) =>
         req<PickRow[]>(
           readItems(P as never, {
@@ -549,6 +559,38 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
           } as never),
         ),
       );
+    },
+
+    async adjacentPick(scope, anchor, dir) {
+      const best = !(await guard.missingFields(P)).has("completeness");
+      const scoped = scope.category ? { include: [{ kind: scope.kind, categories: [scope.category] }] } : { kind: scope.kind };
+      const base = pickFilter({ status: "published", ...scoped });
+      const same: Filter[] = [...(best ? [{ completeness: { _eq: anchor.completeness } }] : []), { date_created: { _eq: anchor.date_created } }];
+      const read = (filter: Filter | undefined, sort: string[], limit: number) =>
+        guard.run(P, pickFields(), (fields) => req<PickRow[]>(readItems(P as never, { fields, filter, sort, limit } as never)));
+
+      // Picks tied with this one on score and time sit in id order (Directus can sort ids but not
+      // compare them, so the tie is settled here). Ties are rare: times are to the millisecond.
+      const tied = await read(and(base, ...same), ["-id"], -1);
+      const at = tied.findIndex((r) => r.id === anchor.id);
+      const inTie = at < 0 ? undefined : tied[dir === "next" ? at + 1 : at - 1];
+      if (inTie) return inTie;
+
+      // Otherwise the nearest pick strictly further down ("next") or up ("prev") the feed:
+      // (score < S) or (score = S and time < T), and the mirror for "prev".
+      const op = dir === "next" ? "_lt" : "_gt";
+      const after: Filter = best
+        ? {
+            _or: [
+              { completeness: { [op]: anchor.completeness } },
+              { _and: [{ completeness: { _eq: anchor.completeness } }, { date_created: { [op]: anchor.date_created } }] },
+            ],
+          }
+        : { date_created: { [op]: anchor.date_created } };
+      const keys = [...(best ? ["completeness"] : []), "date_created", "id"];
+      // The nearest above the tie group is the last of its own tie in feed order: the lowest id.
+      const sort = keys.map((k) => (dir === "next" ? `-${k}` : k));
+      return (await read(and(base, after), sort, 1))[0] ?? null;
     },
 
     async countPicks(query) {

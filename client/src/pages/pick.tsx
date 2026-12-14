@@ -12,6 +12,7 @@ import { PickCover } from "@/components/pick-cover";
 import { CommentsSection, ReactionPanel } from "@/components/pick-social";
 import { SimilarPicks } from "@/components/similar-picks";
 import { PageNav } from "@/components/page-nav";
+import { PickStepper } from "@/components/pick-stepper";
 import { RequestRemoval } from "@/components/request-removal";
 import { CategoryTags } from "@/components/category-tags";
 import { PickDetailSkeleton } from "@/components/skeletons";
@@ -126,6 +127,8 @@ export default function PickPage() {
   const viewer = isLoaded ? (userId ?? null) : clerkSlow ? null : undefined;
   const social = usePickSocial(viewer === undefined ? undefined : id, viewer ?? null);
   const [shown, setShown] = useState(0);
+  // Previous / Next keep this page mounted: start each item on its first photo.
+  useEffect(() => setShown(0), [id]);
   const setMyOne = useSetMyOne(id);
 
   if (pick.error instanceof ApiError && pick.error.status === 404) return <NotFound />;
@@ -144,7 +147,10 @@ export default function PickPage() {
 
   return (
     <div className="container max-w-5xl py-6 sm:py-10">
-      <PageNav />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <PageNav className="mb-0" />
+        {p ? <PickStepper id={p.id} kind={p.kind} className="w-full sm:w-auto" /> : null}
+      </div>
 
       {!p ? (
         pick.isError ? (
@@ -156,6 +162,7 @@ export default function PickPage() {
         <article className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10">
           <div className="min-w-0">
             <PickCover
+              key={current?.full ?? p.id}
               kind={p.kind}
               title={p.title}
               creator={p.creator}
