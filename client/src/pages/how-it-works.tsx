@@ -23,6 +23,7 @@ import { KindIcon } from "@/components/kind-icon";
 import { Button } from "@/components/ui/button";
 import { kindPlural } from "@/lib/format";
 import { useNewPickHref } from "@/lib/new-pick-href";
+import { PageNav } from "@/components/page-nav";
 
 const STEPS: Array<{ title: string; body: React.ReactNode }> = [
   {
@@ -129,6 +130,7 @@ export default function HowItWorksPage() {
   const newPickHref = useNewPickHref();
   return (
     <div className="container max-w-4xl py-10 sm:py-14">
+      <PageNav />
       <section>
         <p className="label-caps text-muted-foreground">How it works</p>
         <h1 className="mt-3 font-display text-5xl font-semibold leading-[0.95] tracking-tight sm:text-7xl">

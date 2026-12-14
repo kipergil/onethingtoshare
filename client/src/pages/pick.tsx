@@ -1,7 +1,6 @@
 import { useAuth } from "@clerk/react";
-import { ArrowLeft, Check, ExternalLink, Film, Link2, MapPin, Pencil, PenLine, Search, ShoppingCart } from "lucide-react";
+import { Check, ExternalLink, Film, Link2, MapPin, Pencil, PenLine, Search, ShoppingCart } from "lucide-react";
 import { quickLinkFor, type QuickLink } from "@shared/quick-links";
-import { cameFrom, pageName } from "@/lib/nav-memory";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "wouter";
 import { PICK_KIND_CREATOR, PICK_KIND_LABELS } from "@shared/enums";
@@ -12,6 +11,7 @@ import { MemberAvatar } from "@/components/member-avatar";
 import { PickCover } from "@/components/pick-cover";
 import { CommentsSection, ReactionPanel } from "@/components/pick-social";
 import { SimilarPicks } from "@/components/similar-picks";
+import { PageNav } from "@/components/page-nav";
 import { RequestRemoval } from "@/components/request-removal";
 import { CategoryTags } from "@/components/category-tags";
 import { PickDetailSkeleton } from "@/components/skeletons";
@@ -98,29 +98,6 @@ export function FindIt({ pick }: { pick: Pick }) {
   );
 }
 
-/**
- * Back to where the reader came from — the feed, search, a profile… — at the same scroll
- * position. Opened straight from a shared link, it goes to the feed instead.
- */
-export function BackButton() {
-  const from = cameFrom();
-  const className = "-ml-3 mb-4 rounded-full text-muted-foreground";
-  if (!from) {
-    return (
-      <Button asChild variant="ghost" size="sm" className={className}>
-        <Link href="/">
-          <ArrowLeft aria-hidden /> Feed
-        </Link>
-      </Button>
-    );
-  }
-  return (
-    <Button variant="ghost" size="sm" className={className} onClick={() => window.history.back()}>
-      <ArrowLeft aria-hidden /> {pageName(from)}
-    </Button>
-  );
-}
-
 export default function PickPage() {
   const { id } = useParams<{ id: string }>();
   const pick = usePick(id);
@@ -156,7 +133,7 @@ export default function PickPage() {
 
   return (
     <div className="container max-w-5xl py-6 sm:py-10">
-      <BackButton />
+      <PageNav />
 
       {!p ? (
         pick.isError ? (
@@ -224,16 +201,20 @@ export default function PickPage() {
 
             <ReactionPanel pickId={p.id} viewer={viewer ?? null} social={social.data} signedIn={!!isSignedIn} />
 
-            <div className="mt-4 flex flex-wrap gap-2">
+            <section aria-labelledby="item-actions" className="mt-6 rounded-xl border border-border bg-paper p-4">
+              <h2 id="item-actions" className="label-caps text-muted-foreground">
+                {can?.edit ? "Share or edit it" : "Share or improve it"}
+              </h2>
+              <div className="mt-3 grid auto-cols-fr grid-flow-col gap-2 [&>*]:h-auto [&>*]:min-h-14 [&>*]:w-full [&>*]:flex-col [&>*]:gap-1 [&>*]:whitespace-normal [&>*]:rounded-xl [&>*]:px-2 [&>*]:py-2.5 [&>*]:text-center [&>*]:text-xs sm:[&>*]:text-sm">
               <CopyLinkButton />
               {can?.edit ? (
-                <Button asChild variant="ghost" className="rounded-full">
+                <Button asChild variant="outline" className="rounded-full">
                   <Link href={`/picks/${p.id}/edit`}>
                     <Pencil aria-hidden /> Edit
                   </Link>
                 </Button>
               ) : can?.suggest ? (
-                <Button asChild variant="ghost" className="rounded-full">
+                <Button asChild variant="outline" className="rounded-full">
                   <Link href={`/picks/${p.id}/suggest`}>
                     <PenLine aria-hidden /> Suggest a change
                   </Link>
@@ -243,7 +224,8 @@ export default function PickPage() {
               {can?.requestRemoval && !askedRemoval ? (
                 <RequestRemoval pickId={p.id} signedIn={!!isSignedIn} />
               ) : null}
-            </div>
+              </div>
+            </section>
 
             {waiting > 0 ? (
               <Link

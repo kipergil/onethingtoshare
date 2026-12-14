@@ -1,5 +1,6 @@
-import { Star } from "lucide-react";
-import { useParams } from "wouter";
+import { useAuth } from "@clerk/react";
+import { Pencil, Star } from "lucide-react";
+import { Link, useParams } from "wouter";
 import { firstName } from "@/components/my-one";
 import { sharedHeadline } from "@shared/text";
 import { EmptyState } from "@/components/empty-state";
@@ -9,13 +10,17 @@ import { PICK_GRID, PickCard } from "@/components/pick-card";
 import { PickListSkeleton, ProfileHeaderSkeleton } from "@/components/skeletons";
 import { ApiError } from "@/lib/api";
 import { nameOf } from "@/lib/format";
-import { useProfile } from "@/lib/queries";
+import { useMe, useProfile } from "@/lib/queries";
+import { PageNav } from "@/components/page-nav";
+import { Button } from "@/components/ui/button";
 import NotFound from "./not-found";
 
 /** The poster: arched portrait, the name set big, then how many things they've passed on. */
 export default function ProfilePage() {
   const { username } = useParams<{ username: string }>();
   const profile = useProfile(username);
+  const { isSignedIn } = useAuth();
+  const me = useMe(!!isSignedIn);
   if (profile.error instanceof ApiError && profile.error.status === 404) return <NotFound />;
 
   const pages = profile.data?.pages ?? [];
@@ -28,6 +33,7 @@ export default function ProfilePage() {
 
   return (
     <div className="container max-w-4xl py-10 sm:py-14">
+      <PageNav />
       {!member ? (
         <ProfileHeaderSkeleton />
       ) : (
@@ -39,6 +45,13 @@ export default function ProfilePage() {
               Shared{total ? <span className="tabular-nums"> · {total.toLocaleString("en-GB")}</span> : null}
             </p>
             {member.bio ? <p className="mt-3 max-w-prose text-muted-foreground">{member.bio}</p> : null}
+            {me.data?.member.username === member.username ? (
+              <Button asChild variant="outline" size="sm" className="mt-4 rounded-full">
+                <Link href="/settings">
+                  <Pencil aria-hidden /> Edit profile
+                </Link>
+              </Button>
+            ) : null}
           </div>
         </header>
       )}

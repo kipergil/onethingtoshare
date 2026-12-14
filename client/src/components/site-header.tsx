@@ -1,5 +1,5 @@
 import { Show, UserButton, useClerk } from "@clerk/react";
-import { CircleHelp, ClipboardCheck, Heart, Home, Layers, LayoutGrid, LogOut, Menu, Plus, Search, Smartphone, UserRound, X } from "lucide-react";
+import { CircleHelp, CircleUserRound, ClipboardCheck, Heart, Home, Layers, LayoutGrid, LogOut, Menu, Plus, Search, Smartphone, UserRound, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -78,6 +78,7 @@ function MobileMenu() {
   const [location] = useLocation();
   const { signOut } = useClerk();
   const panelId = useId();
+  const profileHref = useProfileHref();
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -122,6 +123,9 @@ function MobileMenu() {
         className="absolute inset-x-0 top-full z-dropdown border-b border-border bg-background shadow-lg"
       >
         <nav aria-label="Menu" className="container flex flex-col gap-1 py-3">
+          <MenuLink href={profileHref} icon={CircleUserRound}>
+            View profile
+          </MenuLink>
           <MenuLink href="/" icon={Home}>
             Feed
           </MenuLink>
@@ -141,7 +145,7 @@ function MobileMenu() {
             How it works
           </MenuLink>
           <MenuLink href="/settings" icon={UserRound}>
-            Profile
+            Edit profile
           </MenuLink>
           <button
             type="button"
@@ -154,6 +158,36 @@ function MobileMenu() {
         </nav>
       </div>
     </div>
+  );
+}
+
+/** The member's public profile, once we know their username (else their settings). */
+function useProfileHref() {
+  const me = useMe();
+  return me.data ? `/u/${me.data.member.username}` : "/settings";
+}
+
+/** The avatar menu: their profile first, then editing it and the rest. */
+function AccountMenu() {
+  const profileHref = useProfileHref();
+  return (
+    <UserButton>
+      <UserButton.MenuItems>
+        <UserButton.Link label="View profile" labelIcon={<CircleUserRound className="h-4 w-4" aria-hidden />} href={profileHref} />
+        <UserButton.Link label="Edit profile" labelIcon={<UserRound className="h-4 w-4" aria-hidden />} href="/settings" />
+        <UserButton.Action label="manageAccount" />
+        <UserButton.Link
+          label="Suggested changes"
+          labelIcon={<ClipboardCheck className="h-4 w-4" aria-hidden />}
+          href="/review"
+        />
+        <UserButton.Link
+          label="Share from your phone"
+          labelIcon={<Smartphone className="h-4 w-4" aria-hidden />}
+          href="/share-help"
+        />
+      </UserButton.MenuItems>
+    </UserButton>
   );
 }
 
@@ -185,21 +219,7 @@ export function SiteHeader() {
               </Link>
             </Button>
             <span className="ml-2 inline-flex">
-              <UserButton>
-                <UserButton.MenuItems>
-                  <UserButton.Link label="Profile" labelIcon={<UserRound className="h-4 w-4" aria-hidden />} href="/settings" />
-                  <UserButton.Link
-                    label="Suggested changes"
-                    labelIcon={<ClipboardCheck className="h-4 w-4" aria-hidden />}
-                    href="/review"
-                  />
-                  <UserButton.Link
-                    label="Share from your phone"
-                    labelIcon={<Smartphone className="h-4 w-4" aria-hidden />}
-                    href="/share-help"
-                  />
-                </UserButton.MenuItems>
-              </UserButton>
+              <AccountMenu />
             </span>
           </Show>
           <Show when="signed-out">

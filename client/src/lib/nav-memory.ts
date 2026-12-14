@@ -80,6 +80,9 @@ export function pageName(key: string | null): string {
   if (path === "/favorites") return "Favorites";
   if (path === "/me") return "My picks";
   if (path === "/discover") return "Discover";
+  if (path.startsWith("/p/")) return "Item";
+  if (path === "/review") return "Review";
+  if (path === "/settings") return "Profile settings";
   return "Back";
 }
 

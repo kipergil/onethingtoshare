@@ -157,6 +157,16 @@ export const profileQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(500).default(1),
 });
 
+/** My picks: one page of the member's own items, optionally narrowed. */
+export const myPicksQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(500).default(1),
+  kind: z.enum(PICK_KINDS).optional(),
+  status: z.enum(PICK_STATUSES).optional(),
+  /** Search words, matched in the title, maker and note. */
+  q: z.string().trim().max(80).optional(),
+});
+export type MyPicksQuery = z.infer<typeof myPicksQuerySchema>;
+
 export const feedQuerySchema = z.object({
   kind: z.enum(PICK_KINDS).optional(),
   category: z.string().trim().min(1).max(40).optional(),

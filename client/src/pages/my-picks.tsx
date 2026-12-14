@@ -1,13 +1,13 @@
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { PICK_KINDS, PICK_KIND_PROMPTS } from "@shared/enums";
+import { FILTER_KIND_ORDER, isPickKind, type PickKind, type PickStatus } from "@shared/enums";
 import type { Pick } from "@shared/types";
 import { EmptyState } from "@/components/empty-state";
 import { LoadMore } from "@/components/load-more";
-import { KindIcon } from "@/components/kind-icon";
 import { PICK_GRID, PickCard } from "@/components/pick-card";
-import { KIND_BG } from "@/components/pick-cover";
-import { PickListSkeleton, SlotGridSkeleton } from "@/components/skeletons";
+import { PageNav } from "@/components/page-nav";
+import { PickListSkeleton } from "@/components/skeletons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,8 +20,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { kindLabel } from "@/lib/format";
-import { useDeletePick, useMe, useMyPicks } from "@/lib/queries";
+import { Input } from "@/components/ui/input";
+import { kindPlural } from "@/lib/format";
+import { useDeletePick, useMyPicks } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 function DeleteButton({ pick }: { pick: Pick }) {
@@ -59,103 +60,142 @@ function DeleteButton({ pick }: { pick: Pick }) {
   );
 }
 
+const STATUS_CHOICES: Array<{ value: PickStatus | ""; label: string }> = [
+  { value: "", label: "All" },
+  { value: "published", label: "Published" },
+  { value: "draft", label: "Drafts" },
+];
+
+/** Waits until typing pauses before passing the value on. */
+function useSettled(value: string, ms = 300) {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return settled;
+}
+
+/** /me — the member's own items as one list, narrowed by type, status and words. */
 export default function MyPicksPage() {
-  const me = useMe();
-  const picks = useMyPicks();
+  const [kind, setKind] = useState<PickKind | "">("");
+  const [status, setStatus] = useState<PickStatus | "">("");
+  const [words, setWords] = useState("");
+  const q = useSettled(words);
+  const picks = useMyPicks({ kind: kind || undefined, status: status || undefined, q });
   const pages = picks.data?.pages ?? [];
   const list = pages.flatMap((p) => p.picks);
   const total = pages[0]?.total ?? 0;
-  const countOf = (k: (typeof PICK_KINDS)[number]) => pages[0]?.counts[k] ?? 0;
+  // Type counts cover all their items (whatever the filters), so the menu shows where they have things.
+  const [counts, setCounts] = useState<Partial<Record<PickKind, number>>>({});
+  const firstCounts = pages[0]?.counts;
+  useEffect(() => {
+    if (firstCounts && Object.keys(firstCounts).length) setCounts(firstCounts);
+  }, [firstCounts]);
+  const filtered = Boolean(kind || status || q.trim());
+  const clear = () => {
+    setKind("");
+    setStatus("");
+    setWords("");
+  };
 
   return (
     <div className="container py-10 sm:py-14">
+      <PageNav />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="label-caps text-muted-foreground">Your picks</p>
-          <h1 className="mt-2 font-display text-5xl font-semibold tracking-tight sm:text-6xl">
-            One thing at a time
-          </h1>
+          <h1 className="mt-2 font-display text-5xl font-semibold tracking-tight sm:text-6xl">My picks</h1>
         </div>
-        {me.data ? (
-          <Button asChild variant="outline" size="sm" className="rounded-full">
-            <Link href={`/u/${me.data.member.username}`}>View profile</Link>
-          </Button>
+        <Button asChild size="sm" className="rounded-full">
+          <Link href={kind ? `/new?kind=${kind}` : "/new"}>
+            <Plus aria-hidden /> Share something
+          </Link>
+        </Button>
+      </div>
+
+      <section aria-label="Filter your picks" className="mt-8 flex flex-col gap-3 rounded-xl border border-border bg-paper p-3 sm:flex-row sm:items-center">
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            type="search"
+            value={words}
+            onChange={(e) => setWords(e.target.value)}
+            placeholder="Search your picks"
+            aria-label="Search your picks"
+            maxLength={80}
+            className="rounded-full pl-9 pr-9"
+          />
+          {words ? (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setWords("")}
+              className="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted active:bg-muted"
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Type"
+            value={kind}
+            onChange={(e) => setKind(isPickKind(e.target.value) ? e.target.value : "")}
+            className="h-10 rounded-full border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="">All types</option>
+            {FILTER_KIND_ORDER.map((k) => (
+              <option key={k} value={k}>
+                {kindPlural(k)}
+                {counts[k] ? ` (${counts[k]})` : ""}
+              </option>
+            ))}
+          </select>
+          <div role="radiogroup" aria-label="Status" className="inline-flex rounded-full border border-input p-0.5">
+            {STATUS_CHOICES.map((c) => (
+              <button
+                key={c.value || "all"}
+                type="button"
+                role="radio"
+                aria-checked={status === c.value}
+                onClick={() => setStatus(c.value)}
+                className={
+                  status === c.value
+                    ? "h-8 rounded-full bg-foreground px-3 text-sm font-medium text-background"
+                    : "h-8 rounded-full px-3 text-sm text-muted-foreground hover:text-foreground active:bg-muted"
+                }
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <div className="mt-4 flex min-h-6 flex-wrap items-center gap-3 text-sm text-muted-foreground" aria-live="polite">
+        {picks.isLoading ? null : (
+          <span className="tabular-nums">
+            {total.toLocaleString("en-GB")} {total === 1 ? "item" : "items"}
+            {filtered ? " match" : ""}
+          </span>
+        )}
+        {filtered ? (
+          <button type="button" onClick={clear} className="font-medium text-accent underline-offset-4 hover:underline">
+            Clear filters
+          </button>
         ) : null}
       </div>
 
-      <section className="mt-8" aria-label="Share something new">
-        {picks.isLoading ? (
-          <SlotGridSkeleton />
-        ) : (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {PICK_KINDS.map((k) => {
-              const held = countOf(k);
-              return (
-                <li key={k}>
-                  <Link
-                    href={`/new?kind=${k}`}
-                    className={cn(
-                      "flex h-full min-h-28 flex-col justify-between rounded-lg p-4",
-                      held > 0
-                        ? cn(KIND_BG[k], "text-kind-ink")
-                        : "border border-dashed border-border bg-paper hover:border-foreground/40",
-                    )}
-                  >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="label-caps">{kindLabel(k)}</span>
-                      {held > 0 ? (
-                        <span className="text-xs font-semibold tabular-nums">
-                          {held}
-                        </span>
-                      ) : null}
-                    </span>
-                    {held === 0 ? (
-                      <span className="mt-3 flex items-start gap-2 text-sm text-muted-foreground">
-                        <KindIcon
-                          kind={k}
-                          className="mt-0.5 h-4 w-4 shrink-0"
-                          strokeWidth={1.5}
-                        />
-                        {PICK_KIND_PROMPTS[k]}
-                      </span>
-                    ) : (
-                      <KindIcon
-                        kind={k}
-                        className="mt-3 h-5 w-5 opacity-80"
-                        strokeWidth={1.5}
-                      />
-                    )}
-                    <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold">
-                      <Plus className="h-3 w-3" aria-hidden />{" "}
-                      {held === 0 ? "Share" : "Add another"}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      <section className="mt-12" aria-label="Everything you've shared">
-        <div className="mb-4 flex items-center gap-3">
-          <h2 className="label-caps">
-            Everything you've shared
-            {total ? (
-              <span className="tabular-nums text-muted-foreground">
-                {" "}
-                · {total.toLocaleString()}
-              </span>
-            ) : null}
-          </h2>
-          <span className="rule" />
-        </div>
+      <section className="mt-4" aria-label="Your items">
         {picks.isLoading ? (
           <PickListSkeleton count={2} />
         ) : !list.length ? (
-          <EmptyState title="You haven't shared anything yet">
-            Pick a kind above and tell people about your one thing.
-          </EmptyState>
+          filtered ? (
+            <EmptyState title="Nothing matches">Try other words or another type, or clear the filters.</EmptyState>
+          ) : (
+            <EmptyState title="You haven't shared anything yet">Tap “Share something” and tell people about your one thing.</EmptyState>
+          )
         ) : (
           <>
             <div className={PICK_GRID}>
@@ -167,13 +207,7 @@ export default function MyPicksPage() {
                   showMember={false}
                   actions={
                     <>
-                      <Button
-                        asChild
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        aria-label={`Edit ${p.title}`}
-                      >
+                      <Button asChild variant="ghost" size="icon" className="h-8 w-8" aria-label={`Edit ${p.title}`}>
                         <Link href={`/picks/${p.id}/edit`}>
                           <Pencil />
                         </Link>
@@ -184,11 +218,7 @@ export default function MyPicksPage() {
                 />
               ))}
             </div>
-            <LoadMore
-              hasMore={Boolean(picks.hasNextPage)}
-              loading={picks.isFetchingNextPage}
-              onMore={() => picks.fetchNextPage()}
-            />
+            <LoadMore hasMore={Boolean(picks.hasNextPage)} loading={picks.isFetchingNextPage} onMore={() => picks.fetchNextPage()} />
           </>
         )}
       </section>

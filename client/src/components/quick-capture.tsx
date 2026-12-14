@@ -31,6 +31,7 @@ export function QuickCapture({
   onClearKind,
   onDraft,
   onManual,
+  footer,
   readDraft,
   uploadImage,
 }: {
@@ -38,6 +39,8 @@ export function QuickCapture({
   onClearKind: () => void;
   onDraft: (draft: ShareDraft) => void;
   onManual: () => void;
+  /** Shown at the end of the bottom row, e.g. a Cancel button. */
+  footer?: React.ReactNode;
   readDraft: (req: ShareDraftRequest) => Promise<ShareDraft>;
   uploadImage: (file: Blob) => Promise<{ id: string }>;
 }) {
@@ -190,10 +193,11 @@ export function QuickCapture({
         {status.busy ? status.what : (status.error ?? "")}
       </p>
 
-      <div className="mt-1 border-t border-border pt-3">
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
         <Button type="button" variant="ghost" size="sm" className="-ml-2 rounded-full text-muted-foreground" onClick={onManual} disabled={status.busy}>
           <PencilLine aria-hidden /> Fill in the details myself
         </Button>
+        {footer}
       </div>
     </section>
   );

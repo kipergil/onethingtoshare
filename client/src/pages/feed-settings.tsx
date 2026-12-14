@@ -5,6 +5,7 @@ import { FeedCustomizer } from "@/components/feed-customizer";
 import { FormSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { useMe, useUpdateProfile } from "@/lib/queries";
+import { PageNav } from "@/components/page-nav";
 
 /** /feed-settings — which types (and tags) the member's home feed shows. */
 export default function FeedSettingsPage() {
@@ -15,6 +16,7 @@ export default function FeedSettingsPage() {
 
   return (
     <div className="container max-w-2xl py-10 sm:py-14">
+      <PageNav />
       <Button asChild variant="ghost" size="sm" className="-ml-3 mb-4 rounded-full text-muted-foreground">
         <Link href="/">
           <ArrowLeft aria-hidden /> Feed

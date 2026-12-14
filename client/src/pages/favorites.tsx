@@ -6,6 +6,7 @@ import { PICK_GRID, PickCard } from "@/components/pick-card";
 import { PickListSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { useFavorites } from "@/lib/queries";
+import { PageNav } from "@/components/page-nav";
 
 /** /favorites — everything the signed-in member has liked, most recently liked first. */
 export default function FavoritesPage() {
@@ -17,6 +18,7 @@ export default function FavoritesPage() {
 
   return (
     <div className="container py-10 sm:py-14">
+      <PageNav />
       <p className="label-caps text-muted-foreground">Your favorites</p>
       <h1 className="mt-2 font-display text-5xl font-semibold tracking-tight sm:text-6xl">Things you liked</h1>
       <p className="mt-3 max-w-xl text-muted-foreground">

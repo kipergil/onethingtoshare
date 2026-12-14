@@ -4,7 +4,7 @@ import { parseFeedFilters, toFeedFilters } from "../../shared/feed.js";
 import { isMyOneSlot, keepMyOne, planMyOne, type MyOneHolder } from "../../shared/my-one.js";
 import { MAX_IMAGES_PER_PICK } from "../../shared/images.js";
 import { completenessOf } from "../../shared/completeness.js";
-import type { PickCreateInput, PickUpdateInput } from "../../shared/schemas.js";
+import type { MyPicksQuery, PickCreateInput, PickUpdateInput } from "../../shared/schemas.js";
 import type { FeedResponse, MyPicksResponse, Pick as PickDto, SimilarResponse } from "../../shared/types.js";
 import { COLLECTIONS, type MemberRow, type PickRow, type Storage } from "../storage.js";
 import { AppError, badRequest, forbidden, notFound } from "./errors.js";
@@ -249,10 +249,12 @@ export function createPickService(storage: Storage) {
     },
 
     /** "My picks": one page of everything the member shared (drafts included); on page 1, how many of each kind. */
-    async mine(member: MemberRow, page: number): Promise<MyPicksResponse> {
+    async mine(member: MemberRow, { page, kind, status, q }: MyPicksQuery): Promise<MyPicksResponse> {
+      const words = q?.trim() || undefined;
+      const narrowed = { memberId: member.id, kind, status, text: words };
       const [rows, total, counts] = await Promise.all([
-        storage.listPicks({ memberId: member.id, limit: FEED_PAGE_SIZE + 1, offset: (page - 1) * FEED_PAGE_SIZE }),
-        storage.countPicks({ memberId: member.id }),
+        storage.listPicks({ ...narrowed, limit: FEED_PAGE_SIZE + 1, offset: (page - 1) * FEED_PAGE_SIZE }),
+        storage.countPicks(narrowed),
         page === 1 ? storage.countPicksByKind({ memberId: member.id }) : Promise.resolve({}),
       ]);
       return {

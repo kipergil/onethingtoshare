@@ -56,6 +56,24 @@ describe("GET /api/me/picks — paged", () => {
     expect((await get("/api/me/picks?page=2")).body.counts).toEqual({});
   });
 
+  it("narrows to a kind, a status and words, with the narrowed total (counts stay whole)", async () => {
+    const { ada, bob, add, get } = await boot();
+    add(ada.id, "Dune", { kind: "book", note: "desert epic" });
+    add(ada.id, "Dune", { kind: "movie" });
+    add(ada.id, "Sapiens", { kind: "book", status: "draft" });
+    add(bob.id, "Dune by Bob", { kind: "book" });
+    const titles = async (q: string) => {
+      const body = (await get(`/api/me/picks?${q}`)).body;
+      return { titles: body.picks.map((p: { title: string; kind: string }) => `${p.title}/${p.kind}`), total: body.total };
+    };
+    expect(await titles("kind=book")).toEqual({ titles: ["Sapiens/book", "Dune/book"], total: 2 });
+    expect(await titles("status=draft")).toEqual({ titles: ["Sapiens/book"], total: 1 });
+    expect(await titles("q=desert")).toEqual({ titles: ["Dune/book"], total: 1 });
+    expect(await titles("q=dune&kind=movie")).toEqual({ titles: ["Dune/movie"], total: 1 });
+    expect((await get("/api/me/picks?kind=book")).body.counts).toEqual({ book: 2, movie: 1 });
+    expect((await get("/api/me/picks?kind=nope")).status).toBe(400);
+  });
+
   it("is private to a signed-in member, and refuses a nonsense page", async () => {
     const { app, get } = await boot();
     expect((await request(app).get("/api/me/picks")).status).toBe(401);

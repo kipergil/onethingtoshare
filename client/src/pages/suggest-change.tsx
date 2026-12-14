@@ -2,6 +2,7 @@ import { CheckCircle2 } from "lucide-react";
 import { useState } from "react";
 import { Link, Redirect, useParams } from "wouter";
 import type { PickUpdateInput } from "@shared/schemas";
+import { PageNav, useGoBack } from "@/components/page-nav";
 import { PickForm, valuesFrom } from "@/components/pick-form";
 import { FormSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ export default function SuggestChangePage() {
   const preview = useLinkPreview();
   const findCover = useFindCover();
   const [message, setMessage] = useState("");
+  const goBack = useGoBack(`/p/${id}`);
 
   if (pick.error instanceof ApiError && pick.error.status === 404) return <NotFound />;
   // The owner, editors and admins just edit it.
@@ -54,6 +56,7 @@ export default function SuggestChangePage() {
 
   return (
     <div className="container max-w-2xl py-10 sm:py-14">
+      <PageNav fallback={`/p/${id}`} fallbackLabel="Item" />
       <p className="label-caps text-muted-foreground">Suggest a change</p>
       <h1 className="mt-2 font-display text-5xl font-semibold tracking-tight">{pick.data?.title ?? " "}</h1>
       {pick.data ? (
@@ -86,6 +89,7 @@ export default function SuggestChangePage() {
                 />
               </div>
             }
+            onCancel={goBack}
             onSubmit={(payload) => suggest.mutate({ changes: payload as Omit<PickUpdateInput, "images" | "status">, ...(message.trim() ? { message: message.trim() } : {}) })}
           />
         )}
