@@ -120,6 +120,71 @@ export function guessKind(ogType: string | null, pageUrl: string): PickKind | nu
   return null;
 }
 
+/** The first image named in a JSON-LD "image" value: a URL, a list, or an ImageObject. */
+function ldImage(value: unknown): string | null {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(ldImage).find(Boolean) ?? null;
+  if (value && typeof value === "object") {
+    const v = value as Record<string, unknown>;
+    return ldImage(v.url ?? v.contentUrl);
+  }
+  return null;
+}
+
+/** The ~1000px candidate of a srcset, else its largest. */
+function fromSrcset(srcset: string): string | null {
+  const parts = srcset
+    .split(/,\s+(?=https?:|\/)/)
+    .map((p) => {
+      const [url, size] = p.trim().split(/\s+/);
+      return { url, w: Number.parseInt(size ?? "0", 10) || 0 };
+    })
+    .filter((p) => p.url);
+  if (!parts.length) return null;
+  const fit = parts.filter((p) => p.w && p.w <= 1100).sort((a, b) => b.w - a.w)[0];
+  return (fit ?? parts.sort((a, b) => b.w - a.w)[0]).url;
+}
+
+/**
+ * When a page has no sharing picture: the product's picture from its structured data (JSON-LD
+ * Product), an itemprop/image_src link, or the image the page preloads first (shops such as M&S
+ * preload the product photo). Pure; exported for tests.
+ */
+export function productImage(html: string): string | null {
+  for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    let data: unknown;
+    try {
+      data = JSON.parse(m[1]);
+    } catch {
+      continue;
+    }
+    const nodes = (Array.isArray(data) ? data : [data]).flatMap((d) => (d && typeof d === "object" && Array.isArray((d as Record<string, unknown>)["@graph"]) ? ((d as Record<string, unknown>)["@graph"] as unknown[]) : [d]));
+    for (const node of nodes) {
+      const n = node as Record<string, unknown> | null;
+      const type = n?.["@type"];
+      if (n && (type === "Product" || (Array.isArray(type) && type.includes("Product")))) {
+        const img = ldImage(n.image);
+        if (img) return decode(img);
+      }
+    }
+  }
+  const attr = (tag: string, name: string) => new RegExp(`${name}=["']([^"']+)["']`, "i").exec(tag)?.[1] ?? null;
+  const itemprop = /<(?:meta|img|link)[^>]+itemprop=["']image["'][^>]*>/i.exec(html)?.[0];
+  if (itemprop) {
+    const v = attr(itemprop, "content") ?? attr(itemprop, "src") ?? attr(itemprop, "href");
+    if (v) return decode(v);
+  }
+  const imageSrc = /<link[^>]+rel=["']image_src["'][^>]*>/i.exec(html)?.[0];
+  if (imageSrc && attr(imageSrc, "href")) return decode(attr(imageSrc, "href")!);
+  const preload = /<link[^>]+rel=["']preload["'][^>]+as=["']image["'][^>]*>|<link[^>]+as=["']image["'][^>]+rel=["']preload["'][^>]*>/i.exec(html)?.[0];
+  if (preload) {
+    const set = attr(preload, "imagesrcset");
+    const v = set ? fromSrcset(decode(set)) : attr(preload, "href");
+    if (v) return decode(v);
+  }
+  return null;
+}
+
 /** Pull title/description/image/creator out of an HTML document. Pure; exported for tests. */
 export function parsePreview(html: string, baseUrl: string): Omit<LinkPreview, "url"> {
   const head = html.slice(0, 200_000);
@@ -136,7 +201,7 @@ export function parsePreview(html: string, baseUrl: string): Omit<LinkPreview, "
     return null;
   };
   const titleTag = /<title[^>]*>([^<]*)<\/title>/i.exec(head)?.[1];
-  let image = meta(["og:image", "twitter:image"]);
+  let image = meta(["og:image", "twitter:image"]) ?? productImage(html);
   if (image) {
     try {
       const abs = new URL(image, baseUrl);

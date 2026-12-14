@@ -66,6 +66,9 @@ describe("products", () => {
   it("needs every word of the shared name, and the brand when one is given", () => {
     expect(productNameMatches("Granola", "Crunchy Granola Honey")).toBe(true);
     expect(productNameMatches("Sour cherry granola", "Cherry Granola")).toBe(false);
+    expect(productNameMatches("Waitrose Roasted Pecans", "Waitrose roasted and salted pecan nuts")).toBe(true);
+    expect(productNameMatches("Cherry tomatoes", "Cherry tomato passata")).toBe(true);
+    expect(productNameMatches("Roasted Pecans", "Roasted walnuts")).toBe(false);
     expect(brandMatches("Migros", ["xx:Migros", "M-Classic"])).toBe(true);
     expect(brandMatches("Migros", ["Kellogg's"])).toBe(false);
     expect(brandMatches(null, ["Kellogg's"])).toBe(true);

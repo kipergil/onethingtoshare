@@ -86,10 +86,16 @@ export function creatorMatches(query: string | null | undefined, candidate: stri
   return q.some((w) => c.includes(w));
 }
 
-/** Products: every word of the shared name appears in the catalogue's name ("granola" ⊂ "Crunchy Granola Honey"). */
+/** "pecans" → "pecan", "tomatoes" → "tomato": plurals don't block a product match. */
+const singular = (w: string) => (w.length > 4 && w.endsWith("es") && !w.endsWith("ses") ? w.slice(0, -2) : w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w);
+
+/**
+ * Products: every word of the shared name appears in the catalogue's name, plurals aside
+ * ("granola" ⊂ "Crunchy Granola Honey"; "Waitrose Roasted Pecans" ⊂ "Waitrose roasted and salted pecan nuts").
+ */
 export function productNameMatches(query: string, candidate: string): boolean {
-  const q = nameWords(query);
-  const c = new Set(normalizeTitle(candidate).split(" "));
+  const q = nameWords(query).map(singular);
+  const c = new Set(normalizeTitle(candidate).split(" ").map(singular));
   return q.length > 0 && q.every((w) => c.has(w));
 }
 
