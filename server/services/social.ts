@@ -6,6 +6,7 @@
  * While the migration that adds the collections is pending, reads say `available: false`
  * and writes answer 503 instead of failing inside Directus.
  */
+import { ANON_PREVIEW_LIMIT } from "../../shared/preview.js";
 import type { CommentCreateInput } from "../../shared/schemas.js";
 import type { Comment, DiscoverResponse, FavoritesResponse, LikeResponse, PickSocial } from "../../shared/types.js";
 import { isPickKind, type PickKind } from "../../shared/enums.js";
@@ -135,6 +136,13 @@ export function createSocialService(storage: Storage) {
         .slice(0, DISCOVER_BATCH)
         .map(toPickDto);
       return { available: true, picks };
+    },
+
+    /** Signed out: the first published cards, best first, and how many there are in all. Nothing to like. */
+    async discoverPreview(kind?: PickKind): Promise<DiscoverResponse> {
+      const query = { kind, status: "published" as const };
+      const [rows, total] = await Promise.all([storage.listPicks({ ...query, order: "best", limit: ANON_PREVIEW_LIMIT }), storage.countPicks(query)]);
+      return { available: true, preview: true, total, picks: rows.filter((r) => isPickKind(r.kind)).map(toPickDto) };
     },
 
     async get(viewer: Viewer, pickId: string): Promise<PickSocial> {

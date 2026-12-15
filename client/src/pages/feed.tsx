@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/empty-state";
 import { FeedSpotlight } from "@/components/feed-spotlight";
 import { FLAG_OPTIONS, FilterSheet } from "@/components/filter-sheet";
 import { LoadMore } from "@/components/load-more";
+import { PreviewWall } from "@/components/preview-wall";
 import { PageHeader } from "@/components/page-header";
 import { PICK_GRID, PickCard } from "@/components/pick-card";
 import { PickListSkeleton } from "@/components/skeletons";
@@ -340,6 +341,7 @@ export default function FeedPage() {
               ))}
             </div>
             <LoadMore hasMore={Boolean(feed.hasNextPage)} loading={feed.isFetchingNextPage} onMore={() => feed.fetchNextPage()} />
+            {feed.data?.pages[0]?.preview ? <PreviewWall total={total} shown={picks.length} /> : null}
           </>
         )}
       </section>

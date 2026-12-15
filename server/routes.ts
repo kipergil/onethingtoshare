@@ -149,7 +149,11 @@ export function buildRoutes(deps: RouteDeps): Router {
     "/feed",
     wrap(async (req, res) => {
       const q = parse(feedQuerySchema, req.query);
-      res.json(await picks.feed(q.kind, q.page, q.category, q.show, q.top === "1", { text: q.q, hasImage: q.img === "1", hasLink: q.link === "1" }, q.sort));
+      const viewer = await getCurrentUser(req);
+      // The answer depends on who asks: never cached as public.
+      res
+        .set("cache-control", "private, no-store")
+        .json(await picks.feed(q.kind, q.page, q.category, q.show, q.top === "1", { text: q.q, hasImage: q.img === "1", hasLink: q.link === "1" }, q.sort, !viewer));
     }),
   );
 
@@ -268,11 +272,11 @@ export function buildRoutes(deps: RouteDeps): Router {
 
   router.get(
     "/discover",
-    isAuthenticated,
     wrap(async (req, res) => {
-      const member = await requireMember(req);
       const q = parse(discoverQuerySchema, req.query);
-      res.set("cache-control", "no-store").json(await social.discover(member, q.kind));
+      // Signed out: a first look at a few cards; signed in: the member's own deck.
+      const member = await getCurrentUser(req);
+      res.set("cache-control", "private, no-store").json(member ? await social.discover(member, q.kind) : await social.discoverPreview(q.kind));
     }),
   );
 

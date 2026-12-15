@@ -75,12 +75,13 @@ describe("search (GET /api/feed with q / img / link)", () => {
     for (let i = 0; i < 30; i++) add("book", `Granola ${i}`, i % 2 ? { link_url: "https://e.com" } : {});
     add("book", "Draft granola", { status: "draft" });
     add("movie", "Unrelated");
-    const first = (await request(app).get("/api/feed?q=granola")).body;
+    const member = (path: string) => request(app).get(path).set("x-test-user", "user_reader");
+    const first = (await member("/api/feed?q=granola")).body;
     expect(first.total).toBe(30);
     expect(first.picks).toHaveLength(24);
     expect((await request(app).get("/api/feed?q=granola&link=1")).body.total).toBe(15);
     expect((await request(app).get("/api/feed?kind=movie")).body.total).toBe(1);
-    expect((await request(app).get("/api/feed?q=granola&page=2")).body.total).toBeUndefined();
+    expect((await member("/api/feed?q=granola&page=2")).body.total).toBeUndefined();
   });
 
   it("counts on the schema from before tags and photos existed without failing", async () => {

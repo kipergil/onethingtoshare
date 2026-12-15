@@ -51,6 +51,8 @@ export interface FeedResponse {
   hasMore: boolean;
   /** How many match in all; sent with page 1 only. */
   total?: number;
+  /** Signed out: only the first ANON_PREVIEW_LIMIT are sent; signing in shows the rest. */
+  preview?: boolean;
 }
 
 export interface ProfileResponse {
@@ -95,6 +97,10 @@ export interface DiscoverResponse {
   /** False while the migration that adds likes is pending: nothing can be liked yet. */
   available: boolean;
   picks: Pick[];
+  /** Signed out: a first look of up to ANON_PREVIEW_LIMIT cards, nothing can be liked. */
+  preview?: boolean;
+  /** With a preview: how many there are in all. */
+  total?: number;
 }
 
 export interface FavoritesResponse {
