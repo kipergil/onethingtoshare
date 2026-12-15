@@ -13,7 +13,7 @@ import { KindIcon } from "./kind-icon";
 export const FLAG_OPTIONS: ReadonlyArray<readonly [FeedFlag, typeof ImageIcon, string]> = [
   ["img", ImageIcon, "With a picture"],
   ["link", Link2, "With a link"],
-  ["top", Star, "Top picks only"],
+  ["top", Star, "Top things only"],
 ];
 
 type Facet = "type" | "tags" | "only" | "sort";
@@ -235,7 +235,7 @@ export function FilterSheet({
                       />
                     </button>
                   ))}
-                  <p className="px-2.5 pt-3 text-xs text-muted-foreground">A pick must match every option that's on.</p>
+                  <p className="px-2.5 pt-3 text-xs text-muted-foreground">A thing must match every option that's on.</p>
                 </>
               ) : null}
 
@@ -278,7 +278,7 @@ export function FilterSheet({
                 counting && "opacity-80",
               )}
             >
-              {total === undefined ? "Show results" : `Show ${total.toLocaleString("en-GB")} ${total === 1 ? "pick" : "picks"}`}
+              {total === undefined ? "Show results" : `Show ${total.toLocaleString("en-GB")} ${total === 1 ? "thing" : "things"}`}
             </button>
           </div>
         </Dialog.Content>

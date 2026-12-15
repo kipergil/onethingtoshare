@@ -81,7 +81,7 @@ const FEATURES: Array<{ icon: React.ComponentType<{ className?: string }>; title
   {
     icon: Layers,
     title: "Discover mode",
-    body: "Swipe through other people's picks one at a time: right to like, left to skip. Skipped things don't come back, and undo is one tap away.",
+    body: "Swipe through other people's things one at a time: right to like, left to skip. Skipped things don't come back, and undo is one tap away.",
   },
   {
     icon: Heart,
@@ -113,7 +113,7 @@ const FEATURES: Array<{ icon: React.ComponentType<{ className?: string }>; title
   {
     icon: FileLock2,
     title: "Drafts stay private",
-    body: "A draft is visible only to you until you publish it. Edit or delete anything you've shared from My picks.",
+    body: "A draft is visible only to you until you publish it. Edit or delete anything you've shared from My things.",
   },
   {
     icon: Search,
@@ -126,7 +126,7 @@ const FAQ: Array<{ q: string; a: string }> = [
   { q: "Is it free?", a: "Yes. Every feature is free for everyone, with no limits on what you share." },
   { q: "What can I share?", a: "Anything you'd genuinely recommend that fits one of the types — from something to watch, read or listen to, to a place, a service, a product, a recipe or something to wear." },
   { q: "Who can see what I share?", a: "Published items are public, so anyone with the link can see them. Drafts are only visible to you." },
-  { q: "Can I change my mind?", a: "Of course. Edit or delete anything from My picks, and remove your likes and comments at any time." },
+  { q: "Can I change my mind?", a: "Of course. Edit or delete anything from My things, and remove your likes and comments at any time." },
 ];
 
 export default function HowItWorksPage() {
@@ -246,10 +246,10 @@ export default function HowItWorksPage() {
           <ShieldCheck aria-hidden className="mt-1 size-6 shrink-0 text-primary" />
           <div>
             <h2 id="good-to-know-title" className="type-section-title">
-              Good to know before you rely on a pick
+              Good to know before you rely on a thing
             </h2>
             <p className="mt-3 text-foreground/80">
-              Everything here is shared by people, not checked by us. Many picks were brought in from friendly
+              Everything here is shared by people, not checked by us. Many things were brought in from friendly
               WhatsApp group chats, so think of them as a tip from a friend: a great place to start, not the final word.
             </p>
             <ul className="mt-4 space-y-2 text-sm text-foreground/80">
@@ -263,11 +263,11 @@ export default function HowItWorksPage() {
               </li>
               <li>
                 <strong className="text-foreground">Do a quick check of your own.</strong> Use the Find it buttons on a
-                pick to look it up, read a few reviews, and check allergens, opening hours or prices before you buy or go.
+                thing to look it up, read a few reviews, and check allergens, opening hours or prices before you buy or go.
               </li>
               <li>
                 <strong className="text-foreground">Spot something wrong?</strong> Tap{" "}
-                <em>Suggest a change</em> or <em>Request removal</em> on the pick, and you'll help the next person too.
+                <em>Suggest a change</em> or <em>Request removal</em> on the thing, and you'll help the next person too.
               </li>
             </ul>
           </div>

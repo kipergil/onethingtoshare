@@ -63,7 +63,7 @@ export function createSocialService(storage: Storage) {
 
   async function loadVisible(viewer: Viewer, pickId: string): Promise<PickRow> {
     const pick = await storage.getPick(pickId);
-    if (!pick || !canViewPick(viewer, pick)) throw notFound("Pick not found");
+    if (!pick || !canViewPick(viewer, pick)) throw notFound("Thing not found");
     return pick;
   }
 
@@ -194,7 +194,7 @@ export function createSocialService(storage: Storage) {
       if (!comment) throw notFound("Comment not found");
       const pick = await storage.getPick(comment.pick);
       if (!pick || !canViewPick(viewer, pick)) throw notFound("Comment not found");
-      if (!canDeleteComment(viewer, comment, pick)) throw forbidden("Only its author or the pick's owner can delete this");
+      if (!canDeleteComment(viewer, comment, pick)) throw forbidden("Only its author or the thing's owner can delete this");
       await storage.deleteComment(comment.id);
     },
   };
