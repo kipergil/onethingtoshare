@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FILTER_KIND_ORDER, PICK_KINDS } from "./enums.js";
-import { feedShowParam, isCustomFeed, parseFeedFilters, shownKinds, toFeedFilters } from "./feed.js";
+import { feedShowParam, isCustomFeed, narrowSelection, parseFeedFilters, shownKinds, toFeedFilters } from "./feed.js";
 
 describe("feed filters", () => {
   it("reads kinds and kind tags, dropping unknown kinds and tags of another kind", () => {
@@ -30,5 +30,19 @@ describe("feed filters", () => {
     expect(feedShowParam([])).toBeUndefined();
     expect(feedShowParam(["nonsense"])).toBeUndefined();
     expect(feedShowParam(["recipe:dessert", "movie"])).toBe("movie,recipe:dessert");
+  });
+});
+
+describe("narrowSelection", () => {
+  it("keeps only what is inside the outer selection", () => {
+    expect(narrowSelection({ place: ["bakery", "market"] }, { place: ["bakery"] })).toEqual({ place: ["bakery"] });
+    expect(narrowSelection({ place: ["bakery", "market"] }, { place: [] })).toEqual({ place: ["bakery", "market"] });
+    expect(narrowSelection({ place: [] }, { place: ["cafe"] })).toEqual({ place: ["cafe"] });
+    expect(narrowSelection({}, { recipe: ["dessert"] })).toEqual({ recipe: ["dessert"] });
+    expect(narrowSelection({ place: ["bakery"] }, {})).toEqual({ place: ["bakery"] });
+  });
+  it("is null when nothing is left, never 'everything'", () => {
+    expect(narrowSelection({ place: ["bakery"] }, { place: ["cafe"] })).toBeNull();
+    expect(narrowSelection({ place: [] }, { recipe: [] })).toBeNull();
   });
 });

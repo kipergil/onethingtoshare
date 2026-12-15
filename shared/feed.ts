@@ -70,3 +70,24 @@ export function toggleTag(sel: FeedSelection, kind: PickKind, tag: string): Feed
   const tags = sel[kind] ?? [];
   return { ...sel, [kind]: tags.includes(tag) ? tags.filter((t) => t !== tag) : [...tags, tag] };
 }
+
+/**
+ * A narrower look inside a saved search (a collection): the kinds and tags of `within` that
+ * `pick` also asks for. An empty `within` means every kind; an empty `pick` changes nothing.
+ * null when nothing is left, so the caller shows no picks rather than everything.
+ */
+export function narrowSelection(within: FeedSelection, pick: FeedSelection): FeedSelection | null {
+  const asked = Object.keys(pick) as PickKind[];
+  if (!asked.length) return within;
+  const all = Object.keys(within).length === 0;
+  const out: FeedSelection = {};
+  for (const kind of asked) {
+    if (!all && within[kind] === undefined) continue;
+    const outer = all ? [] : within[kind]!;
+    const inner = pick[kind]!;
+    const tags = !outer.length ? inner : !inner.length ? outer : inner.filter((t) => outer.includes(t));
+    if (outer.length && inner.length && !tags.length) continue;
+    out[kind] = tags;
+  }
+  return Object.keys(out).length ? out : null;
+}

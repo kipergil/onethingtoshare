@@ -1,13 +1,11 @@
 import { Lock } from "lucide-react";
 import { Link } from "wouter";
 import type { PickKind } from "@shared/enums";
-import { imageSrc } from "@shared/images";
-import type { CollectionCover, CollectionSearch, CollectionSummary } from "@shared/types";
+import type { CollectionSearch, CollectionSummary } from "@shared/types";
 import { parseFeedFilters } from "@shared/feed";
 import { href as feedHref } from "@/lib/feed-search";
 import { cn } from "@/lib/utils";
 import { KindIcon } from "./kind-icon";
-import { KIND_BG } from "./pick-cover";
 
 export const collectionHref = (slug: string) => `/collections/${slug}`;
 
@@ -16,29 +14,31 @@ export function collectionFeedHref(s: CollectionSearch): string {
   return feedHref({ q: s.q ?? "", sel: parseFeedFilters((s.show ?? "").split(",").filter(Boolean)), img: !!s.img, link: !!s.link, sort: s.sort ?? "best" });
 }
 
-const coverSrc = (c: CollectionCover, width: number) => (c.images[0] ? imageSrc(c.images[0], width) : c.image_url);
+/** Static class names per kind so Tailwind can see them: a soft wash of the kind's colour. */
+const KIND_TINT: Record<PickKind, string> = {
+  movie: "bg-kind-movie/15",
+  series: "bg-kind-series/15",
+  book: "bg-kind-book/15",
+  music: "bg-kind-music/15",
+  podcast: "bg-kind-podcast/15",
+  place: "bg-kind-place/15",
+  service: "bg-kind-service/15",
+  supermarket_product: "bg-kind-grocery/15",
+  clothing: "bg-kind-clothing/15",
+  recipe: "bg-kind-recipe/15",
+  electronics: "bg-kind-electronics/15",
+};
 
-/**
- * Four tiles: the collection's pictures, then its types' colours for the rest, so a
- * collection with fewer pictures still reads as a set.
- */
-export function CollectionMosaic({ covers, kinds, className, width = 320 }: { covers: CollectionCover[]; kinds: PickKind[]; className?: string; width?: number }) {
-  const fill: PickKind[] = kinds.length ? kinds : ["supermarket_product"];
-  const tiles = Array.from({ length: 4 }, (_, i) => covers[i] ?? { kind: fill[i % fill.length], image_url: null, images: [] });
+/** A collection's cover: its emoji, large, on a wash of its main type's colour (that type's icon when there's no emoji). */
+export function CollectionCover({ emoji, kinds, className, size = "md" }: { emoji: string | null; kinds: PickKind[]; className?: string; size?: "md" | "lg" }) {
+  const kind = kinds[0] ?? "supermarket_product";
   return (
-    <div className={cn("grid grid-cols-2 grid-rows-2 gap-0.5 overflow-hidden bg-border", className)} aria-hidden>
-      {tiles.map((c, i) => {
-        const src = coverSrc(c, width);
-        return (
-          <div key={i} className={cn("relative flex items-center justify-center overflow-hidden", KIND_BG[c.kind])}>
-            {src ? (
-              <img src={src} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
-            ) : (
-              <KindIcon kind={c.kind} className="h-7 w-7 text-[hsl(var(--kind-ink)/0.75)]" strokeWidth={1.5} />
-            )}
-          </div>
-        );
-      })}
+    <div className={cn("flex items-center justify-center", KIND_TINT[kind], className)} aria-hidden>
+      {emoji ? (
+        <span className={cn("leading-none drop-shadow-sm", size === "lg" ? "text-8xl sm:text-9xl" : "text-6xl")}>{emoji}</span>
+      ) : (
+        <KindIcon kind={kind} className={cn("text-foreground/60", size === "lg" ? "h-20 w-20" : "h-12 w-12")} strokeWidth={1.25} />
+      )}
     </div>
   );
 }
@@ -50,12 +50,7 @@ export function CollectionCard({ collection: c, locked, large }: { collection: C
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
       <div className="relative">
-        <CollectionMosaic covers={c.covers} kinds={c.kinds} className={large ? "aspect-[16/10]" : "aspect-[4/3]"} width={large ? 480 : 320} />
-        {c.emoji ? (
-          <span className="absolute bottom-3 left-3 flex h-10 w-10 items-center justify-center rounded-full bg-background/95 text-xl shadow-sm" aria-hidden>
-            {c.emoji}
-          </span>
-        ) : null}
+        <CollectionCover emoji={c.emoji} kinds={c.kinds} className={large ? "aspect-[16/9]" : "aspect-[2/1]"} size={large ? "lg" : "md"} />
         {locked ? (
           <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/95 px-2.5 py-1 text-xs font-medium shadow-sm">
             <Lock className="h-3 w-3" aria-hidden /> Members
@@ -90,7 +85,7 @@ export function CollectionCard({ collection: c, locked, large }: { collection: C
 export function CollectionCardSkeleton({ large }: { large?: boolean }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card">
-      <div className={cn("animate-pulse bg-muted", large ? "aspect-[16/10]" : "aspect-[4/3]")} />
+      <div className={cn("animate-pulse bg-muted", large ? "aspect-[16/9]" : "aspect-[2/1]")} />
       <div className="space-y-2 p-4 sm:p-5">
         <div className="h-5 w-2/3 animate-pulse rounded bg-muted" />
         <div className="h-4 w-1/3 animate-pulse rounded bg-muted" />
