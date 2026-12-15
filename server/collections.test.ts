@@ -122,6 +122,26 @@ describe("collections", () => {
     );
   });
 
+  it("lets a member look further inside a collection — words, tags, order — but never past it", async () => {
+    const { app, pick, collection } = await boot();
+    pick("place", "Öz Taş Fırın", { categories: "bakery", note: "simit", like_count: 1 });
+    pick("place", "Mackie Mayor", { categories: "market", note: "simit stall", like_count: 9 });
+    pick("place", "Corner Cafe", { categories: "cafe", note: "simit" });
+    pick("recipe", "Simit at home", { categories: "baking", note: "simit" });
+    collection({ slug: "shops", title: "Shops", types: "place:bakery,place:market" });
+    const titles = async (query: string) =>
+      (await request(app).get(`/api/collections/shops/picks?${query}`).set(as("user_bob"))).body.picks.map((p: { title: string }) => p.title);
+
+    expect(await titles("sort=most_liked")).toEqual(["Mackie Mayor", "Öz Taş Fırın"]);
+    expect(await titles("types=place:bakery")).toEqual(["Öz Taş Fırın"]);
+    expect(await titles("q=stall")).toEqual(["Mackie Mayor"]);
+    // Outside the collection: a tag it doesn't hold, another type.
+    expect(await titles("types=place:cafe")).toEqual([]);
+    expect(await titles("types=recipe")).toEqual([]);
+    expect((await request(app).get("/api/collections/shops/picks?types=place:cafe").set(as("user_bob"))).body.total).toBe(0);
+    expect((await request(app).get("/api/collections/shops/picks?sort=bogus").set(as("user_bob"))).status).toBe(400);
+  });
+
   it("hides drafts, empty collections and rows that would show the whole feed", async () => {
     const { app, pick, collection } = await boot();
     pick("book", "Bitter");

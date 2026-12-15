@@ -6,10 +6,20 @@
 import { isCategoryOf } from "../../shared/categories.js";
 import { isFeedSort, isPickKind, type FeedSort, type PickKind } from "../../shared/enums.js";
 import type { CollectionCover, CollectionDetailResponse, CollectionSearch, CollectionSummary, FeedResponse } from "../../shared/types.js";
+import { narrowSelection, parseFeedFilters, toFeedFilters } from "../../shared/feed.js";
 import { TtlCache } from "../lib/ttl-cache.js";
 import { COLLECTIONS, type CollectionRow, type Storage } from "../storage.js";
 import { notFound } from "./errors.js";
 import { feedQuery, type PickService } from "./picks.js";
+
+/** What a member narrows a collection to: words, types or tags, flags, an order. */
+export interface CollectionRefine {
+  q?: string;
+  types?: string[];
+  img?: boolean;
+  link?: boolean;
+  sort?: FeedSort;
+}
 
 /** Edits in Directus show up within this long; the counts are as fresh. */
 export const COLLECTIONS_TTL_MS = 5 * 60_000;
@@ -129,10 +139,20 @@ export function createCollectionService(storage: Storage, picks: PickService, no
       return body;
     },
 
-    /** One page of a collection's picks, exactly as the feed would list them. Members only (the route checks). */
-    async picks(slug: string, page: number): Promise<FeedResponse> {
+    /**
+     * One page of a collection's picks, exactly as the feed would list them. Members only (the route
+     * checks). `refine` looks further inside it: more words, some of its types or tags, another order;
+     * it never reaches past the collection.
+     */
+    async picks(slug: string, page: number, refine: CollectionRefine = {}): Promise<FeedResponse> {
       const { search } = await find(slug);
-      return picks.feed(undefined, page, undefined, search.show, false, { text: search.q, hasImage: search.img, hasLink: search.link }, (search.sort ?? "best") as FeedSort);
+      const within = parseFeedFilters((search.show ?? "").split(",").filter(Boolean));
+      const narrowed = narrowSelection(within, parseFeedFilters(refine.types ?? []));
+      if (!narrowed) return { picks: [], page, hasMore: false, ...(page === 1 ? { total: 0 } : {}) };
+      const show = toFeedFilters(narrowed).join(",") || undefined;
+      const text = [search.q, refine.q?.trim()].filter(Boolean).join(" ").slice(0, 200) || undefined;
+      const order: FeedSort = refine.sort ?? search.sort ?? "best";
+      return picks.feed(undefined, page, undefined, show, false, { text, hasImage: search.img || refine.img, hasLink: search.link || refine.link }, order);
     },
   };
 }

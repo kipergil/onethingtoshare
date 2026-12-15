@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CollectionDetailResponse, CollectionsResponse, FeedResponse, Pick } from "@shared/types";
 import { collectionFeedHref } from "@/components/collection-card";
@@ -19,7 +19,7 @@ const summary: CollectionDetailResponse["collection"] = {
   count: 89,
   kinds: ["place"],
   covers: [{ kind: "place", image_url: "https://img.example/a.jpg", images: [] }],
-  search: { show: "place:bakery", sort: "most_liked" },
+  search: { show: "place:bakery,place:market", sort: "most_liked" },
 };
 const pick: Pick = {
   id: "p1", kind: "place", title: "Öz Taş Fırın", creator: null, note: null, link_url: null, image_url: null,
@@ -30,7 +30,7 @@ const pick: Pick = {
 function renderPage() {
   const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
   const fetchMock = vi.fn(async (url: string) => {
-    if (url.endsWith("/picks?page=1")) return json({ picks: [pick], page: 1, hasMore: false, total: 89 } satisfies FeedResponse);
+    if (url.includes("/picks?page=1")) return json({ picks: [pick], page: 1, hasMore: false, total: 89 } satisfies FeedResponse);
     if (url === "/api/collections") return json({ collections: [summary, { ...summary, slug: "honey", title: "Honey Picks" }] } satisfies CollectionsResponse);
     return json({ collection: summary, byKind: [{ kind: "place", count: 89 }] } satisfies CollectionDetailResponse);
   });
@@ -43,7 +43,10 @@ function renderPage() {
   return fetchMock;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
+});
 
 describe("CollectionPage", () => {
   it("shows a signed-out visitor the summary and a way in, and never asks for the picks", async () => {
@@ -64,7 +67,21 @@ describe("CollectionPage", () => {
     renderPage();
     expect(await screen.findByRole("link", { name: "Öz Taş Fırın" })).toHaveAttribute("href", "/p/p1");
     expect(screen.queryByText("For members")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Open in the feed/ })).toHaveAttribute("href", "/kind/place?category=bakery&sort=most_liked");
+    expect(screen.getByRole("link", { name: /Open in the feed/ })).toHaveAttribute("href", "/?types=place:bakery,place:market&sort=most_liked");
+  });
+
+  it("narrows to one of the collection's tags and re-sorts, inside the collection", async () => {
+    auth.isSignedIn = true;
+    const fetchMock = renderPage();
+    await screen.findByRole("link", { name: "Öz Taş Fırın" });
+    // Only the collection's own tags are offered.
+    const tags = screen.getByRole("group", { name: "Tags" });
+    expect(Array.from(tags.querySelectorAll("button")).map((b) => b.textContent)).toEqual(["All places", "Bakery", "Market"]);
+    fireEvent.click(screen.getByRole("button", { name: "Market" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/picks?page=1&types=place%3Amarket"), expect.anything()));
+    fireEvent.change(screen.getByRole("combobox", { name: /Sort by/ }), { target: { value: "title" } });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("types=place%3Amarket&sort=title"), expect.anything()));
+    expect(screen.getByRole("button", { name: "Clear all" })).toBeInTheDocument();
   });
 });
 

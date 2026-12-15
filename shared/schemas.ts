@@ -157,6 +157,16 @@ export const profileQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(500).default(1),
 });
 
+/** A look inside a collection: more words, some of its types or tags, flags, another order. */
+export const collectionPicksQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(500).default(1),
+  q: z.string().trim().max(80).optional(),
+  types: z.string().max(400).optional(),
+  img: z.enum(["1"]).optional(),
+  link: z.enum(["1"]).optional(),
+  sort: z.enum(FEED_SORTS).optional(),
+});
+
 /** My picks: one page of the member's own items, optionally narrowed. */
 export const myPicksQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(500).default(1),

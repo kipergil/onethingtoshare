@@ -56,17 +56,17 @@ function StaffReviewLink() {
   const waiting = useChanges("review", "pending", staff);
   if (!staff) return null;
   const total = waiting.data?.pages[0]?.total ?? 0;
+  // Only when something waits: otherwise it's in the account menu ("Suggested changes").
+  if (total === 0) return null;
   return (
-    <NavLink href="/review">
-      Review
-      {total > 0 ? (
-        <span className="ml-1.5 rounded-full bg-primary px-1.5 py-0.5 text-[0.65rem] tabular-nums text-primary-foreground">
-          <span className="sr-only">, </span>
-          {total}
-          <span className="sr-only"> waiting</span>
+    <Button asChild size="icon" variant="ghost" className="relative rounded-full">
+      <Link href="/review" aria-label={`Review: ${total} waiting`}>
+        <ClipboardCheck className="h-5 w-5" aria-hidden />
+        <span className="absolute -right-0.5 -top-0.5 min-w-[1.1rem] rounded-full bg-primary px-1 text-center text-[0.65rem] font-semibold leading-[1.1rem] tabular-nums text-primary-foreground" aria-hidden>
+          {total > 99 ? "99+" : total}
         </span>
-      ) : null}
-    </NavLink>
+      </Link>
+    </Button>
   );
 }
 
@@ -178,6 +178,8 @@ function AccountMenu() {
     <UserButton>
       <UserButton.MenuItems>
         <UserButton.Link label="View profile" labelIcon={<CircleUserRound className="h-4 w-4" aria-hidden />} href={profileHref} />
+        <UserButton.Link label="My things" labelIcon={<LayoutGrid className="h-4 w-4" aria-hidden />} href="/me" />
+        <UserButton.Link label="My favorites" labelIcon={<Heart className="h-4 w-4" aria-hidden />} href="/favorites" />
         <UserButton.Link label="Edit profile" labelIcon={<UserRound className="h-4 w-4" aria-hidden />} href="/settings" />
         <UserButton.Action label="manageAccount" />
         <UserButton.Link
@@ -218,8 +220,6 @@ export function SiteHeader() {
           <NavLink href="/collections">Collections</NavLink>
           <NavLink href="/how-it-works">How it works</NavLink>
           <Show when="signed-in">
-            <NavLink href="/me">My things</NavLink>
-            <NavLink href="/favorites">Favorites</NavLink>
             <StaffReviewLink />
             <Button asChild size="sm" className="ml-2 rounded-full">
               <Link href={newPickHref}>

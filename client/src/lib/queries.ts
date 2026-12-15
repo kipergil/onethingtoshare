@@ -21,7 +21,7 @@ export const keys = {
   discover: (kind?: PickKind) => ["me", "discover", kind ?? "all"] as const,
   collections: ["collections"] as const,
   collection: (slug: string) => ["collections", slug] as const,
-  collectionPicks: (slug: string) => ["me", "collections", slug, "picks"] as const,
+  collectionPicks: (slug: string, refine = "") => ["me", "collections", slug, "picks", refine] as const,
 };
 
 /** Every collection's summary: public, and the same for everyone. */
@@ -40,14 +40,15 @@ export function useCollection(slug: string) {
   });
 }
 
-/** A collection's picks, page by page. Members only: off until signed in. */
-export function useCollectionPicks(slug: string, enabled: boolean) {
+/** A collection's picks, page by page, narrowed by `refine` (API query string). Members only: off until signed in. */
+export function useCollectionPicks(slug: string, enabled: boolean, refine = "") {
   const api = useApi();
   return useInfiniteQuery({
-    queryKey: keys.collectionPicks(slug),
+    queryKey: keys.collectionPicks(slug, refine),
     enabled,
     initialPageParam: 1,
-    queryFn: ({ pageParam }) => api.get<FeedResponse>(`/collections/${encodeURIComponent(slug)}/picks?page=${pageParam}`),
+    placeholderData: keepPreviousData,
+    queryFn: ({ pageParam }) => api.get<FeedResponse>(`/collections/${encodeURIComponent(slug)}/picks?page=${pageParam}${refine ? `&${refine}` : ""}`),
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
   });
 }

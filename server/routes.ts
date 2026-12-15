@@ -17,6 +17,7 @@ import { myOneUpdateSchema,
   feedQuerySchema,
   myPicksQuerySchema,
   profileQuerySchema,
+  collectionPicksQuerySchema,
   discoverQuerySchema,
   linkPreviewRequestSchema,
   pickCreateSchema,
@@ -172,8 +173,14 @@ export function buildRoutes(deps: RouteDeps): Router {
     "/collections/:slug/picks",
     isAuthenticated,
     wrap(async (req, res) => {
-      const { page } = parse(profileQuerySchema, req.query);
-      const body = await collections.picks(String(req.params.slug), page);
+      const q = parse(collectionPicksQuerySchema, req.query);
+      const body = await collections.picks(String(req.params.slug), q.page, {
+        q: q.q || undefined,
+        types: q.types ? q.types.split(",").filter(Boolean) : undefined,
+        img: q.img === "1",
+        link: q.link === "1",
+        sort: q.sort,
+      });
       res.set("cache-control", "private, no-store").json(body);
     }),
   );
