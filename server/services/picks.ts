@@ -1,4 +1,6 @@
 import { PICK_KIND_LABELS, isPickKind, type FeedSort, type PickKind } from "../../shared/enums.js";
+import { SEARCHED_FIELDS, searchTextOf } from "../../shared/search-text.js";
+import { NO_TRANSLATION, translationFields, type Translator } from "../lib/translate.js";
 import { categoryLabel, isCategoryOf, keepCategories } from "../../shared/categories.js";
 import { parseFeedFilters, toFeedFilters } from "../../shared/feed.js";
 import { isMyOneSlot, keepMyOne, planMyOne, type MyOneHolder } from "../../shared/my-one.js";
@@ -146,7 +148,21 @@ function topIds(score: Map<string, number>, likes: Map<string, number>): string[
     .slice(0, SECTION_SCAN);
 }
 
-export function createPickService(storage: Storage, now: () => number = Date.now) {
+export function createPickService(storage: Storage, now: () => number = Date.now, translate?: Translator) {
+  /**
+   * The pick's title and note in Turkish and English, or null when there's no translator or it
+   * failed: saving never waits on, or fails because of, a translation.
+   */
+  async function translationOf(p: { kind: string; title: string; creator?: string | null; note?: string | null }) {
+    if (!translate) return null;
+    try {
+      const [t] = await translate([{ id: "pick", kind: p.kind, title: p.title, creator: p.creator, note: p.note }]);
+      return t ? translationFields(t) : null;
+    } catch {
+      return null;
+    }
+  }
+
   // Published picks only: the same list for everyone, so it can be shared. Any write through this
   // service empties it; writes elsewhere (Directus, other instances) show within SIMILAR_TTL_MS.
   const similarCache = new TtlCache<SimilarResponse>(SIMILAR_TTL_MS, SIMILAR_CACHE_SIZE, now);
@@ -211,6 +227,12 @@ export function createPickService(storage: Storage, now: () => number = Date.now
       }
     }
     if (Object.keys(patch).length === 0) return toPickDto(current);
+    // A new title or note makes the translations stale: translate again, or clear them for the
+    // translations fixer to fill in. Only once Directus has the fields (reads leave out missing ones).
+    const textChanged = (patch.title !== undefined && patch.title !== current.title) || (patch.note !== undefined && patch.note !== current.note);
+    if (textChanged && current.title_tr !== undefined) Object.assign(patch, (await translationOf({ ...current, ...patch })) ?? NO_TRANSLATION);
+    // What search matches, rewritten in the same write when any of it changes.
+    if (SEARCHED_FIELDS.some((f) => f in patch)) patch.search_text = searchTextOf({ ...current, ...patch });
     if (patch.image_url !== undefined || patch.images !== undefined || patch.link_url !== undefined) {
       patch.completeness = completenessOf({ ...current, ...patch });
     }
@@ -382,6 +404,7 @@ export function createPickService(storage: Storage, now: () => number = Date.now
       if (data.categories) data.categories = assertCategoriesOf(data.kind, storedCategories(data.categories));
       if (data.images?.length) await assertImagesAttachable(storage, data.images, member.id);
       data.completeness = completenessOf(data);
+      Object.assign(data, await translationOf(data));
       const created = toPickDto(await storage.createPick(data));
       forgetLists();
       return created;

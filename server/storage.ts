@@ -9,6 +9,7 @@ import type { AllowedImageType } from "../shared/images.js";
 import { createDirectusClient, createFieldProbe, isDirectusResponseError, type DirectusClient } from "./lib/directus.js";
 import { SchemaGuard } from "./lib/schema-guard.js";
 import { STORE_LOGO_PATH } from "../shared/stores.js";
+import { foldText, SEARCHED_FIELDS, searchTextOf } from "../shared/search-text.js";
 
 // A cover that is a real picture, not a supermarket logo standing in for one (shared/stores.ts).
 const REAL_COVER = { _and: [{ image_url: { _nempty: true } }, { image_url: { _ncontains: STORE_LOGO_PATH } }] };
@@ -74,6 +75,13 @@ export interface PickRow {
   completeness?: number | null;
   /** How many members like it; kept up to date by the app for sorting. */
   like_count?: number | null;
+  /** Translations made by Claude: Turkish for an English original, English for a Turkish one. */
+  title_tr?: string | null;
+  note_tr?: string | null;
+  title_en?: string | null;
+  note_en?: string | null;
+  /** Folded text search matches (shared/search-text.ts). Written by the app; not read back. */
+  search_text?: string | null;
   status: PickStatus;
   date_created: string;
   date_updated: string | null;
@@ -293,6 +301,10 @@ const PICK_FIELDS = [
   "my_one",
   "former_my_one",
   "like_count",
+  "title_tr",
+  "note_tr",
+  "title_en",
+  "note_en",
   "status",
   "date_created",
   "date_updated",
@@ -334,6 +346,7 @@ export const MAX_COMMENTS_READ = 200;
 /** A fresh, mutable copy per call — the guard prunes in place. */
 const memberFields = () => [...MEMBER_FIELDS] as string[];
 const pickFields = () => [...PICK_FIELDS] as string[];
+
 
 type Filter = Record<string, unknown>;
 
@@ -441,9 +454,9 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     return rows[0] ?? null;
   }
 
-  function pickFilter(q: Omit<PickQuery, "limit">, opts: { noImagesColumn?: boolean } = {}): Filter | undefined {
+  function pickFilter(q: Omit<PickQuery, "limit">, opts: { noImagesColumn?: boolean; noSearchText?: boolean } = {}): Filter | undefined {
     return and(
-      q.text ? textFilter(q.text) : null,
+      q.text ? textFilter(q.text, !opts.noSearchText) : null,
       q.hasLink ? { link_url: { _nempty: true } } : null,
       // `images` is a JSON column: Directus allows _nnull on it but not _nempty, so an emptied list is
       // stored as null (payload.ts) to keep this exact.
@@ -466,7 +479,7 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
    * Fit a pick query to the fields Directus has right now (a filter naming a missing field fails
    * the whole request). null: nothing can match yet.
    */
-  async function settle<Q extends Omit<PickQuery, "limit">>(q: Q): Promise<{ q: Q; noImagesColumn: boolean } | null> {
+  async function settle<Q extends Omit<PickQuery, "limit">>(q: Q): Promise<{ q: Q; noImagesColumn: boolean; noSearchText: boolean } | null> {
     // Before "my one" exists, no pick is anyone's one.
     if (q.myOneOnly && (await guard.missingFields(P)).has("my_one")) return null;
     // Before the migration adds categories, nothing can carry one.
@@ -476,14 +489,29 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
       q = { ...q, include: q.include!.map((i) => ({ kind: i.kind, categories: [] })) };
     }
     const noImagesColumn = q.hasImage ? (await guard.missingFields(P)).has("images") : false;
-    return { q, noImagesColumn };
+    const noSearchText = q.text ? (await guard.missingFields(P)).has("search_text") : false;
+    return { q, noImagesColumn, noSearchText };
   }
 
-  /** Every word must appear somewhere in the title, maker or note. */
-  function textFilter(text: string): Filter {
-    const words = text.trim().split(/\s+/).filter(Boolean).slice(0, 6);
+  /**
+   * Every word must be found. In the search text (lowercase, plain letters, both languages and the
+   * tags) when Directus has it, so "sucugu" finds "Sucuğu"; also in the title, maker or note as
+   * typed, which covers a pick whose search text isn't filled in yet.
+   */
+  function textFilter(text: string, withSearchText: boolean): Filter {
+    const words = text.trim().split(/\s+/).filter(Boolean).slice(0, 8);
     return {
-      _and: words.map((w) => ({ _or: [{ title: { _icontains: w } }, { creator: { _icontains: w } }, { note: { _icontains: w } }] })),
+      _and: words.map((w) => {
+        const folded = foldText(w);
+        return {
+          _or: [
+            ...(withSearchText && folded ? [{ search_text: { _contains: folded } }] : []),
+            { title: { _icontains: w } },
+            { creator: { _icontains: w } },
+            { note: { _icontains: w } },
+          ],
+        };
+      }),
     };
   }
 
@@ -575,7 +603,7 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     async listPicks(query) {
       const settled = await settle(query);
       if (!settled) return [];
-      const { q, noImagesColumn } = settled;
+      const { q, noImagesColumn, noSearchText } = settled;
       // Sorting by a field Directus doesn't have yet would fail the read: sortKeys leaves it out.
       // id last: picks imported together can share a creation time, and prev/next needs one exact order.
       const sort = sortList(sortKeys(q.order, await guard.missingFields(P)));
@@ -583,7 +611,7 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
         req<PickRow[]>(
           readItems(P as never, {
             fields,
-            filter: pickFilter(q, { noImagesColumn }),
+            filter: pickFilter(q, { noImagesColumn, noSearchText }),
             sort,
             limit: q.limit,
             offset: q.offset ?? 0,
@@ -627,7 +655,7 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     async countPicks(query) {
       const settled = await settle(query);
       if (!settled) return 0;
-      const filter = pickFilter(settled.q, { noImagesColumn: settled.noImagesColumn });
+      const filter = pickFilter(settled.q, { noImagesColumn: settled.noImagesColumn, noSearchText: settled.noSearchText });
       const rows = await req<Array<{ count: string | number }>>(aggregate(P as never, { aggregate: { count: "*" }, query: { filter } } as never));
       return Number(rows[0]?.count ?? 0);
     },
@@ -649,19 +677,25 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     },
 
     async createPick(data) {
-      return guard.create(P, pickFields(), { ...data }, (fields, payload) =>
+      // The search text goes in with the pick (guard.create drops it while the field is missing).
+      return guard.create(P, pickFields(), { ...data, search_text: searchTextOf(data) }, (fields, payload) =>
         req<PickRow>(createItem(P as never, payload as never, { fields } as never)),
       );
     },
 
     async updatePick(id, patch) {
       const payload: Record<string, unknown> = { ...patch };
-      return guard.run(
+      const row = await guard.run(
         P,
         pickFields(),
         (fields) => req<PickRow>(updateItem(P as never, id, payload as never, { fields } as never)),
         payload,
       );
+      // Whatever search matches changed: store the new search text, from the pick as it now is.
+      if (!("search_text" in patch) && SEARCHED_FIELDS.some((f) => f in patch) && !(await guard.missingFields(P)).has("search_text")) {
+        await req(updateItem(P as never, id, { search_text: searchTextOf(row) } as never, { fields: ["id"] } as never));
+      }
+      return row;
     },
 
     async deletePick(id) {

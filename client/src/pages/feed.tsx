@@ -227,13 +227,27 @@ export default function FeedPage() {
       />
 
       <div className="mt-4 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
-        <label className="relative order-last ml-auto inline-flex items-center">
+        <p role="status" className="type-count min-w-0 flex-1">
+          {pending || total === undefined ? "Searching…" : resultTitle({ total, sel: state.sel, img: state.img, link: state.link, q: state.q })}
+        </p>
+        {/* A round icon button on phones (the system picker opens on tap), the full menu from sm up. */}
+        <label className="relative ml-auto inline-flex shrink-0 items-center" title={`Sort: ${FEED_SORT_LABELS[state.sort]}`}>
           <span className="sr-only">Sort by</span>
-          <ArrowDownUp aria-hidden className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-muted-foreground" />
+          <ArrowDownUp
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute left-1/2 h-4 w-4 -translate-x-1/2 sm:left-3 sm:h-3.5 sm:w-3.5 sm:translate-x-0",
+              state.sort === "best" ? "text-muted-foreground" : "text-accent",
+            )}
+          />
           <select
             value={state.sort}
             onChange={(e) => isFeedSort(e.target.value) && navigate(to({ sort: e.target.value }), { replace: true })}
-            className="min-h-9 cursor-pointer appearance-none rounded-full border border-border bg-paper py-1 pl-8 pr-8 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={cn(
+              "h-10 w-10 cursor-pointer appearance-none rounded-full border bg-paper text-sm font-medium text-transparent transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95 [&>option]:text-foreground",
+              "sm:h-9 sm:w-auto sm:py-1 sm:pl-8 sm:pr-8 sm:text-foreground",
+              state.sort === "best" ? "border-border" : "border-accent/50",
+            )}
           >
             {FEED_SORTS.map((s) => (
               <option key={s} value={s}>
@@ -241,11 +255,8 @@ export default function FeedPage() {
               </option>
             ))}
           </select>
-          <svg aria-hidden viewBox="0 0 24 24" className="pointer-events-none absolute right-3 h-3.5 w-3.5 fill-none stroke-current stroke-2 text-muted-foreground"><path d="m6 9 6 6 6-6" /></svg>
+          <svg aria-hidden viewBox="0 0 24 24" className="pointer-events-none absolute right-3 hidden h-3.5 w-3.5 fill-none stroke-current stroke-2 text-muted-foreground sm:block"><path d="m6 9 6 6 6-6" /></svg>
         </label>
-        <p role="status" className="type-count">
-          {pending || total === undefined ? "Searching…" : resultTitle({ total, sel: state.sel, img: state.img, link: state.link, q: state.q })}
-        </p>
         {custom && isSignedIn ? (
           <Link href="/feed-settings" className="text-sm font-semibold text-accent underline-offset-4 hover:underline">
             Your feed · Customize

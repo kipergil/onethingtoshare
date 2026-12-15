@@ -20,6 +20,7 @@
     "directus:backfill:pick-completeness": "npm --prefix directus run backfill:pick-completeness --",
     "directus:backfill:like-counts": "npm --prefix directus run backfill:like-counts --",
     "directus:fix:store-covers": "npm --prefix directus run fix:store-covers --",
+    "directus:fix:translations": "npm --prefix directus run fix:translations --",
     "importer:whatsapp": "tsx importer/run.ts",
     "importer:seed-cursor": "tsx importer/seed-cursor.ts"
   },

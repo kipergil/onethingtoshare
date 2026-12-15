@@ -9,6 +9,7 @@ import { createAuthHelpers } from "./auth.js";
 import { clerkAuthAdapter, clerkIdentityLookup, type AuthAdapter } from "./lib/clerk.js";
 import { readEnv, type ServerEnv } from "./lib/env.js";
 import { createMessageReader, type MessageReader } from "./lib/anthropic.js";
+import { createTranslator, type Translator } from "./lib/translate.js";
 import { fetchLinkPreview } from "./lib/link-preview.js";
 import { buildCspDirectives, clerkFrontendApiFromKey } from "./lib/security.js";
 import { buildRoutes, errorHandler } from "./routes.js";
@@ -27,6 +28,8 @@ export interface AppDeps {
   linkPreview?: (url: string) => Promise<LinkPreview>;
   /** Reads forwarded messages; null turns the AI step off. Defaults to Claude when ANTHROPIC_API_KEY is set. */
   reader?: MessageReader | null;
+  /** Translates titles and notes (Turkish ⇄ English) when a pick is saved; null turns it off. */
+  translator?: Translator | null;
   /** Looks covers up in public catalogues; null turns it off. */
   coverFinder?: CoverFinder | null;
   rateLimits?: boolean;
@@ -51,7 +54,9 @@ export function createApp(deps: AppDeps = {}): Express {
     }
   }
   const identity = deps.identity ?? (env.clerkSecretKey ? clerkIdentityLookup(env.clerkSecretKey) : undefined);
-  const picks = createPickService(storage);
+  const translator =
+    deps.translator === null ? undefined : (deps.translator ?? (env.anthropicApiKey ? createTranslator(env.anthropicApiKey, { timeoutMs: 10_000, maxRetries: 0 }) : undefined));
+  const picks = createPickService(storage, undefined, translator);
   const helpers = createAuthHelpers({ auth, storage, identity });
 
   const app = express();
