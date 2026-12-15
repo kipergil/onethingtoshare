@@ -18,7 +18,8 @@ export const keys = {
   pick: (id: string) => ["pick", id] as const,
   social: (id: string) => ["social", id] as const,
   favorites: ["me", "favorites"] as const,
-  discover: (kind?: PickKind) => ["me", "discover", kind ?? "all"] as const,
+  // Not under "me": signed out it is a public first look, and "me" is cleared on sign-out.
+  discover: (kind?: PickKind) => ["discover", kind ?? "all"] as const,
   collections: ["collections"] as const,
   collection: (slug: string) => ["collections", slug] as const,
   collectionPicks: (slug: string, refine = "") => ["me", "collections", slug, "picks", refine] as const,
