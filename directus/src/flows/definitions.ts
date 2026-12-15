@@ -23,7 +23,7 @@ export interface FlowDef {
 
 export const FLOW_PREFIX = "[One Thing to Share]";
 
-const APP_URL = (process.env.APP_URL || "https://onethingtoshare.vercel.app").replace(/\/$/, "");
+const APP_URL = (process.env.APP_URL || "https://www.oburpedia.xyz").replace(/\/$/, "");
 
 /** Field names as members see them in the email. */
 const FIELD_LABELS: Record<string, string> = {

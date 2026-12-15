@@ -47,7 +47,7 @@ jobs:
         run: npm ci --prefix directus && npm run -s directus:fix:store-covers $FLAGS
         env:
           DIRECTUS_ADMIN_TOKEN: ${{ secrets.DIRECTUS_SERVICE_TOKEN }}
-          APP_URL: https://onethingtoshare.vercel.app
+          APP_URL: https://www.oburpedia.xyz
       - name: Turkish and English for the new picks, and their search text
         run: npm run -s directus:fix:translations $FLAGS
         env:
