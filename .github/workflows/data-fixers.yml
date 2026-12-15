@@ -34,7 +34,7 @@ jobs:
       DIRECTUS_URL: ${{ secrets.DIRECTUS_URL }}
       # The fixers only read and update the app's own picks, which the app's service token may do.
       DIRECTUS_ADMIN_TOKEN: ${{ secrets.DIRECTUS_SERVICE_TOKEN }}
-      APP_URL: https://onethingtoshare.vercel.app
+      APP_URL: https://www.oburpedia.xyz
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       FLAGS: ${{ inputs.dry_run && '--dry-run' || '' }}
     steps:

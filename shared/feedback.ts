@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const FEEDBACK_APP = "One Thing to Share";
+export const FEEDBACK_APP = "Oburpedia";
 export const FEEDBACK_TYPES = ["idea", "problem", "praise"] as const;
 
 const text = (max: number) =>

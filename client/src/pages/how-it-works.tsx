@@ -144,7 +144,7 @@ export default function HowItWorksPage() {
         title="Recommendations from people, not algorithms."
         description={
           <p>
-            One Thing to Share is where people pass on the things they genuinely rate — one at a time, with a reason. No sponsored lists, no
+            Oburpedia is where people pass on the things they genuinely rate — one at a time, with a reason. No sponsored lists, no
             endless top tens: just the thing you'd tell a friend about, and the things your friends would tell you.
           </p>
         }

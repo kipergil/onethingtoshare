@@ -32,7 +32,7 @@ const arg = (name: string) => {
 const csv = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 
 async function main() {
-  const origin = (arg("--origin") ?? process.env.APP_URL ?? "https://onethingtoshare.vercel.app").replace(/\/+$/, "");
+  const origin = (arg("--origin") ?? process.env.APP_URL ?? "https://www.oburpedia.xyz").replace(/\/+$/, "");
   if (!/^https:\/\//.test(origin)) throw new Error(`--origin must be the site's https address, got ${origin}`);
   const client = adminClient();
 

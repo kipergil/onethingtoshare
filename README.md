@@ -1,4 +1,6 @@
-# One Thing to Share
+# Oburpedia
+
+_Code name and Directus names: One Thing to Share (`otts_` collections, "One Thing to Share …" policies). The site is branded Oburpedia._
 
 A place where people share the things they would recommend: a film, a book, a place, a service, an activity, a supermarket product… The home page is a feed of everyone's things, filterable by kind. Each member has a profile laid out like a poster ("Favourites — A film and a book"). Members manage their own things.
 
@@ -103,7 +105,7 @@ Every name is listed in `.env.example`. Only `VITE_*` values reach the browser.
 
 | Name | Where | Purpose |
 |---|---|---|
-| `APP_URL` | server | Public origin (e.g. `https://onethingtoshare.vercel.app`) |
+| `APP_URL` | server | Public origin (e.g. `https://www.oburpedia.xyz`) |
 | `PORT` | local | Local server port (default 5000) |
 | `DIRECTUS_URL` | server, CLI | Directus base URL |
 | `DIRECTUS_SERVICE_TOKEN` | server | Static token of the app's service user. **Server-only, never `VITE_`.** |
@@ -153,6 +155,8 @@ Member sync: the Clerk webhook is the **primary** path. If someone's first reque
 2. **Deploy:** Vercel builds and promotes.
 3. **Apply the schema:** GitHub → Actions → *Directus schema apply* → Run workflow (choose `schema`, or `schema+permissions` when policies changed). It uses the repository secrets `DIRECTUS_URL`, `DIRECTUS_ADMIN_TOKEN`, `DIRECTUS_SERVICE_TOKEN` and `DIRECTUS_SERVICE_USER_EMAIL`, and finishes by checking that a second run is a no-op.
 4. **Confirm** `GET https://<host>/api/app-status` returns `"status": "healthy"`.
+
+**Domain and sign-in:** the site lives at `https://www.oburpedia.xyz` (`oburpedia.xyz` and `onethingtoshare.vercel.app` redirect there). Production uses Clerk's production instance on `oburpedia.xyz`, whose DNS records (`clerk.`, `accounts.`, `clkmail.`, two DKIM records and `_dmarc`) are in Vercel DNS. Its `pk_live_`/`sk_live_` keys are set for the Production target only; Preview and local runs keep the development keys, because live keys only work on the production domain. Clerk production users get new IDs, so a member whose account existed on the development instance is relinked by updating `otts_members.external_user_id`.
 
 Because the migration is a separate step, a deploy can get ahead of it. The app tolerates that (see below) and reports `"degraded"` with the pending fields until step 3 is done.
 

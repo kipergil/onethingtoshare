@@ -50,7 +50,7 @@ export default function ShareHelpPage() {
         title="Forward it, and it's filled in"
         description={
           <p>
-            Send a WhatsApp message, an Instagram post or any link to One Thing to Share. We read the link's page and
+            Send a WhatsApp message, an Instagram post or any link to Oburpedia. We read the link's page and
             the message, fill in the kind, title, maker and why it's worth sharing, and you check it before it's posted.
           </p>
         }
@@ -67,7 +67,7 @@ export default function ShareHelpPage() {
             In WhatsApp, long-press a message and tap <strong>Share</strong>. In Instagram, tap <strong>Share → Share to…</strong>
           </li>
           <li>
-            Pick <strong>One Thing to Share</strong>. The form opens already filled in.
+            Pick <strong>Oburpedia</strong>. The form opens already filled in.
           </li>
         </Steps>
       </section>
@@ -77,7 +77,7 @@ export default function ShareHelpPage() {
           <Smartphone className="h-5 w-5" aria-hidden /> iPhone (Shortcuts app)
         </h2>
         <Steps>
-          <li>Open the <strong>Shortcuts</strong> app and tap <strong>+</strong> to make a new shortcut. Name it “One Thing to Share”.</li>
+          <li>Open the <strong>Shortcuts</strong> app and tap <strong>+</strong> to make a new shortcut. Name it “Oburpedia”.</li>
           <li>
             Tap the <strong>ⓘ</strong> button, turn on <strong>Show in Share Sheet</strong>, and set it to receive{" "}
             <strong>Text</strong> and <strong>URLs</strong>.
@@ -92,8 +92,8 @@ export default function ShareHelpPage() {
             </div>
           </li>
           <li>
-            Now in WhatsApp, long-press a message → <strong>Forward</strong> → <strong>Share</strong> (the arrow) → <strong>One Thing to Share</strong>.
-            In Instagram: <strong>Share → More</strong> → <strong>One Thing to Share</strong>.
+            Now in WhatsApp, long-press a message → <strong>Forward</strong> → <strong>Share</strong> (the arrow) → <strong>Oburpedia</strong>.
+            In Instagram: <strong>Share → More</strong> → <strong>Oburpedia</strong>.
           </li>
         </Steps>
       </section>
