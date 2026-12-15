@@ -10,7 +10,8 @@ import type { MyPicksQuery, PickCreateInput, PickUpdateInput } from "../../share
 import type { AdjacentResponse, FeedResponse, FeedSectionsResponse, MyPicksResponse, Pick as PickDto, SectionItem, SimilarResponse } from "../../shared/types.js";
 import { TtlCache } from "../lib/ttl-cache.js";
 import { COLLECTIONS, type MemberRow, type PickRow, type Storage } from "../storage.js";
-import { AppError, badRequest, forbidden, notFound } from "./errors.js";
+import { AppError, badRequest, forbidden, notFound, unauthorized } from "./errors.js";
+import { ANON_PREVIEW_LIMIT } from "../../shared/preview.js";
 import { shapePickCreate, shapePickUpdate } from "./payload.js";
 import { canDeletePick, canEditPick, canViewPick, isOwner, type Viewer } from "./permissions.js";
 
@@ -356,9 +357,16 @@ export function createPickService(storage: Storage, now: () => number = Date.now
       myOneOnly = false,
       find: { text?: string; hasImage?: boolean; hasLink?: boolean } = {},
       order: FeedSort = "best",
+      preview = false,
     ) {
       if (category && (!kind || !isCategoryOf(kind, category))) throw badRequest("Unknown category");
       const query = feedQuery(kind, category, show, myOneOnly, find);
+      // Signed out: the first results only, however the request pages.
+      if (preview) {
+        if (page > 1) throw unauthorized();
+        const [rows, total] = await Promise.all([storage.listPicks({ ...query, order, limit: ANON_PREVIEW_LIMIT }), storage.countPicks(query)]);
+        return { picks: rows.filter(hasKnownKind).map(toPickDto), page: 1, hasMore: false, total, preview: true } satisfies FeedResponse;
+      }
       // How many match in all comes with page 1 only: later pages don't repeat the count.
       const [rows, total] = await Promise.all([
         storage.listPicks({ ...query, order, limit: FEED_PAGE_SIZE + 1, offset: (page - 1) * FEED_PAGE_SIZE }),

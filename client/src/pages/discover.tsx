@@ -1,4 +1,5 @@
-import { ArrowUpRight, Heart, Layers, RotateCcw, X } from "lucide-react";
+import { useAuth } from "@clerk/react";
+import { ArrowUpRight, Heart, Layers, Lock, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { FILTER_KIND_ORDER, isPickKind, type PickKind } from "@shared/enums";
@@ -12,6 +13,11 @@ import { kindChip, kindPlural } from "@/lib/format";
 import { useDiscover, useDiscoverLike, useMe } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { PageNav } from "@/components/page-nav";
+import { PreviewWall } from "@/components/preview-wall";
+import { useSignInHref } from "@/lib/sign-in";
+
+// A signed-out visitor's likes stay on the card: nothing is saved until they sign in.
+const keepLocally = () => Promise.resolve();
 
 const store = () => (typeof window === "undefined" ? undefined : window.localStorage);
 
@@ -22,10 +28,16 @@ export default function DiscoverPage() {
   const kind: PickKind | undefined = isPickKind(raw) ? raw : undefined;
   const [, navigate] = useLocation();
 
-  const me = useMe();
+  const { isSignedIn } = useAuth();
+  const me = useMe(Boolean(isSignedIn));
   const memberId = me.data?.member.id;
   const discover = useDiscover(kind);
   const { like, unlike } = useDiscoverLike();
+  const preview = Boolean(discover.data?.preview);
+  const signInLink = useSignInHref();
+  // Signed in, the deck waits for the member (their skips are stored under their id). It never
+  // waits for Clerk itself: until it loads, the first look is shown, and it refetches once it knows.
+  const waiting = discover.isPending || (isSignedIn && me.isPending);
 
   const [skips, setSkips] = useState<string[]>([]);
   useEffect(() => {
@@ -72,6 +84,19 @@ export default function DiscoverPage() {
         </ul>
       </header>
 
+      {preview ? (
+        <p className="mx-auto mt-3 flex max-w-xl items-center justify-center gap-1.5 text-center text-xs text-muted-foreground sm:text-sm">
+          <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span>
+            A first look at {discover.data?.picks.length ?? 0} cards. Likes aren't saved until you{" "}
+            <Link href={signInLink} className="font-medium text-foreground underline underline-offset-4">
+              sign in
+            </Link>
+            .
+          </span>
+        </p>
+      ) : null}
+
       <nav aria-label="What to discover" className="mt-3 flex flex-wrap justify-center gap-1.5 sm:mt-6">
         <KindChip active={!kind} onClick={() => navigate("/discover")}>
           <Layers className="h-3.5 w-3.5" aria-hidden /> Everything
@@ -85,8 +110,8 @@ export default function DiscoverPage() {
         ))}
       </nav>
 
-      <div className="mt-4 sm:mt-6" aria-busy={discover.isPending || me.isPending}>
-        {discover.isPending || me.isPending ? (
+      <div className="mt-4 sm:mt-6" aria-busy={waiting}>
+        {waiting ? (
           <DeckSkeleton />
         ) : discover.isError ? (
           <EmptyState title="Discover didn't load">Try again in a moment.</EmptyState>
@@ -98,9 +123,12 @@ export default function DiscoverPage() {
             picks={picks}
             skips={skips}
             onSkipsChange={changeSkips}
-            onLike={like}
-            onUnlike={unlike}
+            onLike={preview ? keepLocally : like}
+            onUnlike={preview ? keepLocally : unlike}
             empty={
+              preview && (discover.data?.total ?? 0) > picks.length ? (
+                <PreviewWall total={discover.data?.total} shown={picks.length} noun="cards" className="mt-0" />
+              ) : 
               <EmptyState title={picks.length ? "You've seen everything" : "Nothing new here yet"}>
                 <p>
                   {picks.length

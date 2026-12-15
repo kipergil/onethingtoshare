@@ -70,9 +70,17 @@ describe("GET /api/discover", () => {
     expect(titles((await discover()).body)).toEqual(["A film"]);
   });
 
-  it("needs a signed-in member", async () => {
-    const { app } = await boot();
-    expect((await request(app).get("/api/discover")).status).toBe(401);
+  it("shows a signed-out visitor a first look only: published picks, how many in all, nothing to like", async () => {
+    const { bob, add, app } = await boot();
+    for (let i = 0; i < 30; i++) add(bob, "movie", `Film ${i}`);
+    add(bob, "movie", "A draft", { status: "draft" });
+    const res = await request(app).get("/api/discover");
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ available: true, preview: true, total: 30 });
+    expect(res.body.picks).toHaveLength(25);
+    expect(titles(res.body)).not.toContain("A draft");
+    expect(res.headers["cache-control"]).toContain("no-store");
+    expect((await request(app).put(`/api/picks/${"p1"}/like`)).status).toBe(401);
   });
 
   it("says it's unavailable, rather than failing, before likes exist", async () => {

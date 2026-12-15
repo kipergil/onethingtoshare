@@ -132,11 +132,8 @@ function Routes() {
           <MyPicksPage />
         </RequireAuth>
       </Route>
-      <Route path="/discover">
-        <RequireAuth>
-          <DiscoverPage />
-        </RequireAuth>
-      </Route>
+      {/* Open to everyone: signed out, it's a first look of a few cards. */}
+      <Route path="/discover" component={DiscoverPage} />
       <Route path="/favorites">
         <RequireAuth>
           <FavoritesPage />
