@@ -27,7 +27,7 @@ export const COLLECTIONS_TTL_MS = 5 * 60_000;
 export const COLLECTION_COVERS = 4;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** Directus reads at a time while the index is built (25 collections × 2 reads). */
-const PARALLEL = 4;
+const PARALLEL = 8;
 
 /**
  * The feed search a row stands for, or null when it can't be shown: a bad slug, or nothing
@@ -89,15 +89,24 @@ export function createCollectionService(storage: Storage, picks: PickService, no
     return hit;
   }
 
-  async function summarize(row: CollectionRow, search: CollectionSearch, kinds?: PickKind[]): Promise<CollectionSummary> {
-    const query = queryOf(search);
-    const [count, pictured] = await Promise.all([
-      storage.countPicks(query),
-      storage.listPicks({ ...query, hasImage: true, order: search.sort ?? "best", limit: COLLECTION_COVERS }),
-    ]);
-    const covers: CollectionCover[] = pictured
+  /** One aggregate per collection: how many picks it holds and of which types, most first. */
+  async function kindCounts(search: CollectionSearch) {
+    const counts = await storage.countPicksByKind(queryOf(search));
+    return Object.entries(counts)
+      .filter(([k, n]) => isPickKind(k) && n > 0)
+      .map(([kind, count]) => ({ kind: kind as PickKind, count }))
+      .sort((a, b) => b.count - a.count);
+  }
+
+  async function covers(search: CollectionSearch): Promise<CollectionCover[]> {
+    const pictured = await storage.listPicks({ ...queryOf(search), hasImage: true, order: search.sort ?? "best", limit: COLLECTION_COVERS });
+    return pictured
       .filter((p) => isPickKind(p.kind))
       .map((p) => ({ kind: p.kind as PickKind, image_url: p.image_url ?? null, images: Array.isArray(p.images) ? p.images : [] }));
+  }
+
+  function summary(row: CollectionRow, search: CollectionSearch, byKind: Array<{ kind: PickKind; count: number }>, pictures: CollectionCover[]): CollectionSummary {
+    const named = namedKinds(search);
     return {
       slug: row.slug,
       emoji: row.emoji || null,
@@ -106,10 +115,11 @@ export function createCollectionService(storage: Storage, picks: PickService, no
       description: row.description || null,
       description_tr: row.description_tr || null,
       featured: !!row.featured,
-      count,
-      kinds: kinds ?? (namedKinds(search).length ? namedKinds(search) : [...new Set(covers.map((c) => c.kind))]),
-      covers,
+      count: byKind.reduce((n, k) => n + k.count, 0),
+      kinds: byKind.length ? byKind.map((k) => k.kind) : named,
+      covers: pictures,
       search,
+      created_at: row.date_created ?? null,
     };
   }
 
@@ -118,7 +128,8 @@ export function createCollectionService(storage: Storage, picks: PickService, no
     async list(): Promise<CollectionSummary[]> {
       const cached = indexCache.get("all");
       if (cached) return cached;
-      const all = await inBatches(await rows(), PARALLEL, ({ row, search }) => summarize(row, search));
+      // The list shows emoji, not pictures: one count per collection is all it needs.
+      const all = await inBatches(await rows(), PARALLEL, async ({ row, search }) => summary(row, search, await kindCounts(search), []));
       const shown = all.filter((c) => c.count > 0);
       indexCache.set("all", shown);
       return shown;
@@ -129,12 +140,8 @@ export function createCollectionService(storage: Storage, picks: PickService, no
       const cached = detailCache.get(slug);
       if (cached) return cached;
       const { row, search } = await find(slug);
-      const counts = await storage.countPicksByKind(queryOf(search));
-      const byKind = Object.entries(counts)
-        .filter(([k, n]) => isPickKind(k) && n > 0)
-        .map(([kind, count]) => ({ kind: kind as PickKind, count }))
-        .sort((a, b) => b.count - a.count);
-      const body = { collection: await summarize(row, search, byKind.map((k) => k.kind)), byKind };
+      const [byKind, pictures] = await Promise.all([kindCounts(search), covers(search)]);
+      const body = { collection: summary(row, search, byKind, pictures), byKind };
       detailCache.set(slug, body);
       return body;
     },

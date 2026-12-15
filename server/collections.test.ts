@@ -78,12 +78,15 @@ describe("collections", () => {
     expect(index.body.collections).toHaveLength(1);
     const [c] = index.body.collections;
     expect(c).toMatchObject({ slug: "bakeries", title: "Bakeries", title_tr: "Fırınlar", count: 2, kinds: ["place"], search: { show: "place:bakery" } });
-    expect(c.covers).toEqual([{ kind: "place", image_url: "https://img.example/oz.jpg", images: [] }]);
+    // The list shows emoji, so it skips the picture query; the collection's own page has the covers.
+    expect(c.covers).toEqual([]);
     expect(JSON.stringify(index.body)).not.toContain("Corner Bakery");
 
     const detail = await request(app).get("/api/collections/bakeries");
     expect(detail.status).toBe(200);
     expect(detail.body.byKind).toEqual([{ kind: "place", count: 2 }]);
+    expect(detail.body.collection).toMatchObject({ count: 2, kinds: ["place"] });
+    expect(detail.body.collection.covers).toEqual([{ kind: "place", image_url: "https://img.example/oz.jpg", images: [] }]);
     expect(JSON.stringify(detail.body)).not.toContain("Corner Bakery");
   });
 

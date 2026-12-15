@@ -19,6 +19,7 @@ const summary: CollectionDetailResponse["collection"] = {
   count: 89,
   kinds: ["place"],
   covers: [{ kind: "place", image_url: "https://img.example/a.jpg", images: [] }],
+  created_at: null,
   search: { show: "place:bakery,place:market", sort: "most_liked" },
 };
 const pick: Pick = {

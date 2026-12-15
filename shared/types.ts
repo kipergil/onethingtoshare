@@ -272,8 +272,10 @@ export interface CollectionSummary {
   count: number;
   /** The types in it, most first. */
   kinds: PickKind[];
+  /** A few pictured picks, for the signed-out preview on a collection's own page (empty in the list). */
   covers: CollectionCover[];
   search: CollectionSearch;
+  created_at: string | null;
 }
 
 export interface CollectionsResponse {

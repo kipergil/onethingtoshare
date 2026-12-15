@@ -185,9 +185,10 @@ export interface CollectionRow {
   with_link: boolean | null;
   sort: string | null;
   featured: boolean | null;
+  date_created?: string | null;
 }
 
-const COLLECTION_FIELDS = ["id", "status", "position", "slug", "emoji", "title", "title_tr", "description", "description_tr", "q", "types", "with_image", "with_link", "sort", "featured"];
+const COLLECTION_FIELDS = ["id", "status", "position", "slug", "emoji", "title", "title_tr", "description", "description_tr", "q", "types", "with_image", "with_link", "sort", "featured", "date_created"];
 
 export interface PickQuery {
   memberId?: string;
