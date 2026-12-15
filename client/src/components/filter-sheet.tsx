@@ -3,7 +3,7 @@ import { Check, Image as ImageIcon, Link2, Search as SearchIcon, Star, X } from 
 import { useState } from "react";
 import { Link } from "wouter";
 import { categoryLabel, PICK_CATEGORIES } from "@shared/categories";
-import { FILTER_KIND_ORDER, type PickKind } from "@shared/enums";
+import { FEED_SORTS, FEED_SORT_LABELS, FILTER_KIND_ORDER, type PickKind } from "@shared/enums";
 import { toggleKind, toggleTag } from "@shared/feed";
 import { kindPlural } from "@/lib/format";
 import { emptySearch, type FeedFlag, type FeedSearchState } from "@/lib/feed-search";
@@ -16,7 +16,7 @@ export const FLAG_OPTIONS: ReadonlyArray<readonly [FeedFlag, typeof ImageIcon, s
   ["top", Star, "Top picks only"],
 ];
 
-type Facet = "type" | "tags" | "only";
+type Facet = "type" | "tags" | "only" | "sort";
 
 const ROW = "flex min-h-11 w-full items-center gap-3 rounded-lg px-2.5 text-left text-[0.95rem] hover:bg-muted/60 active:scale-[0.99]";
 
@@ -65,13 +65,15 @@ export function FilterSheet({
   const picked = FILTER_KIND_ORDER.filter((k) => sel[k] !== undefined);
   const tagCount = picked.reduce((n, k) => n + sel[k]!.length, 0);
   const flagCount = FLAG_OPTIONS.filter(([f]) => draft[f]).length;
-  const any = picked.length + flagCount > 0;
+  const sorted = draft.sort !== "best";
+  const any = picked.length + flagCount > 0 || sorted;
   const set = (changes: Partial<FeedSearchState>) => onDraft({ ...draft, ...changes });
 
   const facets: ReadonlyArray<readonly [Facet, string, number]> = [
     ["type", "Type", picked.length],
     ["tags", "Tags", tagCount],
     ["only", "Only show", flagCount],
+    ["sort", "Sort by", sorted ? 1 : 0],
   ];
 
   const needle = find.trim().toLowerCase();
@@ -235,6 +237,25 @@ export function FilterSheet({
                   ))}
                   <p className="px-2.5 pt-3 text-xs text-muted-foreground">A pick must match every option that's on.</p>
                 </>
+              ) : null}
+
+              {facet === "sort" ? (
+                <div role="radiogroup" aria-label="Sort by">
+                  {FEED_SORTS.map((s) => (
+                    <button key={s} type="button" role="radio" aria-checked={draft.sort === s} onClick={() => set({ sort: s })} className={ROW}>
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
+                          draft.sort === s ? "border-primary" : "border-border bg-background",
+                        )}
+                      >
+                        {draft.sort === s ? <span className="h-2.5 w-2.5 rounded-full bg-primary" /> : null}
+                      </span>
+                      <span className="flex-1">{FEED_SORT_LABELS[s]}</span>
+                    </button>
+                  ))}
+                </div>
               ) : null}
             </div>
           </div>
