@@ -26,7 +26,7 @@ describe("serving on the old schema", () => {
     const res = await request(app).get("/api/app-status");
     expect(res.status).toBe(200);
     expect(res.body.status).toBe("degraded");
-    expect(res.body.pendingMigration).toEqual(["otts_change_requests", "otts_change_requests.pick_title", "otts_change_requests.type", "otts_comments", "otts_dislikes", "otts_likes", "otts_members.email", "otts_members.feed_filters", "otts_members.role", "otts_picks.categories", "otts_picks.completeness", "otts_picks.former_my_one", "otts_picks.images", "otts_picks.like_count", "otts_picks.my_one"]);
+    expect(res.body.pendingMigration).toEqual(["otts_change_requests", "otts_change_requests.pick_title", "otts_change_requests.type", "otts_comments", "otts_dislikes", "otts_likes", "otts_members.email", "otts_members.feed_filters", "otts_members.role", "otts_picks.categories", "otts_picks.completeness", "otts_picks.former_my_one", "otts_picks.images", "otts_picks.like_count", "otts_picks.my_one", "otts_picks.note_en", "otts_picks.note_tr", "otts_picks.search_text", "otts_picks.title_en", "otts_picks.title_tr"]);
   });
 
   it("reports healthy on the current schema", async () => {

@@ -1,6 +1,8 @@
 # On-demand data fixers. Each only fills gaps and is safe to re-run.
 # - store-covers: supermarket products with no picture get their supermarket's logo; an empty brand
 #   is filled for a store's own label (rules: shared/stores.ts).
+# - translations: titles and notes in Turkish and English (Claude Haiku) for picks without them,
+#   and every pick's search text brought up to date (shared/search-text.ts).
 name: Data fixers
 
 on:
@@ -9,7 +11,7 @@ on:
       fixer:
         description: Which fixer to run
         type: choice
-        options: [store-covers]
+        options: [store-covers, translations]
         default: store-covers
       dry_run:
         description: Report only (nothing written)
@@ -33,6 +35,7 @@ jobs:
       # The fixers only read and update the app's own picks, which the app's service token may do.
       DIRECTUS_ADMIN_TOKEN: ${{ secrets.DIRECTUS_SERVICE_TOKEN }}
       APP_URL: https://onethingtoshare.vercel.app
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       FLAGS: ${{ inputs.dry_run && '--dry-run' || '' }}
     steps:
       - uses: actions/checkout@v4

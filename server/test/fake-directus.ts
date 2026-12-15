@@ -53,7 +53,7 @@ export function oldSchema(): FakeSchema {
 /** The current schema, matching directus/src/schema/definitions.ts. */
 export function currentSchema(): FakeSchema {
   const s = oldSchema();
-  s.otts_picks.fields.push("images", "categories", "my_one", "former_my_one", "completeness", "like_count");
+  s.otts_picks.fields.push("images", "categories", "my_one", "former_my_one", "completeness", "like_count", "title_tr", "note_tr", "title_en", "note_en", "search_text");
   s.otts_members.fields.push("feed_filters", "email", "role");
   s.otts_likes = { fields: ["id", "pick", "member", "key", "date_created"], relations: { pick: "otts_picks", member: "otts_members" }, unique: ["key"], rows: [] };
   s.otts_dislikes = { fields: ["id", "pick", "member", "key", "date_created"], relations: { pick: "otts_picks", member: "otts_members" }, unique: ["key"], rows: [] };
