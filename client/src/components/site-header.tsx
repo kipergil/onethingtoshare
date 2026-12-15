@@ -1,5 +1,22 @@
 import { Show, UserButton, useClerk } from "@clerk/react";
-import { CircleHelp, CircleUserRound, ClipboardCheck, Heart, Home, Layers, LayoutGrid, LibraryBig, LogOut, Menu, Plus, Search, Smartphone, UserRound, X } from "lucide-react";
+import {
+  CircleHelp,
+  CircleUserRound,
+  Info,
+  ClipboardCheck,
+  Heart,
+  Home,
+  Layers,
+  LayoutGrid,
+  LibraryBig,
+  LogOut,
+  Menu,
+  Plus,
+  Search,
+  Smartphone,
+  UserRound,
+  X,
+} from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -11,10 +28,18 @@ import { isStaffRole } from "@/lib/permissions";
 import { useChanges, useMe } from "@/lib/queries";
 
 function isActive(location: string, href: string) {
-  return href === "/" ? location === "/" || location.startsWith("/kind/") : location.startsWith(href);
+  return href === "/"
+    ? location === "/" || location.startsWith("/kind/")
+    : location.startsWith(href);
 }
 
-function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
+function NavLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) {
   const [location] = useLocation();
   const active = isActive(location, href);
   return (
@@ -31,7 +56,15 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
   );
 }
 
-function MenuLink({ href, icon: Icon, children }: { href: string; icon: typeof Home; children: React.ReactNode }) {
+function MenuLink({
+  href,
+  icon: Icon,
+  children,
+}: {
+  href: string;
+  icon: typeof Home;
+  children: React.ReactNode;
+}) {
   const [location] = useLocation();
   const active = isActive(location, href);
   return (
@@ -59,10 +92,18 @@ function StaffReviewLink() {
   // Only when something waits: otherwise it's in the account menu ("Suggested changes").
   if (total === 0) return null;
   return (
-    <Button asChild size="icon" variant="ghost" className="relative rounded-full">
+    <Button
+      asChild
+      size="icon"
+      variant="ghost"
+      className="relative rounded-full"
+    >
       <Link href="/review" aria-label={`Review: ${total} waiting`}>
         <ClipboardCheck className="h-5 w-5" aria-hidden />
-        <span className="absolute -right-0.5 -top-0.5 min-w-[1.1rem] rounded-full bg-primary px-1 text-center text-[0.65rem] font-semibold leading-[1.1rem] tabular-nums text-primary-foreground" aria-hidden>
+        <span
+          className="absolute -right-0.5 -top-0.5 min-w-[1.1rem] rounded-full bg-primary px-1 text-center text-[0.65rem] font-semibold leading-[1.1rem] tabular-nums text-primary-foreground"
+          aria-hidden
+        >
           {total > 99 ? "99+" : total}
         </span>
       </Link>
@@ -93,7 +134,8 @@ function MobileMenu() {
       }
     };
     const onPointer = (e: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+      if (rootRef.current && !rootRef.current.contains(e.target as Node))
+        setOpen(false);
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer);
@@ -116,7 +158,11 @@ function MobileMenu() {
         aria-label={open ? "Close menu" : "Open menu"}
         onClick={() => setOpen((o) => !o)}
       >
-        {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
+        {open ? (
+          <X className="h-5 w-5" aria-hidden />
+        ) : (
+          <Menu className="h-5 w-5" aria-hidden />
+        )}
       </Button>
       <div
         id={panelId}
@@ -156,7 +202,10 @@ function MobileMenu() {
             onClick={() => void signOut({ redirectUrl: "/" })}
             className="flex min-h-12 items-center gap-3 rounded-lg px-3 text-left text-base text-foreground/80 hover:bg-muted active:bg-muted"
           >
-            <LogOut className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+            <LogOut
+              className="h-5 w-5 shrink-0 text-muted-foreground"
+              aria-hidden
+            />
             Sign out
           </button>
         </nav>
@@ -177,10 +226,26 @@ function AccountMenu() {
   return (
     <UserButton>
       <UserButton.MenuItems>
-        <UserButton.Link label="View profile" labelIcon={<CircleUserRound className="h-4 w-4" aria-hidden />} href={profileHref} />
-        <UserButton.Link label="My things" labelIcon={<LayoutGrid className="h-4 w-4" aria-hidden />} href="/me" />
-        <UserButton.Link label="My favorites" labelIcon={<Heart className="h-4 w-4" aria-hidden />} href="/favorites" />
-        <UserButton.Link label="Edit profile" labelIcon={<UserRound className="h-4 w-4" aria-hidden />} href="/settings" />
+        <UserButton.Link
+          label="View profile"
+          labelIcon={<CircleUserRound className="h-4 w-4" aria-hidden />}
+          href={profileHref}
+        />
+        <UserButton.Link
+          label="My things"
+          labelIcon={<LayoutGrid className="h-4 w-4" aria-hidden />}
+          href="/me"
+        />
+        <UserButton.Link
+          label="My favorites"
+          labelIcon={<Heart className="h-4 w-4" aria-hidden />}
+          href="/favorites"
+        />
+        <UserButton.Link
+          label="Edit profile"
+          labelIcon={<UserRound className="h-4 w-4" aria-hidden />}
+          href="/settings"
+        />
         <UserButton.Action label="manageAccount" />
         <UserButton.Link
           label="Suggested changes"
@@ -213,7 +278,10 @@ export function SiteHeader() {
         <span className="rule hidden md:block" />
 
         {/* Wider screens: everything inline. */}
-        <nav className="ml-auto hidden items-center gap-1 sm:flex" aria-label="Main">
+        <nav
+          className="ml-auto hidden items-center gap-1 sm:flex"
+          aria-label="Main"
+        >
           <SearchLink />
           <NavLink href="/">Feed</NavLink>
           <NavLink href="/discover">Discover</NavLink>
@@ -231,7 +299,12 @@ export function SiteHeader() {
             </span>
           </Show>
           <Show when="signed-out">
-            <Button asChild size="sm" variant="outline" className="ml-2 rounded-full">
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              className="ml-2 rounded-full"
+            >
               <Link href={signInLink}>Sign in</Link>
             </Button>
           </Show>
@@ -252,7 +325,12 @@ export function SiteHeader() {
           </Show>
           {/* Signed out, the logo is the feed and this is the only other thing to do. */}
           <Show when="signed-out">
-            <Button asChild size="sm" variant="outline" className="rounded-full">
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+            >
               <Link href={signInLink}>Sign in</Link>
             </Button>
           </Show>
@@ -263,12 +341,29 @@ export function SiteHeader() {
 }
 
 /** A round icon link in the top bar, shaded on its own page. */
-function IconLink({ href, label, icon: Icon }: { href: string; label: string; icon: typeof Search }) {
+function IconLink({
+  href,
+  label,
+  icon: Icon,
+}: {
+  href: string;
+  label: string;
+  icon: typeof Search;
+}) {
   const [location] = useLocation();
   const on = location === href;
   return (
-    <Button asChild size="icon" variant="ghost" className={cn("rounded-full", on && "bg-muted")}>
-      <Link href={href} aria-label={label} aria-current={on ? "page" : undefined}>
+    <Button
+      asChild
+      size="icon"
+      variant="ghost"
+      className={cn("rounded-full", on && "bg-muted")}
+    >
+      <Link
+        href={href}
+        aria-label={label}
+        aria-current={on ? "page" : undefined}
+      >
         <Icon className="h-5 w-5" aria-hidden />
       </Link>
     </Button>
@@ -300,29 +395,139 @@ function SearchLink() {
   );
 }
 
-export function SiteFooter() {
+function FooterLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) {
   return (
-    <footer className="mt-24 border-t border-border">
-      <div className="container flex flex-col items-center gap-2 py-10 text-center">
-        <p className="font-display text-lg italic text-muted-foreground">The one thing you'd tell a friend about — pass it on.</p>
-        <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
-          <Link href="/collections" className="underline-offset-4 hover:text-foreground hover:underline">
-            Collections
-          </Link>
-          <Link href="/how-it-works" className="underline-offset-4 hover:text-foreground hover:underline">
-            How it works
-          </Link>
-          <Link href="/share-help" className="underline-offset-4 hover:text-foreground hover:underline">
-            Share from your phone
-          </Link>
-        </nav>
-        <p className="mt-3 max-w-xl text-xs text-muted-foreground">
-          Things here are shared by members and many come from WhatsApp group chats, so treat them as friendly tips: details,
-          links and pictures may not always be right. Have a quick look yourself before you rely on one.{" "}
-          <Link href="/how-it-works#good-to-know" className="underline underline-offset-4 hover:text-foreground">
-            Good to know
-          </Link>
-        </p>
+    <li>
+      <Link
+        href={href}
+        className="rounded-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:opacity-70"
+      >
+        {children}
+      </Link>
+    </li>
+  );
+}
+
+function FooterColumn({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <h2 className="label-caps text-[0.7rem] tracking-[0.18em] text-foreground">
+        {title}
+      </h2>
+      <ul className="mt-3 space-y-2 text-sm">{children}</ul>
+    </div>
+  );
+}
+
+export function SiteFooter() {
+  const signInLink = useSignInHref();
+  const joinLink = useSignInHref("sign-up");
+  const profileHref = useProfileHref();
+  const newPickHref = useNewPickHref();
+  return (
+    // Extra room at the bottom on phones, so the feedback button never covers the last line.
+    <footer className="mt-24 border-t border-border bg-muted/40 pb-24 sm:pb-0">
+      <div className="container py-12">
+        <div className="grid gap-10 lg:grid-cols-[1.4fr_3fr]">
+          <div className="max-w-xs">
+            <Link
+              href="/"
+              aria-label="Oburpedia — home"
+              className="label-caps rounded-sm text-[0.8rem] tracking-[0.22em] text-foreground"
+            >
+              Oburpedia
+            </Link>
+            <p className="mt-3 font-display text-lg italic leading-snug text-muted-foreground">
+              The one thing you'd tell a friend about — pass it on.
+            </p>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Food, shops, places, recipes and finds a group of friends swear
+              by, searchable in one place.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+            <FooterColumn title="Explore">
+              <FooterLink href="/">Feed</FooterLink>
+              <FooterLink href="/discover">Discover</FooterLink>
+              <FooterLink href="/collections">Collections</FooterLink>
+            </FooterColumn>
+
+            <FooterColumn title="Your account">
+              <Show when="signed-in">
+                <FooterLink href={newPickHref}>Share something</FooterLink>
+                <FooterLink href="/me">My things</FooterLink>
+                <FooterLink href="/favorites">My favorites</FooterLink>
+                <FooterLink href={profileHref}>Profile</FooterLink>
+              </Show>
+              <Show when="signed-out">
+                <FooterLink href={signInLink}>Sign in</FooterLink>
+                <FooterLink href={joinLink}>Join for free</FooterLink>
+              </Show>
+            </FooterColumn>
+
+            <FooterColumn title="Help">
+              <FooterLink href="/how-it-works">How it works</FooterLink>
+              <FooterLink href="/share-help">Share from your phone</FooterLink>
+              <FooterLink href="/how-it-works#good-to-know">
+                Good to know
+              </FooterLink>
+            </FooterColumn>
+          </div>
+        </div>
+
+        <section
+          aria-labelledby="footer-disclaimer"
+          className="mt-10 rounded-xl border border-border bg-paper p-4 sm:p-5"
+        >
+          <h2
+            id="footer-disclaimer"
+            className="flex items-center gap-2 text-sm font-semibold text-foreground"
+          >
+            <Info
+              className="h-4 w-4 shrink-0 text-muted-foreground"
+              aria-hidden
+            />
+            Disclaimer
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            Everything here is shared by members, and much of it was gathered
+            from WhatsApp group chats and filled in with the help of AI. It is
+            not checked by us, so titles, prices, links and pictures may be out
+            of date or not quite right. Treat each pick as a friendly tip: check
+            it yourself before you buy, book or travel, and always check
+            allergens and opening hours at the source.{" "}
+            <Link
+              href="/how-it-works#good-to-know"
+              className="rounded-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Read more
+            </Link>
+          </p>
+        </section>
+
+        <div className="mt-8 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            © <span className="tabular-nums">{new Date().getFullYear()}</span>{" "}
+            Oburpedia · A community project, free for everyone.
+          </p>
+          <p>
+            Spotted something wrong? Use “Suggest a change” on any item, or the
+            feedback button.
+          </p>
+        </div>
       </div>
     </footer>
   );
