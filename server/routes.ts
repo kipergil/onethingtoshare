@@ -42,6 +42,8 @@ const READER_IMAGE_WIDTH = 1280;
 
 /** "More like this" of a published pick: a minute in the browser, five on the CDN, ten more stale while it refreshes. */
 export const SIMILAR_CACHE_CONTROL = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
+/** Collections change rarely: the CDN keeps serving the last copy (refreshing it behind the scenes) for a day. */
+export const COLLECTIONS_CACHE_CONTROL = "public, max-age=60, s-maxage=300, stale-while-revalidate=86400";
 import { shareDraftRequestSchema } from "../shared/share.js";
 import { feedbackRecord, feedbackSchema } from "../shared/feedback.js";
 import { coverLookupRequestSchema } from "../shared/covers.js";
@@ -156,7 +158,7 @@ export function buildRoutes(deps: RouteDeps): Router {
     "/collections",
     wrap(async (_req, res) => {
       const body = { collections: await collections.list() };
-      res.set("cache-control", SIMILAR_CACHE_CONTROL).json(body);
+      res.set("cache-control", COLLECTIONS_CACHE_CONTROL).json(body);
     }),
   );
 
@@ -165,7 +167,7 @@ export function buildRoutes(deps: RouteDeps): Router {
     wrap(async (req, res) => {
       // Awaited first, so a 404 is never cached as public.
       const body = await collections.detail(String(req.params.slug));
-      res.set("cache-control", SIMILAR_CACHE_CONTROL).json(body);
+      res.set("cache-control", COLLECTIONS_CACHE_CONTROL).json(body);
     }),
   );
 

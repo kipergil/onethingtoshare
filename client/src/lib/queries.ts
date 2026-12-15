@@ -6,7 +6,7 @@ import type { ChangeRequestCreateInput, ChangeReviewInput, CommentCreateInput, R
 import type { ChangeRequest, ChangeRequestList, CollectionDetailResponse, CollectionsResponse, StaffMember } from "@shared/types";
 import type { ChangeRequestStatus, MemberRole } from "@shared/enums";
 import type { AdjacentResponse, Comment, DiscoverResponse, FavoritesResponse, FeedResponse, FeedSectionsResponse, LikeResponse, LinkPreview, Me, MeResponse, MyPicksResponse, Pick, PickSocial, SimilarResponse, ProfileResponse, UploadedImage } from "@shared/types";
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useApi } from "./api";
 
 export const keys = {
@@ -28,6 +28,16 @@ export const keys = {
 export function useCollections() {
   const api = useApi();
   return useQuery({ queryKey: keys.collections, queryFn: () => api.get<CollectionsResponse>("/collections"), staleTime: 5 * 60_000 });
+}
+
+/** Starts loading the collections list ahead of a visit (a no-op while it is fresh). */
+export function usePrefetchCollections() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useCallback(
+    () => void qc.prefetchQuery({ queryKey: keys.collections, queryFn: () => api.get<CollectionsResponse>("/collections"), staleTime: 5 * 60_000 }),
+    [api, qc],
+  );
 }
 
 /** One collection's summary and its split by type: public. */

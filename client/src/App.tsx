@@ -7,6 +7,7 @@ import { RequireAuth } from "@/components/require-auth";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { TokenContext } from "@/lib/api";
 import { makeQueryClient } from "@/lib/query-client";
+import { usePrefetchCollections } from "@/lib/queries";
 import NotFound from "@/pages/not-found";
 
 /**
@@ -55,6 +56,30 @@ const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as string | u
 
 /** Answers that are the same whoever asks ("More like this" of a published pick). */
 const viewerIndependent = (key: readonly unknown[]) => key[0] === "similar" || key[0] === "sections";
+
+/**
+ * The moment a pointer or keyboard reaches a link to /collections, fetch that page's code and its
+ * list, so the click lands on a page that is already there.
+ */
+function PrefetchCollections() {
+  const prefetch = usePrefetchCollections();
+  useEffect(() => {
+    let done = false;
+    const onIntent = (e: Event) => {
+      if (done) return;
+      const a = (e.target as Element | null)?.closest?.('a[href="/collections"], a[href^="/collections?"], a[href^="/collections/"]');
+      if (!a) return;
+      done = true;
+      void CollectionsPage.preload();
+      prefetch();
+    };
+    for (const type of ["pointerover", "focusin", "touchstart"]) document.addEventListener(type, onIntent, { passive: true });
+    return () => {
+      for (const type of ["pointerover", "focusin", "touchstart"]) document.removeEventListener(type, onIntent);
+    };
+  }, [prefetch]);
+  return null;
+}
 
 /** Feeds the Clerk session token to the API helper; clears cached private data on sign-out. */
 function AuthBridge({ children, client }: { children: React.ReactNode; client: ReturnType<typeof makeQueryClient> }) {
@@ -187,6 +212,7 @@ export default function App() {
       <QueryClientProvider client={client}>
         <AuthBridge client={client}>
           <ScrollToTop />
+          <PrefetchCollections />
           <div className="flex min-h-dvh flex-col">
             <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-toast focus:rounded-md focus:bg-paper focus:px-3 focus:py-2">
               Skip to content
