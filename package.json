@@ -15,6 +15,7 @@
     "directus:permissions:apply": "npm --prefix directus run permissions:apply --",
     "directus:flows:apply": "npm --prefix directus run flows:apply --",
     "directus:seed:sample-data": "npm --prefix directus run seed:sample-data --",
+    "directus:seed:collections": "npm --prefix directus run seed:collections --",
     "directus:import:picks": "npm --prefix directus run import:picks --",
     "directus:update:picks": "npm --prefix directus run update:picks --",
     "directus:backfill:pick-completeness": "npm --prefix directus run backfill:pick-completeness --",

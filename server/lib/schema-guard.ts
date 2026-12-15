@@ -27,7 +27,7 @@ export const OPTIONAL_FIELDS: Record<string, readonly string[]> = {
 };
 
 /** Collections added since the last applied migration. */
-export const OPTIONAL_COLLECTIONS: readonly string[] = ["otts_likes", "otts_dislikes", "otts_comments", "otts_change_requests"];
+export const OPTIONAL_COLLECTIONS: readonly string[] = ["otts_likes", "otts_dislikes", "otts_comments", "otts_change_requests", "otts_collections"];
 
 export const PROBE_TTL_MS = 5 * 60 * 1000;
 

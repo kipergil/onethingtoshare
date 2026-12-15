@@ -48,6 +48,7 @@ import type { CoverFinder } from "./lib/covers.js";
 import { draftFromShare } from "./services/share.js";
 import { createSocialService } from "./services/social.js";
 import { createChangeRequestService } from "./services/change-requests.js";
+import { createCollectionService } from "./services/collections.js";
 
 export interface RouteDeps {
   storage: Storage;
@@ -96,6 +97,7 @@ export function buildRoutes(deps: RouteDeps): Router {
   const feedbackLimiter = limiter(60 * 60_000, 10); // the feedback widget: anyone may send, so keep it tight
   const social = createSocialService(storage);
   const changes = createChangeRequestService(storage, picks);
+  const collections = createCollectionService(storage, picks);
 
   /** One of the member's own uploads, resized for a model to read. Null when it isn't theirs. */
   async function readOwnImage(id: string, memberId: string): Promise<ReaderImage | null> {
@@ -145,6 +147,34 @@ export function buildRoutes(deps: RouteDeps): Router {
     wrap(async (req, res) => {
       const q = parse(feedQuerySchema, req.query);
       res.json(await picks.feed(q.kind, q.page, q.category, q.show, q.top === "1", { text: q.q, hasImage: q.img === "1", hasLink: q.link === "1" }, q.sort));
+    }),
+  );
+
+  // Collections (Seçkiler): what each one is, for everyone; its picks, for members only.
+  router.get(
+    "/collections",
+    wrap(async (_req, res) => {
+      const body = { collections: await collections.list() };
+      res.set("cache-control", SIMILAR_CACHE_CONTROL).json(body);
+    }),
+  );
+
+  router.get(
+    "/collections/:slug",
+    wrap(async (req, res) => {
+      // Awaited first, so a 404 is never cached as public.
+      const body = await collections.detail(String(req.params.slug));
+      res.set("cache-control", SIMILAR_CACHE_CONTROL).json(body);
+    }),
+  );
+
+  router.get(
+    "/collections/:slug/picks",
+    isAuthenticated,
+    wrap(async (req, res) => {
+      const { page } = parse(profileQuerySchema, req.query);
+      const body = await collections.picks(String(req.params.slug), page);
+      res.set("cache-control", "private, no-store").json(body);
     }),
   );
 

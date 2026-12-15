@@ -34,6 +34,29 @@ export function assertCategoriesOf(kind: PickKind, categories: string[]): string
 /** Rows whose kind has been retired are left out rather than sent to a client that can't show them. */
 const hasKnownKind = (row: PickRow) => isPickKind(row.kind);
 
+export interface FeedFind {
+  text?: string;
+  hasImage?: boolean;
+  hasLink?: boolean;
+}
+
+/** The published picks a feed search asks for: the one query behind the feed, its count and the collections. */
+export function feedQuery(kind: PickKind | undefined, category: string | undefined, show: string | undefined, myOneOnly = false, find: FeedFind = {}) {
+  // A member's feed choice applies to the whole feed only; a kind's own tab shows that kind.
+  const selection = !kind && show ? parseFeedFilters(show.split(",")) : {};
+  const include = Object.entries(selection).map(([k, categories]) => ({ kind: k as PickKind, categories: categories! }));
+  return {
+    kind,
+    category,
+    include: toFeedFilters(selection).length ? include : undefined, // "everything" needs no filter
+    myOneOnly: myOneOnly || undefined,
+    text: find.text || undefined,
+    hasImage: find.hasImage || undefined,
+    hasLink: find.hasLink || undefined,
+    status: "published" as const,
+  };
+}
+
 export function toPickDto(row: PickRow): PickDto {
   return {
     id: row.id,
@@ -335,19 +358,7 @@ export function createPickService(storage: Storage, now: () => number = Date.now
       order: FeedSort = "best",
     ) {
       if (category && (!kind || !isCategoryOf(kind, category))) throw badRequest("Unknown category");
-      // A member's feed choice applies to the whole feed only; a kind's own tab shows that kind.
-      const selection = !kind && show ? parseFeedFilters(show.split(",")) : {};
-      const include = Object.entries(selection).map(([k, categories]) => ({ kind: k as PickKind, categories: categories! }));
-      const query = {
-        kind,
-        category,
-        include: toFeedFilters(selection).length ? include : undefined, // "everything" needs no filter
-        myOneOnly: myOneOnly || undefined,
-        text: find.text || undefined,
-        hasImage: find.hasImage || undefined,
-        hasLink: find.hasLink || undefined,
-        status: "published" as const,
-      };
+      const query = feedQuery(kind, category, show, myOneOnly, find);
       // How many match in all comes with page 1 only: later pages don't repeat the count.
       const [rows, total] = await Promise.all([
         storage.listPicks({ ...query, order, limit: FEED_PAGE_SIZE + 1, offset: (page - 1) * FEED_PAGE_SIZE }),

@@ -1,5 +1,5 @@
 import { Show, UserButton, useClerk } from "@clerk/react";
-import { CircleHelp, CircleUserRound, ClipboardCheck, Heart, Home, Layers, LayoutGrid, LogOut, Menu, Plus, Search, Smartphone, UserRound, X } from "lucide-react";
+import { CircleHelp, CircleUserRound, ClipboardCheck, Heart, Home, Layers, LayoutGrid, LibraryBig, LogOut, Menu, Plus, Search, Smartphone, UserRound, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -130,6 +130,9 @@ function MobileMenu() {
           <MenuLink href="/" icon={Home}>
             Feed
           </MenuLink>
+          <MenuLink href="/collections" icon={LibraryBig}>
+            Collections
+          </MenuLink>
           <MenuLink href="/me" icon={LayoutGrid}>
             My things
           </MenuLink>
@@ -212,6 +215,7 @@ export function SiteHeader() {
           <SearchLink />
           <NavLink href="/">Feed</NavLink>
           <NavLink href="/discover">Discover</NavLink>
+          <NavLink href="/collections">Collections</NavLink>
           <NavLink href="/how-it-works">How it works</NavLink>
           <Show when="signed-in">
             <NavLink href="/me">My things</NavLink>
@@ -237,6 +241,7 @@ export function SiteHeader() {
         <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:hidden">
           <SearchLink />
           <IconLink href="/discover" label="Discover" icon={Layers} />
+          <IconLink href="/collections" label="Collections" icon={LibraryBig} />
           <Show when="signed-in">
             <Button asChild size="icon" className="rounded-full">
               <Link href={newPickHref} aria-label="Share something">
@@ -301,6 +306,9 @@ export function SiteFooter() {
       <div className="container flex flex-col items-center gap-2 py-10 text-center">
         <p className="font-display text-lg italic text-muted-foreground">The one thing you'd tell a friend about — pass it on.</p>
         <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
+          <Link href="/collections" className="underline-offset-4 hover:text-foreground hover:underline">
+            Collections
+          </Link>
           <Link href="/how-it-works" className="underline-offset-4 hover:text-foreground hover:underline">
             How it works
           </Link>

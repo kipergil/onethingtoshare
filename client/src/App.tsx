@@ -28,6 +28,8 @@ const MyPicksPage = page(() => import("@/pages/my-picks"));
 const FavoritesPage = page(() => import("@/pages/favorites"));
 const DiscoverPage = page(() => import("@/pages/discover"));
 const ShareHelpPage = page(() => import("@/pages/share-help"));
+const CollectionsPage = page(() => import("@/pages/collections"));
+const CollectionPage = page(() => import("@/pages/collection"));
 const HowItWorksPage = page(() => import("@/pages/how-it-works"));
 const SearchPage = page(() => import("@/pages/search"));
 const FeedSettingsPage = page(() => import("@/pages/feed-settings"));
@@ -126,6 +128,8 @@ function Routes() {
         </RequireAuth>
       </Route>
       <Route path="/share-help" component={ShareHelpPage} />
+      <Route path="/collections" component={CollectionsPage} />
+      <Route path="/collections/:slug" component={CollectionPage} />
       <Route path="/how-it-works" component={HowItWorksPage} />
       <Route path="/search" component={SearchPage} />
       <Route path="/picks/:id/edit">

@@ -3,7 +3,7 @@ import type { ShareDraft, ShareDraftRequest } from "@shared/share";
 import { keepPreviousData, useMutation, useQuery, useQueryClient, useInfiniteQuery, type QueryClient } from "@tanstack/react-query";
 import type { FeedSort, PickKind, PickStatus } from "@shared/enums";
 import type { ChangeRequestCreateInput, ChangeReviewInput, CommentCreateInput, RemovalRequestInput, PickCreateInput, PickUpdateInput, ProfileUpdateInput } from "@shared/schemas";
-import type { ChangeRequest, ChangeRequestList, StaffMember } from "@shared/types";
+import type { ChangeRequest, ChangeRequestList, CollectionDetailResponse, CollectionsResponse, StaffMember } from "@shared/types";
 import type { ChangeRequestStatus, MemberRole } from "@shared/enums";
 import type { AdjacentResponse, Comment, DiscoverResponse, FavoritesResponse, FeedResponse, FeedSectionsResponse, LikeResponse, LinkPreview, Me, MeResponse, MyPicksResponse, Pick, PickSocial, SimilarResponse, ProfileResponse, UploadedImage } from "@shared/types";
 import { useEffect, useMemo } from "react";
@@ -19,7 +19,38 @@ export const keys = {
   social: (id: string) => ["social", id] as const,
   favorites: ["me", "favorites"] as const,
   discover: (kind?: PickKind) => ["me", "discover", kind ?? "all"] as const,
+  collections: ["collections"] as const,
+  collection: (slug: string) => ["collections", slug] as const,
+  collectionPicks: (slug: string) => ["me", "collections", slug, "picks"] as const,
 };
+
+/** Every collection's summary: public, and the same for everyone. */
+export function useCollections() {
+  const api = useApi();
+  return useQuery({ queryKey: keys.collections, queryFn: () => api.get<CollectionsResponse>("/collections"), staleTime: 5 * 60_000 });
+}
+
+/** One collection's summary and its split by type: public. */
+export function useCollection(slug: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.collection(slug),
+    queryFn: () => api.get<CollectionDetailResponse>(`/collections/${encodeURIComponent(slug)}`),
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** A collection's picks, page by page. Members only: off until signed in. */
+export function useCollectionPicks(slug: string, enabled: boolean) {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: keys.collectionPicks(slug),
+    enabled,
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => api.get<FeedResponse>(`/collections/${encodeURIComponent(slug)}/picks?page=${pageParam}`),
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+  });
+}
 
 /**
  * Discover mode's candidates. Read once per visit: refetching mid-swipe would reshuffle the

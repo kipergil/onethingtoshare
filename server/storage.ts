@@ -21,6 +21,7 @@ export const COLLECTIONS = {
   dislikes: "otts_dislikes",
   comments: "otts_comments",
   changeRequests: "otts_change_requests",
+  collections: "otts_collections",
 } as const;
 
 /** The like's unique key: one like per member per pick, enforced by the database. */
@@ -167,6 +168,27 @@ export type MemberPatch = Partial<Omit<MemberRow, "id" | "external_user_id">>;
 export type PickWrite = Omit<PickRow, "id" | "member" | "date_created" | "date_updated"> & { member: string };
 export type PickPatch = Partial<Omit<PickWrite, "member">>;
 
+/** A curated collection: a saved feed search that editors manage in Directus. */
+export interface CollectionRow {
+  id: string;
+  status: string;
+  position: number | null;
+  slug: string;
+  emoji: string | null;
+  title: string;
+  title_tr: string | null;
+  description: string | null;
+  description_tr: string | null;
+  q: string | null;
+  types: string | null;
+  with_image: boolean | null;
+  with_link: boolean | null;
+  sort: string | null;
+  featured: boolean | null;
+}
+
+const COLLECTION_FIELDS = ["id", "status", "position", "slug", "emoji", "title", "title_tr", "description", "description_tr", "q", "types", "with_image", "with_link", "sort", "featured"];
+
 export interface PickQuery {
   memberId?: string;
   /** Leave out this member's picks. */
@@ -230,7 +252,9 @@ export interface Storage {
   /** How many picks match (only member / status / kind filters, which every schema version has). */
   countPicks(q: Omit<PickQuery, "limit" | "offset" | "order">): Promise<number>;
   /** How many picks of each kind match (kinds with none are absent). */
-  countPicksByKind(q: Pick<PickQuery, "memberId" | "status">): Promise<Record<string, number>>;
+  countPicksByKind(q: Omit<PickQuery, "limit" | "offset" | "order">): Promise<Record<string, number>>;
+  /** Published collections (otts_collections), in their order. Ask hasCollection first. */
+  listCollections(): Promise<CollectionRow[]>;
   getPick(id: string): Promise<PickRow | null>;
   createPick(data: PickWrite): Promise<PickRow>;
   updatePick(id: string, patch: PickPatch): Promise<PickRow>;
@@ -660,9 +684,12 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
       return Number(rows[0]?.count ?? 0);
     },
 
-    async countPicksByKind(q) {
+    async countPicksByKind(query) {
+      const settled = await settle(query);
+      if (!settled) return {};
+      const filter = pickFilter(settled.q, { noImagesColumn: settled.noImagesColumn, noSearchText: settled.noSearchText });
       const rows = await req<Array<{ kind: string; count: string | number }>>(
-        aggregate(P as never, { aggregate: { count: "*" }, groupBy: ["kind"], query: { filter: pickFilter(q) } } as never),
+        aggregate(P as never, { aggregate: { count: "*" }, groupBy: ["kind"], query: { filter } } as never),
       );
       return Object.fromEntries(rows.map((r) => [r.kind, Number(r.count)]));
     },
@@ -745,6 +772,17 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     listDislikes: dislikes.list,
     createDislike: dislikes.create,
     deleteDislike: dislikes.remove,
+
+    async listCollections() {
+      return req<CollectionRow[]>(
+        readItems(COLLECTIONS.collections as never, {
+          fields: COLLECTION_FIELDS,
+          filter: { status: { _eq: "published" } },
+          sort: ["position", "title"],
+          limit: 200,
+        } as never),
+      );
+    },
 
     async listLikedPickIds(memberId, limit) {
       const rows = await req<Array<{ pick: string | null }>>(

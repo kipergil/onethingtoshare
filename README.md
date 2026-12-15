@@ -222,3 +222,12 @@ The suite tests rules rather than plumbing: permission resolution, image rules (
 ### Weekly WhatsApp import
 
 `.github/workflows/whatsapp-import.yml` runs every Monday (and on demand). If an export is waiting in the Drive folder `uk-oburlar-exports`, it posts the new recommendations under **@uk-oburlar** and deletes the file; with no file it stops. The code is in `importer/` (`npm run importer:whatsapp`), the run log is the `otts_import_runs` collection, and setup — the Drive bridge script and the five secrets — is in [`docs/whatsapp-import/README.md`](docs/whatsapp-import/README.md).
+
+## Collections (Seçkiler)
+
+`/collections` lists ready-made feed searches ("Turkish Breakfast Table", "Lidl Gems"…). Each is a row in the Directus collection `otts_collections`: words (`q`), types and tags (`types`, e.g. `place:bakery,place:market`), `with_image` / `with_link`, `sort`, plus titles and descriptions in English and Turkish, an emoji, `position` and `featured`. Only `published` rows with at least one pick are listed.
+
+- **Everyone** sees a collection's summary: its count, types and a mosaic of four covers. **Only signed-in members** get its picks (`GET /api/collections/:slug/picks` answers 401 otherwise).
+- **Editing:** in Directus, under the onethingtoshare folder. Give an editor a Directus user with the role *One Thing to Share Collections Editor*: it can add, edit and delete collections and nothing else. Changes show on the site within about 5 minutes (server cache).
+- **Seed:** `npm run directus:seed:collections` adds the first 25 when missing (admin token). It never changes an existing row; a deleted one comes back, so unpublish instead of deleting.
+

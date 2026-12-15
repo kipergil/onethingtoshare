@@ -1,4 +1,4 @@
-import type { ChangeRequestStatus, ChangeRequestType, MemberRole, PickKind, PickStatus, SuggestableField } from "./enums.js";
+import type { ChangeRequestStatus, ChangeRequestType, FeedSort, MemberRole, PickKind, PickStatus, SuggestableField } from "./enums.js";
 
 export interface PublicMember {
   id: string;
@@ -241,4 +241,46 @@ export interface StaffMember {
   role: MemberRole;
   /** Admin through the Directus is_admin flag: their role can't be changed here. */
   locked: boolean;
+}
+
+/** A collection's feed search, as the feed's own address would carry it. */
+export interface CollectionSearch {
+  q?: string;
+  show?: string;
+  img?: true;
+  link?: true;
+  sort?: FeedSort;
+}
+
+/** A cover for a collection's mosaic: the pick's type and pictures only, never its text. */
+export interface CollectionCover {
+  kind: PickKind;
+  image_url: string | null;
+  images: string[];
+}
+
+/** What everyone sees of a collection, signed in or not. */
+export interface CollectionSummary {
+  slug: string;
+  emoji: string | null;
+  title: string;
+  title_tr: string | null;
+  description: string | null;
+  description_tr: string | null;
+  featured: boolean;
+  /** How many published picks it holds. */
+  count: number;
+  /** The types in it, most first. */
+  kinds: PickKind[];
+  covers: CollectionCover[];
+  search: CollectionSearch;
+}
+
+export interface CollectionsResponse {
+  collections: CollectionSummary[];
+}
+
+export interface CollectionDetailResponse {
+  collection: CollectionSummary;
+  byKind: Array<{ kind: PickKind; count: number }>;
 }
