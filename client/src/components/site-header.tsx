@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useNewPickHref } from "@/lib/new-pick-href";
+import { useSignInHref } from "@/lib/sign-in";
 import { cn } from "@/lib/utils";
 import { FOCUS_SEARCH_EVENT } from "@/lib/feed-search";
 import { isStaffRole } from "@/lib/permissions";
@@ -198,6 +199,7 @@ function AccountMenu() {
 
 export function SiteHeader() {
   const newPickHref = useNewPickHref();
+  const signInLink = useSignInHref();
   return (
     <header className="sticky top-0 z-sticky border-b border-border/70 bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
       <div className="container flex h-16 items-center gap-2 sm:gap-4">
@@ -230,7 +232,7 @@ export function SiteHeader() {
           </Show>
           <Show when="signed-out">
             <Button asChild size="sm" variant="outline" className="ml-2 rounded-full">
-              <Link href="/sign-in">Sign in</Link>
+              <Link href={signInLink}>Sign in</Link>
             </Button>
           </Show>
         </nav>
@@ -251,7 +253,7 @@ export function SiteHeader() {
           {/* Signed out, the logo is the feed and this is the only other thing to do. */}
           <Show when="signed-out">
             <Button asChild size="sm" variant="outline" className="rounded-full">
-              <Link href="/sign-in">Sign in</Link>
+              <Link href={signInLink}>Sign in</Link>
             </Button>
           </Show>
         </div>

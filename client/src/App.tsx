@@ -180,6 +180,8 @@ export default function App() {
       routerPush={(to) => navigate(to)}
       routerReplace={(to) => navigate(to, { replace: true })}
       afterSignOutUrl="/"
+      signInUrl="/sign-in"
+      signUpUrl="/sign-up"
       appearance={{ variables: { borderRadius: "0.75rem", fontFamily: "inherit" } }}
     >
       <QueryClientProvider client={client}>

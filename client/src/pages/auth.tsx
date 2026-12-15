@@ -1,9 +1,6 @@
 import { SignIn, SignUp } from "@clerk/react";
 import { useSearch } from "wouter";
-
-function safeRedirect(raw: string | null) {
-  return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/me";
-}
+import { safeRedirect, signInHref } from "@/lib/sign-in";
 
 export function SignInPage() {
   const redirect = safeRedirect(new URLSearchParams(useSearch()).get("redirect"));
@@ -11,7 +8,7 @@ export function SignInPage() {
     <div className="container flex justify-center py-14">
       <SignIn
         routing="hash"
-        signUpUrl={`/sign-up?redirect=${encodeURIComponent(redirect)}`}
+        signUpUrl={signInHref(redirect, "sign-up")}
         forceRedirectUrl={redirect}
       />
     </div>
@@ -24,7 +21,7 @@ export function SignUpPage() {
     <div className="container flex justify-center py-14">
       <SignUp
         routing="hash"
-        signInUrl={`/sign-in?redirect=${encodeURIComponent(redirect)}`}
+        signInUrl={signInHref(redirect)}
         forceRedirectUrl={redirect}
       />
     </div>
