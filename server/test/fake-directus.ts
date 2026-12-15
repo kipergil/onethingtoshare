@@ -64,6 +64,11 @@ export function currentSchema(): FakeSchema {
     rows: [],
   };
   s.otts_comments = { fields: ["id", "pick", "member", "body", "date_created"], relations: { pick: "otts_picks", member: "otts_members" }, rows: [] };
+  s.otts_collections = {
+    fields: ["id", "status", "position", "slug", "emoji", "title", "title_tr", "description", "description_tr", "q", "types", "with_image", "with_link", "sort", "featured", "date_created", "date_updated"],
+    unique: ["slug"],
+    rows: [],
+  };
   return s;
 }
 

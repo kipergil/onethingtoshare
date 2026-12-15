@@ -85,6 +85,9 @@ export const PICK_KIND_CREATOR: Record<PickKind, { label: string; placeholder: s
 };
 
 export const PICK_STATUSES = ["published", "draft"] as const;
+/** A curated collection: only published ones are shown. */
+export const COLLECTION_STATUSES = ["published", "draft"] as const;
+export type CollectionStatus = (typeof COLLECTION_STATUSES)[number];
 export type PickStatus = (typeof PICK_STATUSES)[number];
 
 export function isPickKind(value: unknown): value is PickKind {

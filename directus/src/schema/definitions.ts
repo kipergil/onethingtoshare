@@ -3,7 +3,18 @@
  * this folder is created or changed — including directus_users: app identities live
  * in otts_members instead of custom fields on the system users table.
  */
-import { CHANGE_REQUEST_STATUSES, CHANGE_REQUEST_TYPES, MEMBER_ROLES, MEMBER_ROLE_LABELS, PICK_KINDS, PICK_KIND_LABELS, PICK_STATUSES } from "../../../shared/enums.js";
+import {
+  CHANGE_REQUEST_STATUSES,
+  CHANGE_REQUEST_TYPES,
+  COLLECTION_STATUSES,
+  FEED_SORTS,
+  FEED_SORT_LABELS,
+  MEMBER_ROLES,
+  MEMBER_ROLE_LABELS,
+  PICK_KINDS,
+  PICK_KIND_LABELS,
+  PICK_STATUSES,
+} from "../../../shared/enums.js";
 import { ALL_CATEGORY_VALUES, MAX_CATEGORIES_PER_PICK } from "../../../shared/categories.js";
 import { MAX_IMAGES_PER_PICK } from "../../../shared/images.js";
 import { MAX_COMPLETENESS } from "../../../shared/completeness.js";
@@ -50,6 +61,7 @@ const changeOwner = m2o("owner", "otts_members", { onDelete: "CASCADE", template
 const changeReviewer = m2o("reviewer", "otts_members", { template: "{{username}}", width: "half", note: "Who approved or rejected it" });
 const changeStatusLabels = { pending: "Pending", approved: "Approved", rejected: "Rejected" } as const;
 const changeTypeLabels = { edit: "Edit", removal: "Removal" } as const;
+const collectionStatusLabels = { published: "Published", draft: "Draft" } as const;
 
 export const COLLECTIONS: CollectionDef[] = [
   {
@@ -248,6 +260,43 @@ export const COLLECTIONS: CollectionDef[] = [
       integerField("weak", { default: 0, width: "half", note: "Skipped: only a passing mention" }),
       integerField("failed", { default: 0, width: "half" }),
       dateCreatedField(),
+    ],
+  },
+  {
+    collection: "otts_collections",
+    schema: {},
+    meta: {
+      group: FOLDER,
+      sort: 8,
+      icon: "collections_bookmark",
+      note: "Collections (Seçkiler): ready-made searches shown on /collections. Editors and admins add and edit them here; a collection is a saved feed search (words, types and tags, flags, sort).",
+      display_template: "{{title}} ({{status}})",
+      hidden: false,
+      sort_field: "position",
+    },
+    fields: [
+      uuidPk(),
+      selectField("status", COLLECTION_STATUSES, { required: true, default: "draft", width: "half", labels: collectionStatusLabels, note: "Only published collections are shown" }),
+      integerField("position", { default: 100, width: "half", note: "Smaller first" }),
+      textField("slug", { required: true, unique: true, maxLength: 60, width: "half", note: "Web address: /collections/<slug> (a-z, 0-9 and dashes)", placeholder: "turkish-breakfast" }),
+      textField("emoji", { maxLength: 8, width: "half", note: "One emoji shown with the title", placeholder: "🍳" }),
+      textField("title", { required: true, maxLength: 80, width: "half", note: "English title" }),
+      textField("title_tr", { maxLength: 80, width: "half", note: "Turkish title" }),
+      longTextField("description", { note: "One or two sentences on what's inside (English)" }),
+      longTextField("description_tr", { note: "The same in Turkish" }),
+      textField("q", { maxLength: 120, width: "half", note: "Search words, as typed in the feed's search box (optional)", placeholder: "kahvalti" }),
+      textField("types", {
+        maxLength: 400,
+        width: "half",
+        note: "Types and tags, comma-separated: a type (recipe) or a type:tag (place:bakery). Empty: every type.",
+        placeholder: "recipe:dessert,recipe:baking",
+      }),
+      booleanField("with_image", { default: false, width: "half", note: "Only picks with a picture" }),
+      booleanField("with_link", { default: false, width: "half", note: "Only picks with a link" }),
+      selectField("sort", FEED_SORTS, { required: true, default: "best", width: "half", labels: FEED_SORT_LABELS }),
+      booleanField("featured", { default: false, width: "half", note: "Shown large at the top" }),
+      dateCreatedField(),
+      dateUpdatedField(),
     ],
   },
 ];

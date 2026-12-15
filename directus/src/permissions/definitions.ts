@@ -24,6 +24,26 @@ export const SERVICE_ROLE = {
   description: "Holds the One Thing to Share Service policy. Assign only the app's service user.",
 };
 
+/**
+ * Editors of the Collections (Seçkiler): people with a Directus panel login who add and edit
+ * otts_collections, and nothing else. Give an app editor or admin a Directus user with this role.
+ */
+export const COLLECTIONS_EDITOR_POLICY = {
+  name: `${APP_NAME} Collections Editor`,
+  icon: "collections_bookmark",
+  description: "Panel login to add, edit and remove One Thing to Share collections (otts_collections). No other collection, no admin.",
+  admin_access: false,
+  app_access: true,
+  enforce_tfa: false,
+  ip_access: null,
+};
+
+export const COLLECTIONS_EDITOR_ROLE = {
+  name: `${APP_NAME} Collections Editor`,
+  icon: "collections_bookmark",
+  description: "Holds the One Thing to Share Collections Editor policy. Assign to people who curate the app's collections.",
+};
+
 export interface PermissionDef {
   collection: string;
   action: "create" | "read" | "update" | "delete";
@@ -147,4 +167,10 @@ const COLLECTION_PERMISSIONS: PermissionDef[] = [
   }),
   P("otts_change_requests", "update", { validation: { status: { _in: [...CHANGE_REQUEST_STATUSES] } } }),
   P("otts_change_requests", "delete"),
+  P("otts_collections", "read"),
 ];
+
+/** What a collections editor may do: everything on otts_collections, nothing else. */
+export const COLLECTIONS_EDITOR_PERMISSIONS: PermissionDef[] = (["create", "read", "update", "delete"] as const).map((action) =>
+  P("otts_collections", action, action === "create" ? { validation: { _and: [{ slug: { _submitted: true } }, { title: { _submitted: true } }] } } : {}),
+);
