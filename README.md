@@ -1,4 +1,6 @@
-# One Thing to Share
+# Oburpedia
+
+_Code name and Directus names: One Thing to Share (`otts_` collections, "One Thing to Share …" policies). The site is branded Oburpedia._
 
 A place where people share the things they would recommend: a film, a book, a place, a service, an activity, a supermarket product… The home page is a feed of everyone's things, filterable by kind. Each member has a profile laid out like a poster ("Favourites — A film and a book"). Members manage their own things.
 

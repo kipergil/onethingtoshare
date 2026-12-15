@@ -111,7 +111,7 @@ export const FLOWS: FlowDef[] = [
           type: "markdown",
           subject: "{{mail.subject}}: {{pick.title}}",
           body: [
-            "**@{{suggester.username}}** {{mail.action}} **{{pick.title}}** on One Thing to Share.",
+            "**@{{suggester.username}}** {{mail.action}} **{{pick.title}}** on Oburpedia.",
             "",
             "{{mail.detail}}",
             "",

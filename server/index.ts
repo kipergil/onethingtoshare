@@ -35,7 +35,7 @@ async function main() {
     });
   }
 
-  app.listen(port, () => console.log(`One Thing to Share on http://localhost:${port}`));
+  app.listen(port, () => console.log(`Oburpedia on http://localhost:${port}`));
 }
 
 main();

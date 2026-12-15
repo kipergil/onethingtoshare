@@ -1,7 +1,7 @@
 {
-  "name": "One Thing to Share",
-  "short_name": "One Thing",
-  "description": "Share the one film, book, place or find you'd tell everyone about.",
+  "name": "Oburpedia",
+  "short_name": "Oburpedia",
+  "description": "The food, shops, places, recipes and finds a group of friends swear by, searchable in one place.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

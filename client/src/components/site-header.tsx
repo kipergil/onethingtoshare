@@ -3,7 +3,6 @@ import { CircleHelp, CircleUserRound, ClipboardCheck, Heart, Home, Layers, Layou
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { BrandTicker } from "@/components/brand-ticker";
 import { useNewPickHref } from "@/lib/new-pick-href";
 import { cn } from "@/lib/utils";
 import { FOCUS_SEARCH_EVENT } from "@/lib/feed-search";
@@ -204,11 +203,10 @@ export function SiteHeader() {
       <div className="container flex h-16 items-center gap-2 sm:gap-4">
         <Link
           href="/"
-          aria-label="One Thing to Share — home"
+          aria-label="Oburpedia — home"
           className="label-caps min-w-0 truncate rounded-md text-[0.8rem] tracking-[0.22em] text-foreground"
         >
-          One <BrandTicker />
-          <span className="hidden sm:inline"> to Share</span>
+          Oburpedia
         </Link>
         <span className="rule hidden md:block" />
 
