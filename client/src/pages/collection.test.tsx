@@ -51,10 +51,11 @@ afterEach(() => {
 describe("CollectionPage", () => {
   it("shows a signed-out visitor the summary and a way in, and never asks for the picks", async () => {
     auth.isSignedIn = false;
+    window.history.replaceState(null, "", "/collections/bakeries?q=simit");
     const fetchMock = renderPage();
     expect(await screen.findByRole("heading", { level: 1, name: /Bakeries & Patisseries/ })).toBeInTheDocument();
     expect(screen.getByText("Fırınlar & Pastaneler")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Sign in to see all 89 picks/ })).toHaveAttribute("href", expect.stringContaining("/sign-in?redirect="));
+    expect(screen.getByRole("link", { name: /Sign in to see all 89 picks/ })).toHaveAttribute("href", "/sign-in?redirect=%2Fcollections%2Fbakeries%3Fq%3Dsimit");
     expect(screen.getByText("For members")).toBeInTheDocument();
     expect(screen.queryByText("Öz Taş Fırın")).not.toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/picks"))).toBe(false);

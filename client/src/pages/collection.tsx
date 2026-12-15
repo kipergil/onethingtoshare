@@ -1,6 +1,7 @@
 import { useAuth } from "@clerk/react";
 import { ArrowRight, Lock } from "lucide-react";
 import { Link, useLocation, useSearch } from "wouter";
+import { signInHref } from "@/lib/sign-in";
 import { PICK_KIND_LABELS } from "@shared/enums";
 import type {
   CollectionCover as CoverPicture,
@@ -46,7 +47,8 @@ export default function CollectionPage({
 }) {
   const slug = params.slug;
   const [location, navigate] = useLocation();
-  const refine = readRefine(useSearch());
+  const search = useSearch();
+  const refine = readRefine(search);
   const refined = Boolean(refine.q || refine.kind || refine.sort);
   const { isLoaded, isSignedIn } = useAuth();
   const detail = useCollection(slug);
@@ -77,7 +79,7 @@ export default function CollectionPage({
   }
 
   const loaded = picks.data?.pages.flatMap((p) => p.picks) ?? [];
-  const signIn = `/sign-in?redirect=${encodeURIComponent(location)}`;
+  const signIn = signInHref(search ? `${location}?${search}` : location);
 
   return (
     <div className="container py-10 sm:py-14">

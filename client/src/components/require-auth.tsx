@@ -1,3 +1,4 @@
+import { signInHref } from "@/lib/sign-in";
 import { useAuth } from "@clerk/react";
 import { Redirect, useLocation, useSearch } from "wouter";
 import { FormSkeleton } from "./skeletons";
@@ -15,6 +16,6 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-  if (!isSignedIn) return <Redirect to={`/sign-in?redirect=${encodeURIComponent(search ? `${location}?${search}` : location)}`} />;
+  if (!isSignedIn) return <Redirect to={signInHref(search ? `${location}?${search}` : location)} />;
   return <>{children}</>;
 }
