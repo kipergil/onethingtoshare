@@ -253,7 +253,9 @@ variable `signed_in` says whether the visitor is signed in. In the container:
 3. In GA4, register those parameters as custom dimensions (`results` as a metric).
 
 Steps 2's variables, trigger and tag are in `docs/analytics/gtm-oburpedia-events.json`: in Tag Manager,
-Admin → Import Container → that file → the existing workspace → **Merge** (rename conflicts), then Submit → Publish.
+Admin → Import Container → that file → the existing workspace → **Merge** (rename conflicts), then Submit → Publish. Step 3
+is `docs/analytics/ga4-setup.gs`: a Google Apps Script (instructions at its top) that registers the custom
+dimensions and metrics and sets data retention to 14 months; it only adds what's missing.
 
 ## Collections (Seçkiler)
 
