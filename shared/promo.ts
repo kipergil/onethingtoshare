@@ -40,7 +40,7 @@ export const PROMO: PromoSection = {
       title: "Turkish Events UK",
       description:
         "Turkish events across the UK in one place: concerts, talks, film, sport and community gatherings.",
-      url: "https://github.com/kipergil/turkish-events-uk",
+      url: "https://turkish-events-uk.vercel.app",
       visible: true,
     },
     {
@@ -49,7 +49,7 @@ export const PROMO: PromoSection = {
       title: "Turkish Health Network UK",
       description:
         "A directory and map of Turkish-speaking doctors, dentists, therapists, clinics and pharmacies across the UK.",
-      url: "https://github.com/kipergil/turkish-health-network-uk",
+      url: "https://turkish-health-network-uk.vercel.app",
       visible: true,
     },
     {
@@ -58,7 +58,7 @@ export const PROMO: PromoSection = {
       title: "Michelin Guide Türkiye 2027",
       description:
         "An interactive map of all 286 restaurants in the Michelin Guide Türkiye 2027, searchable by city, region and award.",
-      url: "https://github.com/kipergil/michelin-guide-turkiye-2027",
+      url: "https://michelin-guide-turkiye-2027.vercel.app",
       visible: true,
     },
     {
@@ -67,7 +67,7 @@ export const PROMO: PromoSection = {
       title: "London Guide",
       description:
         "A short guide to the places to see and things to do in London.",
-      url: "https://github.com/kipergil/london-tourist-guide",
+      url: "https://london-tourist-guide.vercel.app",
       visible: true,
     },
     {
