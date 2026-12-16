@@ -153,7 +153,7 @@ export default function HowItWorksPage() {
             <Show when="signed-in">
               <Button asChild size="lg" className="rounded-full">
                 <Link href={newPickHref}>
-                  Share your one thing <ArrowRight />
+                  Share a pick <ArrowRight />
                 </Link>
               </Button>
             </Show>
@@ -275,7 +275,7 @@ export default function HowItWorksPage() {
       </section>
 
       <section className="mt-16 rounded-2xl bg-primary px-6 py-10 text-center text-primary-foreground sm:px-10">
-        <h2 className="type-section-title">What's the one thing you'd pass on?</h2>
+        <h2 className="type-section-title">What would you pass on?</h2>
         <p className="mx-auto mt-3 max-w-xl text-primary-foreground/80">
           Someone out there is looking for exactly that recommendation. It takes a minute to share.
         </p>

@@ -452,7 +452,7 @@ export function SiteFooter() {
               Oburpedia
             </Link>
             <p className="mt-3 font-display text-lg italic leading-snug text-muted-foreground">
-              The one thing you'd tell a friend about — pass it on.
+              The picks you'd tell a friend about — pass them on.
             </p>
             <p className="mt-3 text-sm text-muted-foreground">
               Food, shops, places, recipes and finds a group of friends swear

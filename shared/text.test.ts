@@ -28,8 +28,8 @@ describe("normalizeLink", () => {
 describe("sharedHeadline", () => {
   it("counts what was shared without naming types", () => {
     expect(sharedHeadline(0)).toBe("Nothing shared yet");
-    expect(sharedHeadline(1)).toBe("One thing worth passing on");
-    expect(sharedHeadline(4)).toBe("4 things worth passing on");
+    expect(sharedHeadline(1)).toBe("One pick worth passing on");
+    expect(sharedHeadline(4)).toBe("4 picks worth passing on");
   });
 });
 

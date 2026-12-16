@@ -194,17 +194,17 @@ describe("FeedPage search", () => {
 });
 
 describe("FeedPage spotlight", () => {
-  it("shows trending, new and most loved above the plain feed", async () => {
+  it("shows trending, new and collections above the plain feed", async () => {
     renderAt("/");
     await screen.findByRole("link", { name: "London Falling" });
     expect(await screen.findByRole("link", { name: "Trending one" })).toHaveAttribute("href", "/p/t1");
-    expect(screen.getByRole("heading", { name: "This week on One Thing" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "This week on Oburpedia" })).toBeInTheDocument();
   });
 
   it("steps aside once someone filters or searches", async () => {
     const { fetchMock } = renderAt("/?types=place,book");
     await screen.findByRole("link", { name: "London Falling" });
-    expect(screen.queryByRole("heading", { name: "This week on One Thing" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "This week on Oburpedia" })).toBeNull();
     expect(fetchMock.mock.calls.some((c) => String(c[0]).startsWith("/api/feed/sections"))).toBe(false);
   });
 });
