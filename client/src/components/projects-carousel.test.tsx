@@ -22,7 +22,7 @@ describe("ProjectsCarousel", () => {
 
   it("moves forward with the next arrow and wraps from the last card to the first", () => {
     render(<ProjectsCarousel />);
-    const next = screen.getByRole("button", { name: "Sonraki proje" });
+    const next = screen.getByRole("button", { name: "Next project" });
     fireEvent.click(next);
     expect(screen.getByText(projects[1].title)).toBeTruthy();
     expect(screen.queryByText(projects[0].title)).toBeNull();
@@ -32,13 +32,13 @@ describe("ProjectsCarousel", () => {
 
   it("moves back with the previous arrow, wrapping from the first card to the last", () => {
     render(<ProjectsCarousel />);
-    fireEvent.click(screen.getByRole("button", { name: "Önceki proje" }));
+    fireEvent.click(screen.getByRole("button", { name: "Previous project" }));
     expect(screen.getByText(projects[projects.length - 1].title)).toBeTruthy();
   });
 
   it("follows the arrow keys when the carousel has focus", () => {
     render(<ProjectsCarousel />);
-    const region = screen.getByRole("region", { name: "Diğer projelerimiz" });
+    const region = screen.getByRole("region", { name: "Other projects" });
     fireEvent.keyDown(region, { key: "ArrowRight" });
     expect(screen.getByText(projects[1].title)).toBeTruthy();
     fireEvent.keyDown(region, { key: "ArrowLeft" });

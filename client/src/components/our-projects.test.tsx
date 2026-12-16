@@ -7,7 +7,7 @@ vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 describe("ProjectGrid", () => {
   it("renders a link per visible project, each in a new tab", () => {
     render(<ProjectGrid />);
-    const links = screen.getAllByRole("link", { name: /Aç/ });
+    const links = screen.getAllByRole("link", { name: /Open/ });
     expect(links.length).toBe(10);
     for (const a of links) {
       expect(a.getAttribute("target")).toBe("_blank");

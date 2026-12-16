@@ -30,40 +30,43 @@ export interface PromoSection {
 
 export const PROMO: PromoSection = {
   visible: true,
-  title: "Diğer projelerimiz",
-  intro: "Oburpedia dışında Türk topluluğu için yaptığım birkaç proje.",
+  title: "Other projects",
+  intro:
+    "A few projects I have built for the Turkish community, outside Oburpedia.",
   projects: [
     {
       id: "turkish-events-uk",
       emoji: "🎉",
-      title: "Türk Etkinlikleri UK",
+      title: "Turkish Events UK",
       description:
-        "İngiltere'deki Türk etkinliklerini tek bir yerde topluyorum.",
+        "Turkish events across the UK in one place: concerts, talks, film, sport and community gatherings.",
       url: "https://github.com/kipergil/turkish-events-uk",
       visible: true,
     },
     {
       id: "turkish-health-network-uk",
       emoji: "🩺",
-      title: "Türk Sağlık Ağı UK",
+      title: "Turkish Health Network UK",
       description:
-        "İngiltere'de yaşayan Türklerin sağlık konularında birbirine yardımcı olduğu bir ağ.",
+        "A directory and map of Turkish-speaking doctors, dentists, therapists, clinics and pharmacies across the UK.",
       url: "https://github.com/kipergil/turkish-health-network-uk",
       visible: true,
     },
     {
       id: "michelin-guide-turkiye-2027",
       emoji: "⭐",
-      title: "Michelin Rehberi Türkiye 2027",
-      description: "Türkiye'deki Michelin restoranları için 2027 rehberi.",
+      title: "Michelin Guide Türkiye 2027",
+      description:
+        "An interactive map of all 286 restaurants in the Michelin Guide Türkiye 2027, searchable by city, region and award.",
       url: "https://github.com/kipergil/michelin-guide-turkiye-2027",
       visible: true,
     },
     {
       id: "london-tourist-guide",
       emoji: "🗺️",
-      title: "Londra Rehberi",
-      description: "Londra'da gezilecek yerler için kısa bir rehber.",
+      title: "London Guide",
+      description:
+        "A short guide to the places to see and things to do in London.",
       url: "https://github.com/kipergil/london-tourist-guide",
       visible: true,
     },
@@ -72,51 +75,52 @@ export const PROMO: PromoSection = {
       emoji: "📸",
       title: "SnapSteal",
       description:
-        "Kıyafet fotoğrafını çek, her parçayı etiketlesin: en yakın eşleşme, daha ucuz benzerleri ve ikinci el bulgular, İngiltere ve Türkiye'deki mağazalardan.",
+        "See it, snap it, steal the look: snap any outfit and SnapSteal tags every piece, with the closest match, cheaper lookalikes and pre-loved finds at UK and Turkish shops.",
       url: "https://snapsteal.xyz",
       visible: true,
     },
     {
       id: "oburlar-favori-mekanlar",
       emoji: "🍽️",
-      title: "Oburların Favori Mekanları",
+      title: "Oburlar Favourite Places",
       description:
-        "UK'de yaşayan oburların önerdiği 535 mekan: restoran, kafe ve sokak lezzetleri.",
+        "535 places recommended by our WhatsApp group of food lovers in the UK: restaurants, cafés and street food.",
       url: "https://maps.app.goo.gl/RyagFgXMqPsjFhJN7",
       visible: true,
     },
     {
       id: "uk-turkish-supermarkets",
       emoji: "🛒",
-      title: "UK Türk Marketleri",
+      title: "UK Turkish Supermarkets",
       description:
-        "İngiltere genelinde 84 Türk marketi, gıda merkezi ve manav, tek haritada.",
+        "84 Turkish supermarkets, food centres and greengrocers across the UK, all on one map.",
       url: "https://maps.app.goo.gl/4Mj8xaYNxqjCC5CN9",
       visible: true,
     },
     {
       id: "uk-baklava-tatli",
       emoji: "🍯",
-      title: "UK Baklava ve Tatlı",
+      title: "UK Baklava & Dessert",
       description:
-        "Baklava, künefe ve Türk tatlıları için İngiltere genelinde 37 yer.",
+        "37 places for baklava, künefe and Turkish desserts across the UK.",
       url: "https://maps.app.goo.gl/2ds6exaBGefK3oBk6",
       visible: true,
     },
     {
       id: "uk-lahmacun-pide",
       emoji: "🥙",
-      title: "UK Lahmacun ve Pide",
-      description: "Taş fırında gerçek lahmacun ve pide için seçilmiş 14 yer.",
+      title: "UK Lahmacun & Pide",
+      description:
+        "14 hand-picked spots for proper stone-oven lahmacun and pide.",
       url: "https://maps.app.goo.gl/o8aZ6p7sxSj6UcdbA",
       visible: true,
     },
     {
       id: "uk-houses-gardens",
       emoji: "🏡",
-      title: "UK Konaklar ve Bahçeler",
+      title: "UK Houses & Gardens",
       description:
-        "Hafta sonu gezileri için İngiltere genelinde 122 konak, kale, park ve National Trust bahçesi.",
+        "122 stately homes, castles, parks and National Trust gardens across the UK, for weekend days out.",
       url: "https://maps.app.goo.gl/aryAd2bTEjGj6eKY7",
       visible: true,
     },
@@ -124,8 +128,8 @@ export const PROMO: PromoSection = {
   kofi: {
     visible: true,
     url: "https://ko-fi.com/kipergil",
-    label: "Ko-fi'de bir kahve ısmarla",
-    text: "Bu projeler gönüllülük ruhuyla yapılıyor. Destek olmak istersen:",
+    label: "Buy me a coffee on Ko-fi",
+    text: "These projects are built for free, in my spare time. If you would like to support them:",
   },
 };
 
