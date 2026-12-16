@@ -252,6 +252,9 @@ variable `signed_in` says whether the visitor is signed in. In the container:
    `direction`, `input`, `collection`, `action`, `type`, `method`, `hidden`, `noun`, `signed_in`).
 3. In GA4, register those parameters as custom dimensions (`results` as a metric).
 
+Steps 2's variables, trigger and tag are in `docs/analytics/gtm-oburpedia-events.json`: in Tag Manager,
+Admin → Import Container → that file → the existing workspace → **Merge** (rename conflicts), then Submit → Publish.
+
 ## Collections (Seçkiler)
 
 `/collections` lists ready-made feed searches ("Turkish Breakfast Table", "Lidl Gems"…). Each is a row in the Directus collection `otts_collections`: words (`q`), types and tags (`types`, e.g. `place:bakery,place:market`), `with_image` / `with_link`, `sort`, plus titles and descriptions in English and Turkish, an emoji, `position` and `featured`. Only `published` rows with at least one pick are listed.
