@@ -190,6 +190,17 @@ export const SEED_COLLECTIONS: Seed[] = [
     sort: "most_liked",
   },
   {
+    slug: "turkish-supermarkets",
+    emoji: "🧺",
+    title: "Turkish Supermarkets",
+    title_tr: "Türk Marketleri",
+    description: "Turkish grocers and supermarkets across the UK: local shops to visit and online stores that deliver.",
+    description_tr: "İngiltere'deki Türk marketleri: gidip alışveriş yapabileceğin dükkânlar ve kapına getiren online marketler.",
+    q: "turkish grocer",
+    types: "service:delivery,place:shop,place:market",
+    sort: "best",
+  },
+  {
     slug: "shops-markets",
     emoji: "🛒",
     title: "Shops & Markets",
