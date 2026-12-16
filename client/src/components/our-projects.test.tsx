@@ -1,15 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { OurProjects } from "./our-projects";
+import { ProjectGrid } from "./our-projects";
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 
-describe("OurProjects", () => {
-  it("renders the configured heading and a link per visible project", () => {
-    render(<OurProjects />);
-    expect(
-      screen.getByRole("heading", { name: "Kendi projelerimiz" }),
-    ).toBeTruthy();
+describe("ProjectGrid", () => {
+  it("renders a link per visible project, each in a new tab", () => {
+    render(<ProjectGrid />);
     const links = screen.getAllByRole("link", { name: /Aç/ });
     expect(links.length).toBe(10);
     for (const a of links) {
@@ -18,8 +15,8 @@ describe("OurProjects", () => {
     }
   });
 
-  it("renders the Ko-fi card with its label", () => {
-    render(<OurProjects />);
+  it("renders the Ko-fi card", () => {
+    render(<ProjectGrid />);
     expect(
       screen.getByRole("link", { name: /Ko-fi/ }).getAttribute("href"),
     ).toBe("https://ko-fi.com/kipergil");

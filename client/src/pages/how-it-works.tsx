@@ -18,7 +18,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Link } from "wouter";
-import { OurProjects } from "@/components/our-projects";
 import { PICK_KINDS } from "@shared/enums";
 import { MAX_CATEGORIES_PER_PICK } from "@shared/categories";
 import { MAX_IMAGES_PER_PICK } from "@shared/images";
@@ -252,7 +251,22 @@ export default function HowItWorksPage() {
         </ul>
       </section>
 
-      <OurProjects />
+      <section
+        aria-labelledby="our-projects-link"
+        className="mt-16 rounded-2xl border border-border bg-paper p-6"
+      >
+        <h2 id="our-projects-link" className="type-section-title">
+          Kendi projelerimiz
+        </h2>
+        <p className="mt-2 text-muted-foreground">
+          Oburpedia dışında Türk topluluğu için yaptığım projeler ve haritalar.
+        </p>
+        <Button asChild variant="outline" className="mt-5 rounded-full">
+          <Link href="/projects">
+            Projeleri gör <ArrowRight />
+          </Link>
+        </Button>
+      </section>
 
       <section aria-labelledby="faq" className="mt-16">
         <h2 id="faq" className="type-section-title">
