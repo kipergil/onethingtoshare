@@ -17,6 +17,7 @@ import { initAnalytics, setSignedIn, track, trackPage } from "@/lib/analytics";
 import { ConsentNotice } from "@/components/consent-notice";
 import { RequireAuth } from "@/components/require-auth";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
+import { ProjectsCarousel } from "@/components/projects-carousel";
 import { TokenContext } from "@/lib/api";
 import { makeQueryClient } from "@/lib/query-client";
 import { usePrefetchCollections } from "@/lib/queries";
@@ -298,12 +299,20 @@ export default function App() {
                 <Routes />
               </Suspense>
             </main>
-            <SiteFooter />
+            <FooterWithHomeProjects />
           </div>
           <ConsentNotice />
           <Analytics />
         </AuthBridge>
       </QueryClientProvider>
     </ClerkProvider>
+  );
+}
+
+/** The footer, with the projects carousel as its last block on the homepage only. */
+function FooterWithHomeProjects() {
+  const [location] = useLocation();
+  return (
+    <SiteFooter>{location === "/" ? <ProjectsCarousel /> : null}</SiteFooter>
   );
 }

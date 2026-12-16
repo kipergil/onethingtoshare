@@ -26,7 +26,6 @@ import {
 } from "@shared/feed";
 import { EmptyState } from "@/components/empty-state";
 import { FeedSpotlight } from "@/components/feed-spotlight";
-import { ProjectsCarousel } from "@/components/projects-carousel";
 import { FLAG_OPTIONS, FilterSheet } from "@/components/filter-sheet";
 import { LoadMore } from "@/components/load-more";
 import { PreviewWall } from "@/components/preview-wall";
@@ -241,7 +240,6 @@ export default function FeedPage() {
       />
 
       {/* Only on the plain feed, above the search: once someone searches or filters, the results are what they want. */}
-      {searching ? null : <ProjectsCarousel />}
       {searching ? null : <FeedSpotlight />}
 
       {/* The search bar stays under the top bar while the page scrolls. */}
