@@ -111,6 +111,15 @@ export const PROMO: PromoSection = {
       url: "https://maps.app.goo.gl/o8aZ6p7sxSj6UcdbA",
       visible: true,
     },
+    {
+      id: "uk-houses-gardens",
+      emoji: "🏡",
+      title: "UK Konaklar ve Bahçeler",
+      description:
+        "Hafta sonu gezileri için İngiltere genelinde 122 konak, kale, park ve National Trust bahçesi.",
+      url: "https://maps.app.goo.gl/aryAd2bTEjGj6eKY7",
+      visible: true,
+    },
   ],
   kofi: {
     visible: true,
