@@ -2,6 +2,7 @@ import { ClerkProvider, useAuth } from "@clerk/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { Route, Switch, useLocation, useSearch } from "wouter";
+import { Analytics } from "@vercel/analytics/react";
 import { arrive, scrollToWhenReady } from "@/lib/nav-memory";
 import { initAnalytics, setSignedIn, track, trackPage } from "@/lib/analytics";
 import { ConsentNotice } from "@/components/consent-notice";
@@ -253,6 +254,7 @@ export default function App() {
             <SiteFooter />
           </div>
           <ConsentNotice />
+          <Analytics />
         </AuthBridge>
       </QueryClientProvider>
     </ClerkProvider>
