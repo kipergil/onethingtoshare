@@ -3,6 +3,8 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { Route, Switch, useLocation, useSearch } from "wouter";
 import { arrive, scrollToWhenReady } from "@/lib/nav-memory";
+import { initAnalytics, setSignedIn, track, trackPage } from "@/lib/analytics";
+import { ConsentNotice } from "@/components/consent-notice";
 import { RequireAuth } from "@/components/require-auth";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { TokenContext } from "@/lib/api";
@@ -97,6 +99,15 @@ function AuthBridge({ children, client }: { children: React.ReactNode; client: R
     if (signedIn !== sentAs.current) client.invalidateQueries({ predicate: (q) => !viewerIndependent(q.queryKey) });
     sentAs.current = signedIn;
   }, [isLoaded, isSignedIn, client]);
+  // Analytics: whether the visitor is signed in, and a "login" when a session starts during the visit.
+  const seen = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (!isLoaded) return;
+    const signedIn = !!isSignedIn;
+    setSignedIn(signedIn);
+    if (seen.current === false && signedIn) track("login");
+    seen.current = signedIn;
+  }, [isLoaded, isSignedIn]);
   const tokenGetter = useCallback(
     () => (isLoaded && isSignedIn ? getToken() : Promise.resolve(null)),
     [getToken, isLoaded, isSignedIn],
@@ -115,6 +126,23 @@ function ScrollToTop() {
     const y = arrive(key);
     if (y !== null) scrollToWhenReady(y);
   }, [key]);
+  return null;
+}
+
+/** One page_view per page (not per keystroke in a search box: the query is part of the page). */
+function AnalyticsPages() {
+  const [location] = useLocation();
+  const search = useSearch();
+  const latest = useRef(search);
+  latest.current = search;
+  useEffect(() => {
+    initAnalytics();
+  }, []);
+  useEffect(() => {
+    // After the page has had a moment to set its title.
+    const t = window.setTimeout(() => trackPage(location, latest.current), 300);
+    return () => window.clearTimeout(t);
+  }, [location]);
   return null;
 }
 
@@ -209,6 +237,7 @@ export default function App() {
       <QueryClientProvider client={client}>
         <AuthBridge client={client}>
           <ScrollToTop />
+          <AnalyticsPages />
           <PrefetchCollections />
           <div className="flex min-h-dvh flex-col">
             <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-toast focus:rounded-md focus:bg-paper focus:px-3 focus:py-2">
@@ -223,6 +252,7 @@ export default function App() {
             </main>
             <SiteFooter />
           </div>
+          <ConsentNotice />
         </AuthBridge>
       </QueryClientProvider>
     </ClerkProvider>

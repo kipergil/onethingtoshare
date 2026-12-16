@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { track } from "@/lib/analytics";
 import { Lock } from "lucide-react";
 import { Link } from "wouter";
 import { remainingAfterPreview } from "@shared/preview";
@@ -12,6 +14,9 @@ export function PreviewWall({ total, shown, noun = "items", className }: { total
   const signIn = useSignInHref();
   const join = useSignInHref("sign-up");
   const remaining = remainingAfterPreview(total, shown);
+  useEffect(() => {
+    if (remaining > 0) track("preview_wall", { where: location.pathname, noun, hidden: remaining });
+  }, [remaining > 0]); // eslint-disable-line react-hooks/exhaustive-deps
   if (remaining === 0) return null;
   return (
     <section aria-labelledby="preview-wall-title" className={`mx-auto mt-10 max-w-xl rounded-2xl border border-border bg-paper p-6 text-center shadow-sm ${className ?? ""}`}>
@@ -27,10 +32,14 @@ export function PreviewWall({ total, shown, noun = "items", className }: { total
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <Button asChild className="rounded-full">
-          <Link href={join}>Join for free</Link>
+          <Link href={join} onClick={() => track("preview_wall_click", { action: "join", where: location.pathname })}>
+            Join for free
+          </Link>
         </Button>
         <Button asChild variant="outline" className="rounded-full">
-          <Link href={signIn}>Sign in</Link>
+          <Link href={signIn} onClick={() => track("preview_wall_click", { action: "sign_in", where: location.pathname })}>
+            Sign in
+          </Link>
         </Button>
       </div>
     </section>

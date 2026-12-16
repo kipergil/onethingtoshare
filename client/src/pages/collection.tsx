@@ -1,4 +1,6 @@
+import { useEffect, useRef } from "react";
 import { useAuth } from "@clerk/react";
+import { listEvent, track } from "@/lib/analytics";
 import { ArrowRight, Lock } from "lucide-react";
 import { Link, useLocation, useSearch } from "wouter";
 import { signInHref } from "@/lib/sign-in";
@@ -62,6 +64,19 @@ export default function CollectionPage({
     navigate(q ? `${location}?${q}` : location, { replace: true });
   };
   const c = detail.data?.collection;
+  // Analytics: the collection opened, then each search or narrowing inside it once its results land.
+  useEffect(() => {
+    if (c) track("view_collection", { collection: c.slug, signed_in: Boolean(isSignedIn) });
+  }, [c?.slug]); // eslint-disable-line react-hooks/exhaustive-deps
+  const refinedTotal = picks.data?.pages[0]?.total;
+  const reported = useRef("");
+  useEffect(() => {
+    if (!c || refinedTotal === undefined || picks.isFetching) return;
+    const ev = listEvent(`collection:${c.slug}`, { q: refine.q ?? "", filters: refine.kind ? [String(refine.kind)] : [], sort: refine.sort ?? undefined }, refinedTotal);
+    if (!ev || ev.key === reported.current) return;
+    reported.current = ev.key;
+    track(ev.name, ev.params);
+  });
 
   if (detail.isLoading) return <CollectionSkeleton />;
   if (detail.isError || !c) {

@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { useAuth } from "@clerk/react";
+import { listEvent, track } from "@/lib/analytics";
 import { ArrowDownUp, Lock, Search as SearchIcon, X } from "lucide-react";
 import { Link, useLocation, useSearch } from "wouter";
 import { COLLECTION_SORTS, COLLECTION_SORT_LABELS, findCollections, isCollectionSort, type CollectionSort } from "@shared/collection-list";
@@ -32,6 +34,15 @@ export default function CollectionsPage() {
   const featured = browsing ? all.filter((c) => c.featured).slice(0, 3) : [];
   const rest = browsing ? all.filter((c) => !featured.includes(c)) : found;
   const signInLink = useSignInHref();
+  // Analytics: a search over the collections, once typing has paused.
+  useEffect(() => {
+    if (!collections.data) return;
+    const t = window.setTimeout(() => {
+      const ev = listEvent("collections", { q, filters: [], sort }, found.length);
+      if (ev) track(ev.name, ev.params);
+    }, 1200);
+    return () => window.clearTimeout(t);
+  }, [q, sort, !!collections.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setParams = (next: { q?: string; sort?: CollectionSort }) => {
     const p = new URLSearchParams();

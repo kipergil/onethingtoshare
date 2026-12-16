@@ -1,4 +1,5 @@
 import { useAuth } from "@clerk/react";
+import { track } from "@/lib/analytics";
 import { Check, Link2, Pencil, PenLine } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "wouter";
@@ -34,6 +35,7 @@ function CopyLinkButton() {
       className="rounded-full"
       onClick={() => {
         const url = window.location.href;
+        track("share", { method: "share" in navigator ? "share_sheet" : "copy_link", content_type: "pick", item_id: url.split("/p/")[1]?.split(/[?#]/)[0] });
         if (navigator.share) {
           void navigator.share({ url }).catch(() => undefined);
           return;
@@ -73,6 +75,11 @@ export default function PickPage() {
   // Previous / Next keep this page mounted: start each item on its first photo.
   useEffect(() => setShown(0), [id]);
   const setMyOne = useSetMyOne(id);
+  // Analytics: one view per pick shown (Previous / Next keep this page mounted).
+  const viewed = pick.data;
+  useEffect(() => {
+    if (viewed) track("view_pick", { item_id: viewed.id, item_name: viewed.title, kind: viewed.kind, tag: viewed.categories?.[0] });
+  }, [viewed?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (pick.error instanceof ApiError && pick.error.status === 404) return <NotFound />;
 
@@ -249,6 +256,7 @@ export default function PickPage() {
                       href={p.link_url}
                       target="_blank"
                       rel="noopener noreferrer nofollow ugc"
+                      onClick={() => track("outbound_click", { link: "source", host: hostOf(p.link_url!), kind: p.kind, item_id: p.id })}
                       className="block truncate underline-offset-4 hover:underline"
                     >
                       {p.link_url}
