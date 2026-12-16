@@ -1,6 +1,15 @@
 import { ClerkProvider, useAuth } from "@clerk/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentType,
+} from "react";
 import { Route, Switch, useLocation, useSearch } from "wouter";
 import { Analytics } from "@vercel/analytics/react";
 import { arrive, scrollToWhenReady } from "@/lib/nav-memory";
@@ -25,8 +34,12 @@ function page(load: () => Promise<{ default: ComponentType<any> }>) {
 const FeedPage = page(() => import("@/pages/feed"));
 const PickPage = page(() => import("@/pages/pick"));
 const ProfilePage = page(() => import("@/pages/profile"));
-const SignInPage = page(() => import("@/pages/auth").then((m) => ({ default: m.SignInPage })));
-const SignUpPage = page(() => import("@/pages/auth").then((m) => ({ default: m.SignUpPage })));
+const SignInPage = page(() =>
+  import("@/pages/auth").then((m) => ({ default: m.SignInPage })),
+);
+const SignUpPage = page(() =>
+  import("@/pages/auth").then((m) => ({ default: m.SignUpPage })),
+);
 const EditPickPage = page(() => import("@/pages/edit-pick"));
 const MyPicksPage = page(() => import("@/pages/my-picks"));
 const FavoritesPage = page(() => import("@/pages/favorites"));
@@ -35,6 +48,7 @@ const ShareHelpPage = page(() => import("@/pages/share-help"));
 const CollectionsPage = page(() => import("@/pages/collections"));
 const CollectionPage = page(() => import("@/pages/collection"));
 const HowItWorksPage = page(() => import("@/pages/how-it-works"));
+const OurProjectsPage = page(() => import("@/pages/our-projects"));
 const SearchPage = page(() => import("@/pages/search"));
 const FeedSettingsPage = page(() => import("@/pages/feed-settings"));
 const NewPickPage = page(() => import("@/pages/new-pick"));
@@ -45,7 +59,10 @@ const ReviewPage = page(() => import("@/pages/review"));
 /** The pages most visits move between, fetched once the browser is idle so the first tap on a card doesn't wait. */
 function usePreloadCommonPages() {
   useEffect(() => {
-    const go = () => [FeedPage, PickPage, ProfilePage].forEach((p) => void p.preload().catch(() => undefined));
+    const go = () =>
+      [FeedPage, PickPage, ProfilePage].forEach(
+        (p) => void p.preload().catch(() => undefined),
+      );
     if (typeof window.requestIdleCallback === "function") {
       const id = window.requestIdleCallback(go, { timeout: 4000 });
       return () => window.cancelIdleCallback(id);
@@ -55,10 +72,13 @@ function usePreloadCommonPages() {
   }, []);
 }
 
-const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as string | undefined;
+const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as
+  | string
+  | undefined;
 
 /** Answers that are the same whoever asks ("More like this" of a published pick). */
-const viewerIndependent = (key: readonly unknown[]) => key[0] === "similar" || key[0] === "sections";
+const viewerIndependent = (key: readonly unknown[]) =>
+  key[0] === "similar" || key[0] === "sections";
 
 /**
  * The moment a pointer or keyboard reaches a link to /collections, fetch that page's code and its
@@ -70,22 +90,32 @@ function PrefetchCollections() {
     let done = false;
     const onIntent = (e: Event) => {
       if (done) return;
-      const a = (e.target as Element | null)?.closest?.('a[href="/collections"], a[href^="/collections?"], a[href^="/collections/"]');
+      const a = (e.target as Element | null)?.closest?.(
+        'a[href="/collections"], a[href^="/collections?"], a[href^="/collections/"]',
+      );
       if (!a) return;
       done = true;
       void CollectionsPage.preload();
       prefetch();
     };
-    for (const type of ["pointerover", "focusin", "touchstart"]) document.addEventListener(type, onIntent, { passive: true });
+    for (const type of ["pointerover", "focusin", "touchstart"])
+      document.addEventListener(type, onIntent, { passive: true });
     return () => {
-      for (const type of ["pointerover", "focusin", "touchstart"]) document.removeEventListener(type, onIntent);
+      for (const type of ["pointerover", "focusin", "touchstart"])
+        document.removeEventListener(type, onIntent);
     };
   }, [prefetch]);
   return null;
 }
 
 /** Feeds the Clerk session token to the API helper; clears cached private data on sign-out. */
-function AuthBridge({ children, client }: { children: React.ReactNode; client: ReturnType<typeof makeQueryClient> }) {
+function AuthBridge({
+  children,
+  client,
+}: {
+  children: React.ReactNode;
+  client: ReturnType<typeof makeQueryClient>;
+}) {
   const { getToken, isSignedIn, isLoaded } = useAuth();
   // Public reads never wait for Clerk: until it has loaded (or if it can't), requests go
   // out anonymously. When the session changes from what those requests were sent as,
@@ -97,7 +127,10 @@ function AuthBridge({ children, client }: { children: React.ReactNode; client: R
     if (!isLoaded) return;
     const signedIn = !!isSignedIn;
     if (!signedIn) client.removeQueries({ queryKey: ["me"] });
-    if (signedIn !== sentAs.current) client.invalidateQueries({ predicate: (q) => !viewerIndependent(q.queryKey) });
+    if (signedIn !== sentAs.current)
+      client.invalidateQueries({
+        predicate: (q) => !viewerIndependent(q.queryKey),
+      });
     sentAs.current = signedIn;
   }, [isLoaded, isSignedIn, client]);
   // Analytics: whether the visitor is signed in, and a "login" when a session starts during the visit.
@@ -113,7 +146,11 @@ function AuthBridge({ children, client }: { children: React.ReactNode; client: R
     () => (isLoaded && isSignedIn ? getToken() : Promise.resolve(null)),
     [getToken, isLoaded, isSignedIn],
   );
-  return <TokenContext.Provider value={tokenGetter}>{children}</TokenContext.Provider>;
+  return (
+    <TokenContext.Provider value={tokenGetter}>
+      {children}
+    </TokenContext.Provider>
+  );
 }
 
 /** A new page starts at the top; going back (or forward) returns to where it was left. */
@@ -182,6 +219,7 @@ function Routes() {
       <Route path="/collections" component={CollectionsPage} />
       <Route path="/collections/:slug" component={CollectionPage} />
       <Route path="/how-it-works" component={HowItWorksPage} />
+      <Route path="/projects" component={OurProjectsPage} />
       <Route path="/search" component={SearchPage} />
       <Route path="/picks/:id/edit">
         <RequireAuth>
@@ -220,8 +258,12 @@ export default function App() {
   if (!PUBLISHABLE_KEY) {
     return (
       <div className="container py-24">
-        <h1 className="font-display text-4xl font-semibold">Configuration needed</h1>
-        <p className="mt-3 text-muted-foreground">Set VITE_CLERK_PUBLISHABLE_KEY (see .env.example) and rebuild.</p>
+        <h1 className="font-display text-4xl font-semibold">
+          Configuration needed
+        </h1>
+        <p className="mt-3 text-muted-foreground">
+          Set VITE_CLERK_PUBLISHABLE_KEY (see .env.example) and rebuild.
+        </p>
       </div>
     );
   }
@@ -233,7 +275,9 @@ export default function App() {
       afterSignOutUrl="/"
       signInUrl="/sign-in"
       signUpUrl="/sign-up"
-      appearance={{ variables: { borderRadius: "0.75rem", fontFamily: "inherit" } }}
+      appearance={{
+        variables: { borderRadius: "0.75rem", fontFamily: "inherit" },
+      }}
     >
       <QueryClientProvider client={client}>
         <AuthBridge client={client}>
@@ -241,7 +285,10 @@ export default function App() {
           <AnalyticsPages />
           <PrefetchCollections />
           <div className="flex min-h-dvh flex-col">
-            <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-toast focus:rounded-md focus:bg-paper focus:px-3 focus:py-2">
+            <a
+              href="#main"
+              className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-toast focus:rounded-md focus:bg-paper focus:px-3 focus:py-2"
+            >
               Skip to content
             </a>
             <SiteHeader />

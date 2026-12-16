@@ -465,6 +465,7 @@ export function SiteFooter() {
               <FooterLink href="/">Feed</FooterLink>
               <FooterLink href="/discover">Discover</FooterLink>
               <FooterLink href="/collections">Collections</FooterLink>
+              <FooterLink href="/projects">Diğer projelerimiz</FooterLink>
             </FooterColumn>
 
             <FooterColumn title="Your account">
