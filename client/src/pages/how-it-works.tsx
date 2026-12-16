@@ -18,6 +18,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Link } from "wouter";
+import { OurProjects } from "@/components/our-projects";
 import { PICK_KINDS } from "@shared/enums";
 import { MAX_CATEGORIES_PER_PICK } from "@shared/categories";
 import { MAX_IMAGES_PER_PICK } from "@shared/images";
@@ -47,7 +48,11 @@ const STEPS: Array<{ title: string; body: React.ReactNode }> = [
   },
 ];
 
-const FEATURES: Array<{ icon: React.ComponentType<{ className?: string }>; title: string; body: React.ReactNode }> = [
+const FEATURES: Array<{
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  body: React.ReactNode;
+}> = [
   {
     icon: ClipboardPaste,
     title: "Paste anything",
@@ -103,8 +108,12 @@ const FEATURES: Array<{ icon: React.ComponentType<{ className?: string }>; title
     title: "Share from your phone",
     body: (
       <>
-        Add the app to your home screen and send things to it from WhatsApp, Instagram or any app's share menu.{" "}
-        <Link href="/share-help" className="font-semibold text-accent underline-offset-4 hover:underline">
+        Add the app to your home screen and send things to it from WhatsApp,
+        Instagram or any app's share menu.{" "}
+        <Link
+          href="/share-help"
+          className="font-semibold text-accent underline-offset-4 hover:underline"
+        >
           Set it up
         </Link>
       </>
@@ -123,10 +132,22 @@ const FEATURES: Array<{ icon: React.ComponentType<{ className?: string }>; title
 ];
 
 const FAQ: Array<{ q: string; a: string }> = [
-  { q: "Is it free?", a: "Yes. Every feature is free for everyone, with no limits on what you share." },
-  { q: "What can I share?", a: "Anything you'd genuinely recommend that fits one of the types — from something to watch, read or listen to, to a place, a service, a product, a recipe or something to wear." },
-  { q: "Who can see what I share?", a: "Published items are public, so anyone with the link can see them. Drafts are only visible to you." },
-  { q: "Can I change my mind?", a: "Of course. Edit or delete anything from My things, and remove your likes and comments at any time." },
+  {
+    q: "Is it free?",
+    a: "Yes. Every feature is free for everyone, with no limits on what you share.",
+  },
+  {
+    q: "What can I share?",
+    a: "Anything you'd genuinely recommend that fits one of the types — from something to watch, read or listen to, to a place, a service, a product, a recipe or something to wear.",
+  },
+  {
+    q: "Who can see what I share?",
+    a: "Published items are public, so anyone with the link can see them. Drafts are only visible to you.",
+  },
+  {
+    q: "Can I change my mind?",
+    a: "Of course. Edit or delete anything from My things, and remove your likes and comments at any time.",
+  },
 ];
 
 export default function HowItWorksPage() {
@@ -144,8 +165,8 @@ export default function HowItWorksPage() {
         title="Recommendations from people, not algorithms."
         description={
           <p>
-            Oburpedia is where we pass on what we really love: a recipe, a shop, a film, a place. Each pick comes with a reason, from
-            people we know.
+            Oburpedia is where we pass on what we really love: a recipe, a shop,
+            a film, a place. Each pick comes with a reason, from people we know.
           </p>
         }
         actions={
@@ -164,7 +185,12 @@ export default function HowItWorksPage() {
                 </Link>
               </Button>
             </Show>
-            <Button asChild size="lg" variant="outline" className="rounded-full">
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="rounded-full"
+            >
               <Link href="/">Browse the feed</Link>
             </Button>
           </>
@@ -178,7 +204,9 @@ export default function HowItWorksPage() {
         <ol className="mt-6 grid gap-4 sm:grid-cols-2">
           {STEPS.map((s, i) => (
             <li key={s.title} className="rounded-xl bg-card p-5 shadow-sm">
-              <span className="font-display text-3xl font-semibold text-accent tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+              <span className="font-display text-3xl font-semibold text-accent tabular-nums">
+                {String(i + 1).padStart(2, "0")}
+              </span>
               <h3 className="type-panel-title mt-2">{s.title}</h3>
               <p className="mt-1.5 text-sm text-foreground/80">{s.body}</p>
             </li>
@@ -191,7 +219,8 @@ export default function HowItWorksPage() {
           What you can share
         </h2>
         <p className="mt-2 max-w-2xl text-foreground/80">
-          {PICK_KINDS.length} types, each with its own tags. If you'd recommend it, there's a place for it.
+          {PICK_KINDS.length} types, each with its own tags. If you'd recommend
+          it, there's a place for it.
         </p>
         <ul className="mt-5 flex flex-wrap gap-2">
           {PICK_KINDS.map((k) => (
@@ -223,6 +252,8 @@ export default function HowItWorksPage() {
         </ul>
       </section>
 
+      <OurProjects />
+
       <section aria-labelledby="faq" className="mt-16">
         <h2 id="faq" className="type-section-title">
           Questions
@@ -243,31 +274,48 @@ export default function HowItWorksPage() {
         className="mt-16 scroll-mt-24 rounded-2xl border border-border bg-paper p-6 sm:p-8"
       >
         <div className="flex items-start gap-3">
-          <ShieldCheck aria-hidden className="mt-1 size-6 shrink-0 text-primary" />
+          <ShieldCheck
+            aria-hidden
+            className="mt-1 size-6 shrink-0 text-primary"
+          />
           <div>
             <h2 id="good-to-know-title" className="type-section-title">
               Good to know before you rely on a thing
             </h2>
             <p className="mt-3 text-foreground/80">
-              Everything here is shared by people, not checked by us. Many things were brought in from friendly
-              WhatsApp group chats, so think of them as a tip from a friend: a great place to start, not the final word.
+              Everything here is shared by people, not checked by us. Many
+              things were brought in from friendly WhatsApp group chats, so
+              think of them as a tip from a friend: a great place to start, not
+              the final word.
             </p>
             <ul className="mt-4 space-y-2 text-sm text-foreground/80">
               <li>
-                <strong className="text-foreground">Details can be out of date.</strong> Prices change, shops close and
-                products get new recipes.
+                <strong className="text-foreground">
+                  Details can be out of date.
+                </strong>{" "}
+                Prices change, shops close and products get new recipes.
               </li>
               <li>
-                <strong className="text-foreground">Links and pictures may not match.</strong> Some were found
-                automatically, so the page or photo might be for a similar item rather than the exact one.
+                <strong className="text-foreground">
+                  Links and pictures may not match.
+                </strong>{" "}
+                Some were found automatically, so the page or photo might be for
+                a similar item rather than the exact one.
               </li>
               <li>
-                <strong className="text-foreground">Do a quick check of your own.</strong> Use the Find it buttons on a
-                thing to look it up, read a few reviews, and check allergens, opening hours or prices before you buy or go.
+                <strong className="text-foreground">
+                  Do a quick check of your own.
+                </strong>{" "}
+                Use the Find it buttons on a thing to look it up, read a few
+                reviews, and check allergens, opening hours or prices before you
+                buy or go.
               </li>
               <li>
-                <strong className="text-foreground">Spot something wrong?</strong> Tap{" "}
-                <em>Suggest a change</em> or <em>Request removal</em> on the thing, and you'll help the next person too.
+                <strong className="text-foreground">
+                  Spot something wrong?
+                </strong>{" "}
+                Tap <em>Suggest a change</em> or <em>Request removal</em> on the
+                thing, and you'll help the next person too.
               </li>
             </ul>
           </div>
@@ -277,9 +325,15 @@ export default function HowItWorksPage() {
       <section className="mt-16 rounded-2xl bg-primary px-6 py-10 text-center text-primary-foreground sm:px-10">
         <h2 className="type-section-title">What would you pass on?</h2>
         <p className="mx-auto mt-3 max-w-xl text-primary-foreground/80">
-          Someone out there is looking for exactly that recommendation. It takes a minute to share.
+          Someone out there is looking for exactly that recommendation. It takes
+          a minute to share.
         </p>
-        <Button asChild size="lg" variant="secondary" className="mt-6 rounded-full">
+        <Button
+          asChild
+          size="lg"
+          variant="secondary"
+          className="mt-6 rounded-full"
+        >
           <Link href={newPickHref}>
             Share it now <ArrowRight />
           </Link>

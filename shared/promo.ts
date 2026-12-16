@@ -1,0 +1,96 @@
+/**
+ * "Our own projects" on the How it works page. Plain data, edited by hand: set `visible` to false to
+ * hide a project or the Ko-fi card, or `section.visible` to hide the whole section. When nothing is
+ * left to show, the section hides itself (see promoContent).
+ */
+
+export interface PromoProject {
+  id: string;
+  emoji: string;
+  title: string;
+  description: string;
+  url: string;
+  visible: boolean;
+}
+
+export interface PromoKofi {
+  visible: boolean;
+  url: string;
+  label: string;
+  text: string;
+}
+
+export interface PromoSection {
+  visible: boolean;
+  title: string;
+  intro: string;
+  projects: PromoProject[];
+  kofi: PromoKofi;
+}
+
+export const PROMO: PromoSection = {
+  visible: true,
+  title: "Kendi projelerimiz",
+  intro: "Oburpedia dışında Türk topluluğu için yaptığım birkaç proje.",
+  projects: [
+    {
+      id: "turkish-events-uk",
+      emoji: "🎉",
+      title: "Türk Etkinlikleri UK",
+      description:
+        "İngiltere'deki Türk etkinliklerini tek bir yerde topluyorum.",
+      url: "https://github.com/kipergil/turkish-events-uk",
+      visible: true,
+    },
+    {
+      id: "turkish-health-network-uk",
+      emoji: "🩺",
+      title: "Türk Sağlık Ağı UK",
+      description:
+        "İngiltere'de yaşayan Türklerin sağlık konularında birbirine yardımcı olduğu bir ağ.",
+      url: "https://github.com/kipergil/turkish-health-network-uk",
+      visible: true,
+    },
+    {
+      id: "michelin-guide-turkiye-2027",
+      emoji: "⭐",
+      title: "Michelin Rehberi Türkiye 2027",
+      description: "Türkiye'deki Michelin restoranları için 2027 rehberi.",
+      url: "https://github.com/kipergil/michelin-guide-turkiye-2027",
+      visible: true,
+    },
+    {
+      id: "london-tourist-guide",
+      emoji: "🗺️",
+      title: "Londra Rehberi",
+      description: "Londra'da gezilecek yerler için kısa bir rehber.",
+      url: "https://github.com/kipergil/london-tourist-guide",
+      visible: true,
+    },
+  ],
+  kofi: {
+    visible: true,
+    url: "https://ko-fi.com/kipergil",
+    label: "Ko-fi'de bir kahve ısmarla",
+    text: "Bu projeler gönüllülük ruhuyla yapılıyor. Destek olmak istersen:",
+  },
+};
+
+export interface PromoContent {
+  projects: PromoProject[];
+  kofi: PromoKofi | null;
+}
+
+/**
+ * What the section shows, or null when it should be hidden: the section is switched off, or no
+ * project and no Ko-fi card is left visible.
+ */
+export function promoContent(
+  section: PromoSection = PROMO,
+): PromoContent | null {
+  if (!section.visible) return null;
+  const projects = section.projects.filter((p) => p.visible);
+  const kofi = section.kofi.visible ? section.kofi : null;
+  if (projects.length === 0 && !kofi) return null;
+  return { projects, kofi };
+}

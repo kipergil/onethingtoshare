@@ -239,14 +239,14 @@ are sent; profile paths are reported as `/u/:username`.
 With Tag Manager every event is a data layer push, e.g. `{ event: "search", search_term: "simit", results: 12 }`.
 Events: `page_view`, `search`, `filter`, `sort`, `view_pick`, `like`/`unlike`, `dislike`/`undislike`,
 `comment`, `share`, `outbound_click`, `step`, `discover_swipe`, `discover_kind`, `view_collection`,
-`preview_wall`, `preview_wall_click`, `load_more`, `create_pick`, `change_request`, `login`; the data layer
+`preview_wall`, `preview_wall_click`, `promo_click`, `load_more`, `create_pick`, `change_request`, `login`; the data layer
 variable `signed_in` says whether the visitor is signed in. In the container:
 
 1. **Google tag** with the GA4 Measurement ID (`G-7LL3LYPPGT`), trigger *Initialization – All Pages*. It
    counts page views itself (GA4 enhanced measurement follows the app's route changes), so the app's own
    `page_view` push is left out of the event tag below; it is there for containers that want to use it instead.
 2. **GA4 Event tag**: Event Name `{{Event}}`, trigger a *Custom Event* with regex
-   `^(search|filter|sort|view_pick|un?like|un?dislike|comment|share|outbound_click|step|discover_swipe|discover_kind|view_collection|preview_wall|preview_wall_click|load_more|create_pick|change_request|login)$`,
+   `^(search|filter|sort|view_pick|un?like|un?dislike|comment|share|outbound_click|step|discover_swipe|discover_kind|view_collection|preview_wall|preview_wall_click|promo_click|load_more|create_pick|change_request|login)$`,
    and event parameters from *Data Layer Variables* of the same names (`search_term`, `results`,
    `no_results`, `where`, `filters`, `flags`, `sort`, `item_id`, `item_name`, `kind`, `tag`, `link`, `host`,
    `direction`, `input`, `collection`, `action`, `type`, `method`, `hidden`, `noun`, `signed_in`).

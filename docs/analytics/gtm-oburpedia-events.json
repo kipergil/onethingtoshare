@@ -404,7 +404,7 @@
               {
                 "type": "TEMPLATE",
                 "key": "arg1",
-                "value": "^(search|filter|sort|view_pick|un?like|un?dislike|comment|share|outbound_click|step|discover_swipe|discover_kind|view_collection|preview_wall|preview_wall_click|load_more|create_pick|change_request|login)$"
+                "value": "^(search|filter|sort|view_pick|un?like|un?dislike|comment|share|outbound_click|step|discover_swipe|discover_kind|view_collection|preview_wall|preview_wall_click|promo_click|load_more|create_pick|change_request|login)$"
               }
             ]
           }
