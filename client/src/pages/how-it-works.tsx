@@ -144,8 +144,8 @@ export default function HowItWorksPage() {
         title="Recommendations from people, not algorithms."
         description={
           <p>
-            Oburpedia is where people pass on the things they genuinely rate — one at a time, with a reason. No sponsored lists, no
-            endless top tens: just the thing you'd tell a friend about, and the things your friends would tell you.
+            Oburpedia is where we pass on what we really love: a recipe, a shop, a film, a place. Each pick comes with a reason, from
+            people we know.
           </p>
         }
         actions={
