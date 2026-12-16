@@ -1,11 +1,18 @@
 /**
- * Google Analytics 4, loaded only when VITE_GA_MEASUREMENT_ID is set (a public "G-…" id, safe in the
- * browser). Consent Mode v2: nothing is stored on the visitor's device until they accept the cookie
- * notice; before that Google only receives cookieless, anonymous pings. Never send names, emails or
- * member ids: events carry what was done (a search, a like, a swipe), not who did it.
+ * Google Analytics, through Google Tag Manager (VITE_GTM_ID, "GTM-…") or straight to GA4
+ * (VITE_GA_MEASUREMENT_ID, "G-…"). Both ids are public and safe in the browser; with neither set
+ * nothing is loaded. Consent Mode v2: nothing is stored on the visitor's device until they accept
+ * the cookie notice; before that Google only receives cookieless, anonymous pings. Never send names,
+ * emails or member ids: events carry what was done (a search, a like, a swipe), not who did it.
+ *
+ * With Tag Manager, each event is a data layer push { event: "search", search_term: "simit", … };
+ * the container's GA4 tags turn them into GA4 events (see README, "Analytics").
  */
 
-export const GA_ID = (import.meta.env.VITE_GA_MEASUREMENT_ID ?? "").trim();
+const GTM_ID = (import.meta.env.VITE_GTM_ID ?? "").trim();
+const GA4_ID = (import.meta.env.VITE_GA_MEASUREMENT_ID ?? "").trim();
+/** The tag in use, if any: a Tag Manager container wins over a direct GA4 id. */
+export const GA_ID = GTM_ID || GA4_ID;
 export const CONSENT_KEY = "oburpedia:analytics-consent";
 export type Consent = "granted" | "denied";
 
@@ -17,7 +24,9 @@ declare global {
   }
 }
 
-let started = false;
+let mode: "gtm" | "gtag" | null = null;
+/** Parameters of the last Tag Manager event, cleared on the next so they don't carry over. */
+let lastKeys: string[] = [];
 
 export function storedConsent(): Consent | null {
   try {
@@ -28,27 +37,34 @@ export function storedConsent(): Consent | null {
   }
 }
 
-/** Starts GA once. Page views are sent by trackPage (the app is a single-page app). */
+/** Starts the tag once. Page views are sent by trackPage (the app is a single-page app). */
 export function initAnalytics(id = GA_ID): boolean {
-  if (!id || started || typeof window === "undefined") return started;
-  started = true;
+  if (!id || mode || typeof window === "undefined") return mode !== null;
+  mode = /^GTM-/i.test(id) ? "gtm" : "gtag";
+  lastKeys = [];
   window.dataLayer = window.dataLayer ?? [];
-  // gtag must push the arguments object itself, not an array: that is what gtag.js reads.
+  // gtag must push the arguments object itself, not an array: that is what gtag.js and GTM read.
   window.gtag = function gtag() {
     // eslint-disable-next-line prefer-rest-params
     window.dataLayer!.push(arguments);
   };
+  // Consent first, before any tag can fire.
   window.gtag("consent", "default", {
     analytics_storage: storedConsent() === "granted" ? "granted" : "denied",
     ad_storage: "denied",
     ad_user_data: "denied",
     ad_personalization: "denied",
   });
-  window.gtag("js", new Date());
-  window.gtag("config", id, { send_page_view: false });
   const s = document.createElement("script");
   s.async = true;
-  s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
+  if (mode === "gtm") {
+    window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+    s.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(id)}`;
+  } else {
+    window.gtag("js", new Date());
+    window.gtag("config", id, { send_page_view: false });
+    s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
+  }
   document.head.appendChild(s);
   return true;
 }
@@ -81,8 +97,18 @@ export function cleanParams(
 }
 
 export function track(name: string, params?: EventParams) {
-  if (!started || !window.gtag) return;
-  window.gtag("event", name, cleanParams(params));
+  if (!mode || !window.gtag) return;
+  const clean = cleanParams(params);
+  if (mode === "gtag") {
+    window.gtag("event", name, clean);
+    return;
+  }
+  // Tag Manager keeps every pushed key until it is overwritten: unset the last event's leftovers.
+  const reset = Object.fromEntries(
+    lastKeys.filter((k) => !(k in clean)).map((k) => [k, undefined]),
+  );
+  window.dataLayer!.push({ ...reset, event: name, ...clean });
+  lastKeys = Object.keys(clean);
 }
 
 /** Pages whose address is a member's own space; their paths are reported without the member's name. */
@@ -110,8 +136,13 @@ export function searchTerm(q: string | null | undefined): string {
 }
 
 export function setSignedIn(signedIn: boolean) {
-  if (!started || !window.gtag) return;
-  window.gtag("set", "user_properties", { signed_in: signedIn ? "yes" : "no" });
+  if (!mode || !window.gtag) return;
+  if (mode === "gtm")
+    window.dataLayer!.push({ signed_in: signedIn ? "yes" : "no" });
+  else
+    window.gtag("set", "user_properties", {
+      signed_in: signedIn ? "yes" : "no",
+    });
 }
 
 export interface ListQuery {

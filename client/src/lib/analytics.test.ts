@@ -118,3 +118,37 @@ describe("consent", () => {
     ]);
   });
 });
+
+describe("with Tag Manager", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    localStorage.clear();
+    document.head.innerHTML = "";
+    delete window.gtag;
+    window.dataLayer = [];
+  });
+
+  it("loads the container after consent, and doesn't carry one event's details into the next", async () => {
+    const a = await import("./analytics");
+    a.initAnalytics("GTM-TEST");
+    const first = Array.from(window.dataLayer![0] as ArrayLike<unknown>);
+    expect(first.slice(0, 2)).toEqual(["consent", "default"]);
+    expect(document.head.querySelector("script")?.getAttribute("src")).toBe(
+      "https://www.googletagmanager.com/gtm.js?id=GTM-TEST",
+    );
+
+    a.track("search", { search_term: "simit", results: 3 });
+    a.track("like", { item_id: "p1" });
+    expect(window.dataLayer!.at(-2)).toEqual({
+      event: "search",
+      search_term: "simit",
+      results: 3,
+    });
+    expect(window.dataLayer!.at(-1)).toEqual({
+      event: "like",
+      item_id: "p1",
+      search_term: undefined,
+      results: undefined,
+    });
+  });
+});
