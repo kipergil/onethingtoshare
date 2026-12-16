@@ -13,9 +13,9 @@
 const MEASUREMENT_ID = "G-7LL3LYPPGT";
 
 const DIMENSIONS = [
-  ["where", "Where (page or list)"],
-  ["filters", "Filters (types and tags)"],
-  ["flags", "Flags (with image / link)"],
+  ["where", "Where page or list"],
+  ["filters", "Filters types and tags"],
+  ["flags", "Flags with image or link"],
   ["sort", "Sort order"],
   ["no_results", "No results"],
   ["item_name", "Pick title"],
@@ -23,10 +23,10 @@ const DIMENSIONS = [
   ["tag", "Pick tag"],
   ["link", "Outbound link"],
   ["host", "Outbound host"],
-  ["direction", "Direction (swipe / step)"],
-  ["input", "Input (button / keyboard / scroll)"],
+  ["direction", "Direction swipe or step"],
+  ["input", "Input button keyboard or scroll"],
   ["collection", "Collection"],
-  ["action", "Sign-up wall action"],
+  ["action", "Sign up wall action"],
   ["type", "Change request type"],
   ["method", "Share method"],
   ["noun", "Preview wall noun"],
