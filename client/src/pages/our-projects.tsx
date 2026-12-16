@@ -9,7 +9,7 @@ export default function OurProjectsPage() {
     <div className="container py-10 sm:py-14">
       <PageNav />
       <PageHeader
-        eyebrow="Kendi projelerimiz"
+        eyebrow="Diğer projelerimiz"
         title={PROMO.title}
         description={<p>{PROMO.intro}</p>}
       />

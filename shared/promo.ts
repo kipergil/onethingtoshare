@@ -30,7 +30,7 @@ export interface PromoSection {
 
 export const PROMO: PromoSection = {
   visible: true,
-  title: "Kendi projelerimiz",
+  title: "Diğer projelerimiz",
   intro: "Oburpedia dışında Türk topluluğu için yaptığım birkaç proje.",
   projects: [
     {

@@ -35,14 +35,14 @@ export function ProjectsCarousel() {
   return (
     <section
       aria-roledescription="carousel"
-      aria-label="Kendi projelerimiz"
+      aria-label="Diğer projelerimiz"
       onKeyDown={onKeyDown}
       className="mx-auto mt-10 max-w-3xl rounded-2xl border border-border bg-paper p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-6"
       tabIndex={0}
     >
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Kendi projelerimiz
+          Diğer projelerimiz
         </p>
         <p
           className="text-xs tabular-nums text-muted-foreground"

@@ -256,7 +256,7 @@ export default function HowItWorksPage() {
         className="mt-16 rounded-2xl border border-border bg-paper p-6"
       >
         <h2 id="our-projects-link" className="type-section-title">
-          Kendi projelerimiz
+          Diğer projelerimiz
         </h2>
         <p className="mt-2 text-muted-foreground">
           Oburpedia dışında Türk topluluğu için yaptığım projeler ve haritalar.

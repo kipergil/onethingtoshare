@@ -38,7 +38,7 @@ describe("ProjectsCarousel", () => {
 
   it("follows the arrow keys when the carousel has focus", () => {
     render(<ProjectsCarousel />);
-    const region = screen.getByRole("region", { name: "Kendi projelerimiz" });
+    const region = screen.getByRole("region", { name: "Diğer projelerimiz" });
     fireEvent.keyDown(region, { key: "ArrowRight" });
     expect(screen.getByText(projects[1].title)).toBeTruthy();
     fireEvent.keyDown(region, { key: "ArrowLeft" });
