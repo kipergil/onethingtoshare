@@ -433,7 +433,8 @@ function FooterColumn({
   );
 }
 
-export function SiteFooter() {
+/** Site footer. `children` render as the last block, below the copyright row (the homepage uses this for the projects carousel). */
+export function SiteFooter({ children }: { children?: React.ReactNode }) {
   const signInLink = useSignInHref();
   const joinLink = useSignInHref("sign-up");
   const profileHref = useProfileHref();
@@ -491,7 +492,9 @@ export function SiteFooter() {
                 <li>
                   <button
                     type="button"
-                    onClick={() => window.dispatchEvent(new Event(OPEN_CONSENT_EVENT))}
+                    onClick={() =>
+                      window.dispatchEvent(new Event(OPEN_CONSENT_EVENT))
+                    }
                     className="rounded-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:opacity-70"
                   >
                     Cookie settings
@@ -542,6 +545,8 @@ export function SiteFooter() {
             feedback button.
           </p>
         </div>
+
+        {children ? <div className="mt-10">{children}</div> : null}
       </div>
     </footer>
   );
