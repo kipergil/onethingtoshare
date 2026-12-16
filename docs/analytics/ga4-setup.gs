@@ -34,7 +34,7 @@ const DIMENSIONS = [
 ];
 const METRICS = [
   ["results", "Search results"],
-  ["hidden", "Picks behind the sign-up wall"],
+  ["hidden", "Picks behind the sign up wall"],
 ];
 
 function setup() {
