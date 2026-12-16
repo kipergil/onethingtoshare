@@ -433,7 +433,7 @@ function FooterColumn({
   );
 }
 
-/** Site footer. `children` render as the last block, below the copyright row (the homepage uses this for the projects carousel). */
+/** Site footer. `children` render above the disclaimer box (the homepage uses this for the projects carousel). */
 export function SiteFooter({ children }: { children?: React.ReactNode }) {
   const signInLink = useSignInHref();
   const joinLink = useSignInHref("sign-up");
@@ -505,6 +505,8 @@ export function SiteFooter({ children }: { children?: React.ReactNode }) {
           </div>
         </div>
 
+        {children ? <div className="mt-10">{children}</div> : null}
+
         <section
           aria-labelledby="footer-disclaimer"
           className="mt-10 rounded-xl border border-border bg-paper p-4 sm:p-5"
@@ -545,8 +547,6 @@ export function SiteFooter({ children }: { children?: React.ReactNode }) {
             feedback button.
           </p>
         </div>
-
-        {children ? <div className="mt-10">{children}</div> : null}
       </div>
     </footer>
   );
