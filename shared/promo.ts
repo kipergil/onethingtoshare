@@ -67,6 +67,15 @@ export const PROMO: PromoSection = {
       url: "https://github.com/kipergil/london-tourist-guide",
       visible: true,
     },
+    {
+      id: "snapsteal",
+      emoji: "📸",
+      title: "SnapSteal",
+      description:
+        "Kıyafet fotoğrafını çek, her parçayı etiketlesin: en yakın eşleşme, daha ucuz benzerleri ve ikinci el bulgular, İngiltere ve Türkiye'deki mağazalardan.",
+      url: "https://snapsteal.xyz",
+      visible: true,
+    },
   ],
   kofi: {
     visible: true,
