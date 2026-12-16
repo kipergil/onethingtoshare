@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { track } from "@/lib/analytics";
 import { useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { categoryLabel } from "@shared/categories";
@@ -39,7 +40,9 @@ export function PickStepper({ id, kind, className }: { id: string; kind: string;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || typing(e.target)) return;
       const to = e.key === "ArrowLeft" ? prev : e.key === "ArrowRight" ? next : null;
-      if (to) navigate(`/p/${to.id}`, { replace: true });
+      if (!to) return;
+      track("step", { direction: e.key === "ArrowLeft" ? "prev" : "next", input: "keyboard" });
+      navigate(`/p/${to.id}`, { replace: true });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -53,7 +56,7 @@ export function PickStepper({ id, kind, className }: { id: string; kind: string;
     const Icon = dir === "prev" ? ChevronLeft : ChevronRight;
     return to ? (
       <Button asChild variant="outline" size="sm" className="min-w-0 flex-1 rounded-full sm:flex-none">
-        <Link href={`/p/${to.id}`} replace aria-label={`${label}: ${to.title}`} title={to.title}>
+        <Link href={`/p/${to.id}`} replace onClick={() => track("step", { direction: dir, input: "button" })} aria-label={`${label}: ${to.title}`} title={to.title}>
           {dir === "prev" ? <Icon aria-hidden /> : null}
           {label}
           {dir === "next" ? <Icon aria-hidden /> : null}

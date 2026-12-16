@@ -1,4 +1,5 @@
 import { useAuth } from "@clerk/react";
+import { track } from "@/lib/analytics";
 import { ArrowUpRight, Heart, Layers, Lock, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
@@ -46,11 +47,16 @@ export default function DiscoverPage() {
   }, [memberId]);
   const changeSkips = useCallback(
     (next: string[]) => {
+      if (next.length > skips.length) track("discover_swipe", { direction: "skip", kind: kind ?? "all", preview });
       setSkips(next);
       if (memberId) saveSkips(store(), memberId, next);
     },
-    [memberId],
+    [memberId, skips.length, kind, preview],
   );
+  const likeAndCount = (id: string) => {
+    track("discover_swipe", { direction: "like", kind: kind ?? "all", preview, item_id: id });
+    return (preview ? keepLocally : like)(id);
+  };
 
   const picks = discover.data?.picks ?? [];
   const skippedHere = picks.filter((p) => skips.includes(p.id)).length;
@@ -91,14 +97,17 @@ export default function DiscoverPage() {
         aria-label="What to discover"
         className="mt-3 flex flex-wrap justify-center gap-1.5 sm:mt-6"
       >
-        <KindChip active={!kind} onClick={() => navigate("/discover")}>
+        <KindChip active={!kind} onClick={() => { track("discover_kind", { kind: "all" }); navigate("/discover"); }}>
           <Layers className="h-3.5 w-3.5" aria-hidden /> Everything
         </KindChip>
         {FILTER_KIND_ORDER.map((k) => (
           <KindChip
             key={k}
             active={kind === k}
-            onClick={() => navigate(`/discover?kind=${k}`)}
+            onClick={() => {
+              track("discover_kind", { kind: k });
+              navigate(`/discover?kind=${k}`);
+            }}
           >
             <KindIcon kind={k} className="h-3.5 w-3.5" strokeWidth={2} />
             <span className="sr-only sm:not-sr-only">{kindPlural(k)}</span>
@@ -126,7 +135,7 @@ export default function DiscoverPage() {
             picks={picks}
             skips={skips}
             onSkipsChange={changeSkips}
-            onLike={preview ? keepLocally : like}
+            onLike={likeAndCount}
             onUnlike={preview ? keepLocally : unlike}
             empty={
               preview && (discover.data?.total ?? 0) > picks.length ? (

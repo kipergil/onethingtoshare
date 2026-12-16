@@ -34,7 +34,9 @@ export function buildCspDirectives(opts: { clerkFrontendApi: string | null; dev:
     frameAncestors: ["'none'"],
     formAction: ["'self'"],
     // kipergil.github.io: the feedback widget's script (it posts to our own /api/feedback).
-    scriptSrc: ["'self'", ...clerk, clerkProtect, turnstile, "https://kipergil.github.io", ...(opts.dev ? ["'unsafe-inline'"] : [])],
+    // googletagmanager.com: Google Tag Manager / gtag.js, loaded only when VITE_GTM_ID or
+    // VITE_GA_MEASUREMENT_ID is set; tagassistant.google.com: GTM's preview (debug) mode.
+    scriptSrc: ["'self'", ...clerk, clerkProtect, turnstile, "https://kipergil.github.io", "https://www.googletagmanager.com", "https://tagassistant.google.com", ...(opts.dev ? ["'unsafe-inline'"] : [])],
     styleSrc: ["'self'", "'unsafe-inline'"],
     imgSrc: ["'self'", "data:", "blob:", "https:"],
     fontSrc: ["'self'", "data:"],
@@ -42,6 +44,11 @@ export function buildCspDirectives(opts: { clerkFrontendApi: string | null; dev:
       "'self'",
       ...clerk,
       "https://clerk-telemetry.com",
+      // Google Analytics hits (the region host varies, e.g. region1.google-analytics.com).
+      "https://*.google-analytics.com",
+      "https://*.analytics.google.com",
+      "https://www.googletagmanager.com",
+      "https://tagassistant.google.com",
       clerkProtect,
       clerkProtectProbes,
       ...(opts.dev ? ["ws:", "wss:"] : []),

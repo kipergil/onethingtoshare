@@ -1,4 +1,5 @@
 import { ExternalLink, Film, MapPin, Search, ShoppingCart } from "lucide-react";
+import { track } from "@/lib/analytics";
 import { quickLinkFor, type QuickLink } from "@shared/quick-links";
 import { imageSrc } from "@shared/images";
 import type { Pick } from "@shared/types";
@@ -45,7 +46,7 @@ export function FindIt({ pick }: { pick: Pick }) {
       <div className="mt-3 flex flex-wrap gap-2">
         {pick.link_url ? (
           <Button asChild className="max-w-full rounded-full">
-            <a href={pick.link_url} target="_blank" rel="noopener noreferrer nofollow ugc">
+            <a href={pick.link_url} target="_blank" rel="noopener noreferrer nofollow ugc" onClick={() => track("outbound_click", { link: "original", host: hostOf(pick.link_url!), kind: pick.kind, item_id: pick.id })}>
               <ExternalLink aria-hidden /> Open Original
               <span className="min-w-0 max-w-[12rem] truncate font-normal opacity-75">· {hostOf(pick.link_url)}</span>
             </a>
@@ -53,7 +54,7 @@ export function FindIt({ pick }: { pick: Pick }) {
         ) : null}
         {quick && Icon ? (
           <Button asChild variant="outline" className="rounded-full">
-            <a href={quick.href} target="_blank" rel="noopener noreferrer nofollow">
+            <a href={quick.href} target="_blank" rel="noopener noreferrer nofollow" onClick={() => track("outbound_click", { link: quick.id, kind: pick.kind, item_id: pick.id })}>
               <Icon aria-hidden /> {quick.label}
             </a>
           </Button>

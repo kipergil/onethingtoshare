@@ -1,4 +1,5 @@
 import type { Cover, CoverLookupRequest } from "@shared/covers";
+import { track } from "@/lib/analytics";
 import type { ShareDraft, ShareDraftRequest } from "@shared/share";
 import { keepPreviousData, useMutation, useQuery, useQueryClient, useInfiniteQuery, type QueryClient } from "@tanstack/react-query";
 import type { FeedSort, PickKind, PickStatus } from "@shared/enums";
@@ -295,7 +296,13 @@ export function useSetMyOne(id: string) {
 export function useCreatePick() {
   const api = useApi();
   const invalidate = useInvalidatePicks();
-  return useMutation({ mutationFn: (input: PickCreateInput) => api.post<Pick>("/picks", input), onSuccess: invalidate });
+  return useMutation({
+    mutationFn: (input: PickCreateInput) => api.post<Pick>("/picks", input),
+    onSuccess: (pick) => {
+      track("create_pick", { kind: pick.kind, with_image: Boolean(pick.image_url || pick.images?.length), with_link: Boolean(pick.link_url) });
+      return invalidate();
+    },
+  });
 }
 
 export function useUpdatePick(id: string) {
@@ -404,7 +411,8 @@ export function useReact(id: string, viewer: string | null) {
     onError: (_err, _like, ctx) => {
       if (ctx?.before) qc.setQueryData(key, ctx.before);
     },
-    onSuccess: (res) => {
+    onSuccess: (res, { reaction, on }) => {
+      track(on ? reaction : `un${reaction}`, { item_id: id });
       qc.setQueryData<PickSocial>(key, (old) => (old ? { ...old, ...res } : old));
       void qc.invalidateQueries({ queryKey: keys.favorites });
     },
@@ -418,6 +426,7 @@ export function useAddComment(id: string, viewer: string | null) {
   return useMutation({
     mutationFn: (input: CommentCreateInput) => api.post<Comment>(`/picks/${id}/comments`, input),
     onSuccess: (comment) => {
+      track("comment", { item_id: id });
       qc.setQueryData<PickSocial>(key, (old) => (old ? { ...old, comments: [...old.comments, comment] } : old));
       void qc.invalidateQueries({ queryKey: keys.social(id) });
     },
@@ -458,7 +467,10 @@ export function useSuggestChange(pickId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: ChangeRequestCreateInput) => api.post<ChangeRequest>(`/picks/${pickId}/changes`, input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["changes"] }),
+    onSuccess: () => {
+      track("change_request", { type: "edit", item_id: pickId });
+      return qc.invalidateQueries({ queryKey: ["changes"] });
+    },
   });
 }
 
@@ -467,7 +479,10 @@ export function useRequestRemoval(pickId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: RemovalRequestInput) => api.post<ChangeRequest>(`/picks/${pickId}/removal`, input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["changes"] }),
+    onSuccess: () => {
+      track("change_request", { type: "removal", item_id: pickId });
+      return qc.invalidateQueries({ queryKey: ["changes"] });
+    },
   });
 }
 

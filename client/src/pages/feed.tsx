@@ -1,4 +1,5 @@
 import { Show, useAuth } from "@clerk/react";
+import { listEvent, track } from "@/lib/analytics";
 import { ArrowDownUp, ArrowRight, Search as SearchIcon, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
@@ -94,6 +95,17 @@ export default function FeedPage() {
   const [draft, setDraft] = useState<FeedSearchState | null>(null);
   const counted = useFeed(draft ? showFor(draft, saved) : undefined, draft !== null && !waiting, draft ? flagsOf(draft) : {});
 
+  // Analytics: each search or filter is counted once, when its results have arrived.
+  const counted0 = feed.data?.pages[0]?.total;
+  const reported = useRef("");
+  const settled = text.trim() === state.q && !feed.isFetching;
+  useEffect(() => {
+    if (!settled || counted0 === undefined) return;
+    const ev = listEvent("feed", { q: state.q, filters: entries, img: state.img, link: state.link, sort: state.sort }, counted0);
+    if (!ev || ev.key === reported.current) return;
+    reported.current = ev.key;
+    track(ev.name, ev.params);
+  });
   const newPickHref = useNewPickHref();
   if (params.kind && !pathKind) return <NotFound />;
   const picks = feed.data?.pages.flatMap((p) => p.picks) ?? [];
@@ -243,7 +255,11 @@ export default function FeedPage() {
           />
           <select
             value={state.sort}
-            onChange={(e) => isFeedSort(e.target.value) && navigate(to({ sort: e.target.value }), { replace: true })}
+            onChange={(e) => {
+              if (!isFeedSort(e.target.value)) return;
+              track("sort", { where: "feed", sort: e.target.value });
+              navigate(to({ sort: e.target.value }), { replace: true });
+            }}
             className={cn(
               "h-10 w-10 cursor-pointer appearance-none rounded-full border bg-paper text-sm font-medium text-transparent transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95 [&>option]:text-foreground",
               "sm:h-9 sm:w-auto sm:py-1 sm:pl-8 sm:pr-8 sm:text-foreground",

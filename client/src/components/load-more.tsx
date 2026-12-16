@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { track } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -16,7 +17,10 @@ export function LoadMore({ hasMore, loading, onMore, label = "Show more" }: { ha
     const io = new IntersectionObserver(
       (entries) => {
         const { hasMore, loading, onMore } = latest.current;
-        if (entries.some((e) => e.isIntersecting) && hasMore && !loading) onMore();
+        if (entries.some((e) => e.isIntersecting) && hasMore && !loading) {
+          track("load_more", { where: location.pathname, input: "scroll" });
+          onMore();
+        }
       },
       { rootMargin: "600px 0px" },
     );
@@ -27,7 +31,10 @@ export function LoadMore({ hasMore, loading, onMore, label = "Show more" }: { ha
   if (!hasMore) return null;
   return (
     <div ref={ref} className="mt-8 flex justify-center">
-      <Button variant="outline" className="rounded-full" onClick={onMore} disabled={loading} aria-busy={loading}>
+      <Button variant="outline" className="rounded-full" onClick={() => {
+          track("load_more", { where: location.pathname, input: "button" });
+          onMore();
+        }} disabled={loading} aria-busy={loading}>
         {loading ? "Loading…" : label}
       </Button>
     </div>
