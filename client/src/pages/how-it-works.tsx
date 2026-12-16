@@ -256,14 +256,15 @@ export default function HowItWorksPage() {
         className="mt-16 rounded-2xl border border-border bg-paper p-6"
       >
         <h2 id="our-projects-link" className="type-section-title">
-          Diğer projelerimiz
+          Other projects
         </h2>
         <p className="mt-2 text-muted-foreground">
-          Oburpedia dışında Türk topluluğu için yaptığım projeler ve haritalar.
+          Projects and maps I have built for the Turkish community, outside
+          Oburpedia.
         </p>
         <Button asChild variant="outline" className="mt-5 rounded-full">
           <Link href="/projects">
-            Projeleri gör <ArrowRight />
+            See projects <ArrowRight />
           </Link>
         </Button>
       </section>

@@ -466,7 +466,7 @@ export function SiteFooter({ children }: { children?: React.ReactNode }) {
               <FooterLink href="/">Feed</FooterLink>
               <FooterLink href="/discover">Discover</FooterLink>
               <FooterLink href="/collections">Collections</FooterLink>
-              <FooterLink href="/projects">Diğer projelerimiz</FooterLink>
+              <FooterLink href="/projects">Other projects</FooterLink>
             </FooterColumn>
 
             <FooterColumn title="Your account">

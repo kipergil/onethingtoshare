@@ -39,7 +39,7 @@ export function ProjectCardBody({
           }
           className="mt-3 inline-flex items-center gap-1 rounded-sm text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Aç <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+          Open <ExternalLink className="h-3.5 w-3.5" aria-hidden />
           <span className="sr-only">({project.title})</span>
         </a>
       </div>

@@ -35,14 +35,14 @@ export function ProjectsCarousel() {
   return (
     <section
       aria-roledescription="carousel"
-      aria-label="Diğer projelerimiz"
+      aria-label="Other projects"
       onKeyDown={onKeyDown}
       className="mx-auto mt-10 max-w-3xl rounded-2xl border border-border bg-paper p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-6"
       tabIndex={0}
     >
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Diğer projelerimiz
+          Other projects
         </p>
         <p
           className="text-xs tabular-nums text-muted-foreground"
@@ -73,7 +73,7 @@ export function ProjectsCarousel() {
         <button
           type="button"
           onClick={() => go(-1)}
-          aria-label="Önceki proje"
+          aria-label="Previous project"
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-background transition-colors duration-200 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95 motion-reduce:transition-none"
         >
           <ChevronLeft aria-hidden />
@@ -82,7 +82,7 @@ export function ProjectsCarousel() {
         <div
           className="hidden min-w-0 flex-1 flex-wrap items-center justify-center gap-1 sm:flex"
           role="tablist"
-          aria-label="Projeler"
+          aria-label="Projects"
         >
           {projects.map((p, k) => (
             <button
@@ -107,7 +107,7 @@ export function ProjectsCarousel() {
         <button
           type="button"
           onClick={() => go(1)}
-          aria-label="Sonraki proje"
+          aria-label="Next project"
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-background transition-colors duration-200 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95 motion-reduce:transition-none"
         >
           <ChevronRight aria-hidden />
@@ -119,7 +119,7 @@ export function ProjectsCarousel() {
           href="/projects"
           className="inline-flex items-center gap-1 rounded-sm text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Tüm projeleri gör <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          See all projects <ArrowRight className="h-3.5 w-3.5" aria-hidden />
         </Link>
       </div>
     </section>
