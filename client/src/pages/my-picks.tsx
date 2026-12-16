@@ -195,7 +195,7 @@ export default function MyPicksPage() {
           filtered ? (
             <EmptyState title="Nothing matches">Try other words or another type, or clear the filters.</EmptyState>
           ) : (
-            <EmptyState title="You haven't shared anything yet">Tap “Share something” and tell people about your one thing.</EmptyState>
+            <EmptyState title="You haven't shared anything yet">Tap “Share something” and tell people about a pick you love.</EmptyState>
           )
         ) : (
           <>

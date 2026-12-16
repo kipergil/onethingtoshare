@@ -112,7 +112,7 @@ export default function NewPickPage() {
   return (
     <div className="container py-10 sm:py-14">
       <PageNav />
-      <PageHeader eyebrow="Share one thing" title="What would you tell everyone about?" />
+      <PageHeader eyebrow="Share a pick" title="What would you tell everyone about?" />
       <div className={cn(PAGE_BODY, "mt-8 space-y-6")}>
         {!me.data || reading ? (
           <div className="space-y-3" role="status" aria-label={reading ? "Reading your message" : "Loading"}>

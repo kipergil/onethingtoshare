@@ -49,7 +49,7 @@ export function normalizeLink(input: string | null | undefined): string | null {
 /** A profile's headline: how many things they've passed on, never which types. */
 export function sharedHeadline(count: number): string {
   if (count === 0) return "Nothing shared yet";
-  return count === 1 ? "One thing worth passing on" : `${count} things worth passing on`;
+  return count === 1 ? "One pick worth passing on" : `${count} picks worth passing on`;
 }
 
 /** Two-digit ordinal used on cards: 1 -> "01". */

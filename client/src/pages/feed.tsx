@@ -140,14 +140,14 @@ export default function FeedPage() {
             <Show when="signed-out">
               <Button asChild size="lg" className="h-11 rounded-full px-4 text-sm sm:h-12 sm:px-6 sm:text-base">
                 <Link href="/sign-up">
-                  Share your one thing <ArrowRight />
+                  Share a pick <ArrowRight />
                 </Link>
               </Button>
             </Show>
             <Show when="signed-in">
               <Button asChild size="lg" className="h-11 rounded-full px-4 text-sm sm:h-12 sm:px-6 sm:text-base">
                 <Link href={newPickHref}>
-                  Share your one thing <ArrowRight />
+                  Share a pick <ArrowRight />
                 </Link>
               </Button>
             </Show>
