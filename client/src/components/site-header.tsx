@@ -537,7 +537,7 @@ export function SiteFooter({ children }: { children?: React.ReactNode }) {
           </p>
         </section>
 
-        <div className="mt-8 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-4 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>
             © <span className="tabular-nums">{new Date().getFullYear()}</span>{" "}
             Oburpedia · A community project, free for everyone.
