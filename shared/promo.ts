@@ -76,6 +76,41 @@ export const PROMO: PromoSection = {
       url: "https://snapsteal.xyz",
       visible: true,
     },
+    {
+      id: "oburlar-favori-mekanlar",
+      emoji: "🍽️",
+      title: "Oburların Favori Mekanları",
+      description:
+        "UK'de yaşayan oburların önerdiği 535 mekan: restoran, kafe ve sokak lezzetleri.",
+      url: "https://maps.app.goo.gl/RyagFgXMqPsjFhJN7",
+      visible: true,
+    },
+    {
+      id: "uk-turkish-supermarkets",
+      emoji: "🛒",
+      title: "UK Türk Marketleri",
+      description:
+        "İngiltere genelinde 84 Türk marketi, gıda merkezi ve manav, tek haritada.",
+      url: "https://maps.app.goo.gl/4Mj8xaYNxqjCC5CN9",
+      visible: true,
+    },
+    {
+      id: "uk-baklava-tatli",
+      emoji: "🍯",
+      title: "UK Baklava ve Tatlı",
+      description:
+        "Baklava, künefe ve Türk tatlıları için İngiltere genelinde 37 yer.",
+      url: "https://maps.app.goo.gl/2ds6exaBGefK3oBk6",
+      visible: true,
+    },
+    {
+      id: "uk-lahmacun-pide",
+      emoji: "🥙",
+      title: "UK Lahmacun ve Pide",
+      description: "Taş fırında gerçek lahmacun ve pide için seçilmiş 14 yer.",
+      url: "https://maps.app.goo.gl/o8aZ6p7sxSj6UcdbA",
+      visible: true,
+    },
   ],
   kofi: {
     visible: true,

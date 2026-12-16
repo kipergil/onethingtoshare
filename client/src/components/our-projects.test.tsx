@@ -11,7 +11,7 @@ describe("OurProjects", () => {
       screen.getByRole("heading", { name: "Kendi projelerimiz" }),
     ).toBeTruthy();
     const links = screen.getAllByRole("link", { name: /Aç/ });
-    expect(links.length).toBe(5);
+    expect(links.length).toBe(9);
     for (const a of links) {
       expect(a.getAttribute("target")).toBe("_blank");
       expect(a.getAttribute("rel")).toContain("noopener");
