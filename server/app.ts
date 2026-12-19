@@ -12,7 +12,7 @@ import { createMessageReader, type MessageReader } from "./lib/anthropic.js";
 import { createTranslator, type Translator } from "./lib/translate.js";
 import { fetchLinkPreview } from "./lib/link-preview.js";
 import { buildCspDirectives, clerkFrontendApiFromKey } from "./lib/security.js";
-import { buildRoutes, errorHandler } from "./routes.js";
+import { buildRoutes, buildSeoRoutes, errorHandler } from "./routes.js";
 import type { IdentityLookup } from "./services/members.js";
 import { createCoverFinder, type CoverFinder } from "./lib/covers.js";
 import { createPickService } from "./services/picks.js";
@@ -94,6 +94,7 @@ export function createApp(deps: AppDeps = {}): Express {
       rateLimits: deps.rateLimits,
     }),
   );
+  app.use(buildSeoRoutes({ storage, appUrl: env.appUrl }));
   app.use(errorHandler);
   return app;
 }

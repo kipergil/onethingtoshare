@@ -19,7 +19,8 @@ import { CategoryTags } from "@/components/category-tags";
 import { PickDetailSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
-import { nameOf, shortDate } from "@/lib/format";
+import { kindLabel, nameOf, shortDate } from "@/lib/format";
+import { usePageMeta } from "@/lib/use-page-meta";
 import { useChanges, useMe, usePick, usePickSocial, useSetMyOne } from "@/lib/queries";
 import { viewerCan } from "@/lib/permissions";
 import { MyOnePanel, MyOneStatement } from "@/components/my-one";
@@ -56,6 +57,7 @@ function CopyLinkButton() {
 export default function PickPage() {
   const { id } = useParams<{ id: string }>();
   const pick = usePick(id);
+  usePageMeta(pick.data?.title, pick.data?.note || (pick.data ? `${kindLabel(pick.data.kind)} recommended on Oburpedia.` : null));
   const { isSignedIn, isLoaded, userId } = useAuth();
   // Only ask who's looking when someone is signed in: the page is public.
   const me = useMe(!!isSignedIn);
