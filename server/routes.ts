@@ -34,7 +34,9 @@ import { assertUsernameAvailable, toMe, toPublicMember } from "./services/member
 import { shapeProfileUpdate } from "./services/payload.js";
 import type { PickService } from "./services/picks.js";
 import type { LinkPreview } from "../shared/types.js";
-import type { Storage } from "./storage.js";
+import { COLLECTIONS, type Storage } from "./storage.js";
+import { PICK_KINDS } from "../shared/enums.js";
+import { STATIC_PATHS, robotsTxt, sitemapXml, type SitemapEntry } from "./lib/sitemap.js";
 import type { MessageReader, ReaderImage } from "./lib/anthropic.js";
 
 /** Wide enough to read a pack or a caption, small enough to keep the model call quick. */
@@ -619,4 +621,35 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
   }
   console.error("[api]", err);
   res.status(500).json({ error: "Something went wrong", code: "internal" });
+}
+
+/** Search engines: robots.txt and a sitemap of every public page, pick and collection. Mounted at the site root. */
+export function buildSeoRoutes(deps: { storage: Storage; appUrl: string }): Router {
+  const router = express.Router();
+  // An hour at the CDN; a stale copy is fine for a day while the next one is built.
+  const cache = "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400";
+
+  router.get("/robots.txt", (_req, res) => {
+    res.set("Cache-Control", cache).type("text/plain").send(robotsTxt(deps.appUrl));
+  });
+
+  router.get("/sitemap.xml", async (_req, res, next) => {
+    try {
+      const [picks, collections] = await Promise.all([
+        deps.storage.listPickStamps(),
+        deps.storage.hasCollection(COLLECTIONS.collections).then((has) => (has ? deps.storage.listCollections() : [])),
+      ]);
+      const entries: SitemapEntry[] = [
+        ...STATIC_PATHS.map((path) => ({ path })),
+        ...PICK_KINDS.map((kind) => ({ path: `/kind/${kind}` })),
+        ...collections.map((c) => ({ path: `/collections/${encodeURIComponent(c.slug)}`, lastmod: c.date_created })),
+        ...picks.map((p) => ({ path: `/p/${encodeURIComponent(p.id)}`, lastmod: p.date_updated ?? p.date_created })),
+      ];
+      res.set("Cache-Control", cache).type("application/xml").send(sitemapXml(deps.appUrl, entries));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  return router;
 }

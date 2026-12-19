@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { usePageMeta } from "@/lib/use-page-meta";
 import { useAuth } from "@clerk/react";
 import { listEvent, track } from "@/lib/analytics";
 import { ArrowRight, Lock } from "lucide-react";
@@ -64,6 +65,7 @@ export default function CollectionPage({
     navigate(q ? `${location}?${q}` : location, { replace: true });
   };
   const c = detail.data?.collection;
+  usePageMeta(c?.title, c?.description);
   // Analytics: the collection opened, then each search or narrowing inside it once its results land.
   useEffect(() => {
     if (c) track("view_collection", { collection: c.slug, signed_in: Boolean(isSignedIn) });

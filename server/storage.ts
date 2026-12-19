@@ -169,6 +169,12 @@ export type PickWrite = Omit<PickRow, "id" | "member" | "date_created" | "date_u
 export type PickPatch = Partial<Omit<PickWrite, "member">>;
 
 /** A curated collection: a saved feed search that editors manage in Directus. */
+export interface PickStamp {
+  id: string;
+  date_created: string;
+  date_updated: string | null;
+}
+
 export interface CollectionRow {
   id: string;
   status: string;
@@ -256,6 +262,8 @@ export interface Storage {
   countPicksByKind(q: Omit<PickQuery, "limit" | "offset" | "order">): Promise<Record<string, number>>;
   /** Published collections (otts_collections), in their order. Ask hasCollection first. */
   listCollections(): Promise<CollectionRow[]>;
+  /** Every published pick's id and dates, newest first: just enough for the sitemap. */
+  listPickStamps(): Promise<PickStamp[]>;
   getPick(id: string): Promise<PickRow | null>;
   createPick(data: PickWrite): Promise<PickRow>;
   updatePick(id: string, patch: PickPatch): Promise<PickRow>;
@@ -774,6 +782,16 @@ export function createStorage(opts: { url: string; token: string; client?: Direc
     createDislike: dislikes.create,
     deleteDislike: dislikes.remove,
 
+    async listPickStamps() {
+      return req<PickStamp[]>(
+        readItems(COLLECTIONS.picks as never, {
+          fields: ["id", "date_created", "date_updated"],
+          filter: { status: { _eq: "published" } },
+          sort: ["-date_created", "id"],
+          limit: -1,
+        } as never),
+      );
+    },
     async listCollections() {
       return req<CollectionRow[]>(
         readItems(COLLECTIONS.collections as never, {
