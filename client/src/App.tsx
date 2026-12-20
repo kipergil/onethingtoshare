@@ -10,6 +10,7 @@ import {
   useState,
   type ComponentType,
 } from "react";
+import { canonicalUrl } from "@shared/site";
 import { Route, Switch, useLocation, useSearch } from "wouter";
 import { Analytics } from "@vercel/analytics/react";
 import { arrive, scrollToWhenReady } from "@/lib/nav-memory";
@@ -168,6 +169,21 @@ function ScrollToTop() {
   return null;
 }
 
+/** Points search engines at this page's one address on the site's own host (never a vercel.app copy). */
+function CanonicalLink() {
+  const [location] = useLocation();
+  useEffect(() => {
+    let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = "canonical";
+      document.head.appendChild(link);
+    }
+    link.href = canonicalUrl(location);
+  }, [location]);
+  return null;
+}
+
 /** One page_view per page (not per keystroke in a search box: the query is part of the page). */
 function AnalyticsPages() {
   const [location] = useLocation();
@@ -284,6 +300,7 @@ export default function App() {
         <AuthBridge client={client}>
           <ScrollToTop />
           <AnalyticsPages />
+          <CanonicalLink />
           <PrefetchCollections />
           <div className="flex min-h-dvh flex-col">
             <a
